@@ -1,83 +1,46 @@
-# Course Starting Point
+# HouseAssistant
 
-Capstone Project, NOVA IMS. Week 1.
+Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
-This already works. You do not have to create files or paste code.
-Follow the setup below and you will end up with an AI web app running on your
-own laptop.
+One place to run a shared home: chores, shared expenses, shopping list, a shared
+calendar and a restricted area for the domestic worker, all usable by talking to
+an agent that also reads receipts, bills and statements. The interface is in
+European Portuguese.
+
+**State:** step 0 of the plan. The app starts and shows every page; the pages
+are placeholders until their step.
 
 ## Setup
 
-**1. Install uv** (once, on your machine)
-
-Windows, in PowerShell:
-```powershell
-irm https://astral.sh/uv/install.ps1 | iex
-```
-
-macOS or Linux:
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-uv handles Python, the virtual environment and the packages. It replaces `pip`,
-`venv` and `pyenv`. You do not need to install Python first.
-
-**2. Install the dependencies**
-
-```bash
-uv sync
-```
-
-**3. Create your key**
-
-Go to [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and create a key.
-Copy `.env.example` to `.env` and paste the key into the `GOOGLE_API_KEY` line.
-
-`.env` is in `.gitignore`. Never put a key inside a `.py` file or a notebook:
-that is the most common way keys leak onto GitHub.
-
-**4. Check everything is in place**
-
-```bash
-uv run python check_setup.py
-```
-
-Each FAIL line tells you which piece is missing and what to do next.
-Work through them in order and run it again until everything says OK.
+1. Install [uv](https://docs.astral.sh/uv/) once.
+2. `uv sync` installs Python 3.12 and the pinned packages.
+3. Copy `.env.example` to `.env` and paste your Anthropic key into `ANTHROPIC_API_KEY`.
+4. `uv run python check_setup.py` until every line says OK.
 
 ## Running
 
 ```bash
-uv run python hello_ai.py          # the simplest possible API call
+uv run python hello_ai.py          # one API call, nothing around it
 uv run streamlit run app.py        # the web app
+uv run pytest                      # tests, no key and no network
+uv run ruff check .                # lint
 ```
 
-## Files
+## Layout
 
-| File | What it does |
+| Path | What it holds |
 |---|---|
-| `config.py` | model, temperature, key. Everything you tune lives here |
-| `hello_ai.py` | one API call, nothing around it |
-| `app.py` | Streamlit chat interface |
-| `check_setup.py` | environment diagnostic |
-| `.env` | your key. Never reaches GitHub |
+| `app.py` | Streamlit entry: page setup and navigation |
+| `pages/` | One file per page; they show, they decide nothing |
+| `houseassistant/config.py` | Model, key, limits. The only module that reads the environment |
+| `houseassistant/texts.py` | Every text the interface shows, in PT-PT |
+| `tests/` | pytest and Streamlit AppTest |
 
-## Notebooks
-
-You do not need to install Jupyter. Install the **Jupyter** extension in VS Code
-and open the class notebooks directly in the editor. When it asks for a kernel,
-pick the `.venv` in this folder.
+The agent (`llm.py`, `agent.py`, `tools.py`, `service.py`), the records
+(`store.py`), the domain (`money.py`, `chores.py`, `documents.py`) and tracing
+(`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
 
-In class we use Google Gemini, Streamlit and, later on, Langfuse.
-These are recommendations and what we teach, not project requirements.
-
-What the project requires is an LLM, an interface, tracing and clean
-architecture. Which provider or tool you use for each of those pieces is your
-call, and the margin is wide: other LLM providers, other databases, other
-frontends, other tracing tools. We only ask that you justify the decision and
-agree it with the instructor beforehand.
-
-Learn from what we teach. Do not feel bound by it.
+The classes use Google Gemini; this project calls the Anthropic API, agreed with
+the instructor. `config.MODEL` is the only place the model id is written.
