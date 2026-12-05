@@ -1,6 +1,7 @@
 
 import anthropic
-import config
+
+from houseassistant import config
 
 
 def main():
@@ -14,7 +15,10 @@ def main():
         messages=[
             {
                 "role": "user",
-                "content": "Hello! Introduce yourself and explain how you can help me develop PadelBudy."
+                "content": (
+                    "Hello! Introduce yourself and explain how you can help me build "
+                    "HouseAssistant, an app to run a shared home."
+                ),
             }
         ]
     )

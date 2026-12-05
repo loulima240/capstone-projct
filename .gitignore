@@ -19,3 +19,6 @@ __pycache__/
 .DS_Store
 ._*
 Thumbs.db
+
+# Records of the JSON-file store (invented households only)
+data/
