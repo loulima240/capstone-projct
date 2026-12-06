@@ -8,8 +8,8 @@ Each FAIL line tells you what is missing and what to do. Work through them
 in order.
 """
 
-import sys
 import pathlib
+import sys
 
 ok = True
 
@@ -40,7 +40,8 @@ if not check(
 for mod, name in [
     ("anthropic", "anthropic"),
     ("dotenv", "python-dotenv"),
-    ("streamlit", "streamlit")
+    ("streamlit", "streamlit"),
+    ("pydantic", "pydantic")
 ]:
     try:
         m = __import__(mod, fromlist=["__version__"])
@@ -62,9 +63,9 @@ check(
 
 # 4. Check configuration
 try:
-    import config
+    from houseassistant import config
 except Exception as e:
-    check("config.py loads", False, str(e))
+    check("houseassistant/config.py loads", False, str(e))
     sys.exit(1)
 
 # 5. Check API key
