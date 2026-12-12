@@ -63,9 +63,9 @@ check(
 
 # 4. Check configuration
 try:
-    from houseassistant import config
+    from padelbuddy import config
 except Exception as e:
-    check("houseassistant/config.py loads", False, str(e))
+    check("padelbuddy/config.py loads", False, str(e))
     sys.exit(1)
 
 # 5. Check API key

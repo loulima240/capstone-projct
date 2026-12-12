@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from houseassistant import config, texts
+from padelbuddy import config, texts
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = ["home", "tasks", "expenses", "shopping", "calendar", "assistant", "worker", "profile"]

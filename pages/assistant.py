@@ -1,7 +1,7 @@
 """Assistant: placeholder until its step of the plan."""
 import streamlit as st
 
-from houseassistant import texts
+from padelbuddy import texts
 
 st.title(texts.NAV["assistant"])
 st.caption(texts.AI_NOTICE)

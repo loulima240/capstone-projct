@@ -1,5 +1,5 @@
 """
-The HouseAssistant web app.
+The PadelBuddy web app.
 
 Run with:  uv run streamlit run app.py
 
@@ -8,7 +8,7 @@ decides nothing on its own: it shows what the layers below return.
 """
 import streamlit as st
 
-from houseassistant import config, texts
+from padelbuddy import config, texts
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":house:", layout="centered")
 
