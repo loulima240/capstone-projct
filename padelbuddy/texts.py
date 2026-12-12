@@ -7,30 +7,24 @@ so a change of wording, or a second language later, touches this file only.
 
 NAV = {
     "home": "Início",
-    "tasks": "Tarefas",
-    "expenses": "Despesas",
-    "shopping": "Compras",
-    "calendar": "Calendário",
-    "assistant": "Assistente",
-    "worker": "Área da empregada",
+    "players": "Jogadores",
+    "matches": "Jogos",
+    "coach": "Treinador",
     "profile": "Perfil",
 }
 
-TAGLINE = "Tudo o que a tua casa partilhada precisa, num só lugar."
+TAGLINE = "Percebe como jogas, com quem jogas melhor e o que treinar a seguir."
 COMING_SOON = "Brevemente"
 
 # AI Act, art. 50: shown wherever a person can talk to the agent.
 AI_NOTICE = (
     "Estás a falar com um assistente de inteligência artificial. "
-    "As ações que ele propõe só são guardadas depois de as confirmares."
+    "As análises que ele faz baseiam-se nos dados dos jogos e podem conter erros."
 )
 
 PLACEHOLDERS = {
-    "tasks": "Aqui vais ver as tarefas da casa, quem as faz e quando.",
-    "expenses": "Aqui vais registar despesas partilhadas e ver quem deve a quem.",
-    "shopping": "Aqui fica a lista de compras partilhada da casa.",
-    "calendar": "Aqui ficam os eventos da casa e quem vai a cada um.",
-    "assistant": "Aqui vais poder gerir a casa a conversar com o assistente.",
-    "worker": "Aqui a empregada vê só as suas tarefas e pode deixar notas.",
-    "profile": "Aqui vais ver o teu nome e o teu papel na casa.",
+    "players": "Aqui vais ver o perfil de cada jogador e como evolui ao longo do tempo.",
+    "matches": "Aqui vais ver os jogos gravados, ponto a ponto.",
+    "coach": "Aqui vais poder perguntar ao treinador virtual sobre o teu jogo e o da tua dupla.",
+    "profile": "Aqui vais ver o teu nome e o teu nível.",
 }

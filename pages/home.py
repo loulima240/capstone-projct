@@ -1,4 +1,4 @@
-"""Início: greeting and a summary of the house. Step 2 fills it with the records."""
+"""Início: greeting and a summary of the player. A later step fills it with the data."""
 import streamlit as st
 
 from padelbuddy import config, texts
