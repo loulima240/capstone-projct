@@ -1,14 +1,14 @@
-# HouseAssistant
+# PadelBuddy
 
 Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
-One place to run a shared home: chores, shared expenses, shopping list, a shared
-calendar and a restricted area for the domestic worker, all usable by talking to
-an agent that also reads receipts, bills and statements. The interface is in
-European Portuguese.
+A virtual coach for padel. From recorded games it analyses how players and
+pairs perform (technique, tactics, patterns) and answers questions about them,
+grounded in statistics computed from the data. The interface is in European
+Portuguese.
 
-**State:** step 0 of the plan. The app starts and shows every page; the pages
-are placeholders until their step.
+**State:** the app starts and shows every page; the pages are placeholders
+until their step.
 
 ## Setup
 
@@ -32,12 +32,11 @@ uv run ruff check .                # lint
 |---|---|
 | `app.py` | Streamlit entry: page setup and navigation |
 | `pages/` | One file per page; they show, they decide nothing |
-| `houseassistant/config.py` | Model, key, limits. The only module that reads the environment |
-| `houseassistant/texts.py` | Every text the interface shows, in PT-PT |
+| `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
+| `padelbuddy/texts.py` | Every text the interface shows, in PT-PT |
 | `tests/` | pytest and Streamlit AppTest |
 
-The agent (`llm.py`, `agent.py`, `tools.py`, `service.py`), the records
-(`store.py`), the domain (`money.py`, `chores.py`, `documents.py`) and tracing
+The agent (`llm.py`, `agent.py`, `tools.py`), the data access and tracing
 (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
