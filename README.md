@@ -32,9 +32,10 @@ uv run ruff check .                # lint
 | `app.py` | Streamlit entry: page setup and navigation |
 | `pages/` | One file per page; they show, they decide nothing |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
+| `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
 
-The agent (`llm.py`, `agent.py`, `tools.py`), the data access and tracing
+The agent (`agent.py`, `tools.py`), the data access and tracing
 (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
