@@ -4,8 +4,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
 A virtual coach for padel. From recorded games it analyses how players and
 pairs perform (technique, tactics, patterns) and answers questions about them,
-grounded in statistics computed from the data. The interface is in European
-Portuguese.
+grounded in statistics computed from the data. The interface is in English.
 
 **State:** the app starts and shows every page; the pages are placeholders
 until their step.
@@ -33,7 +32,6 @@ uv run ruff check .                # lint
 | `app.py` | Streamlit entry: page setup and navigation |
 | `pages/` | One file per page; they show, they decide nothing |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
-| `padelbuddy/texts.py` | Every text the interface shows, in PT-PT |
 | `tests/` | pytest and Streamlit AppTest |
 
 The agent (`llm.py`, `agent.py`, `tools.py`), the data access and tracing
