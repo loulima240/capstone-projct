@@ -20,5 +20,5 @@ __pycache__/
 ._*
 Thumbs.db
 
-# Records of the JSON-file store (invented households only)
+# Game data (TiePlayer exports) and the app's own records: never in Git
 data/
