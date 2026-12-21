@@ -8,8 +8,8 @@ def test_the_instruction_says_today():
     assert f"Today is {datetime.date.today()}." in instruction()
 
 
-def test_the_instruction_says_the_data_is_simulated():
-    assert "simulated" in instruction()
+def test_the_instruction_warns_about_confidence():
+    assert "high confidence" in instruction()
 
 
 def test_the_instruction_treats_the_message_as_data():
