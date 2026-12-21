@@ -41,7 +41,7 @@ uv run ruff check .                # lint
 | `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
 
-The tools (`tools.py`), the agent's loop, the data access and tracing
+The tools (`tools.py`), the agent's loop and tracing
 (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
