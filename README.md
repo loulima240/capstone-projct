@@ -14,12 +14,14 @@ until their step.
 1. Install [uv](https://docs.astral.sh/uv/) once.
 2. `uv sync` installs Python 3.12 and the pinned packages.
 3. Copy `.env.example` to `.env` and paste your Anthropic key into `ANTHROPIC_API_KEY`.
-4. `uv run python check_setup.py` until every line says OK.
+4. Copy `dados_simulados.xlsx` (simulated games) into `data/`. It stays out of Git.
+5. `uv run python check_setup.py` until every line says OK.
 
 ## Running
 
 ```bash
 uv run python hello_ai.py          # one API call, nothing around it
+uv run python -m padelbuddy.data   # the four tables and their columns
 uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
 uv run streamlit run app.py        # the web app
 uv run pytest                      # tests, no key and no network
@@ -33,6 +35,7 @@ uv run ruff check .                # lint
 | `app.py` | Streamlit entry: page setup and navigation |
 | `pages/` | One file per page; they show, they decide nothing |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
+| `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
 | `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
 

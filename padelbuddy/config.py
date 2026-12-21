@@ -13,7 +13,7 @@ LANGFUSE_BASE_URL             a URL; https://cloud.langfuse.com the Langfuse reg
 LANGFUSE_TRACING_ENVIRONMENT  a name; default                   a tag on every trace, to filter
 TRACE_CONTENT                 true, false; false                true: traces hold what the user,
                                                                 the model and the tools wrote
-Set in code, below: EFFORT, MAX_TOKENS, MAX_ROUNDS, MAX_RETRIES, APP_NAME, DATA_DIR.
+Set in code, below: EFFORT, MAX_TOKENS, MAX_ROUNDS, MAX_RETRIES, APP_NAME, DATA_DIR, GAMES_FILE.
 """
 
 import logging
@@ -50,6 +50,7 @@ MAX_RETRIES = 2  # the SDK retries 429 and 5xx errors on its own
 
 APP_NAME = "PadelBuddy"
 DATA_DIR = ROOT / "data"  # the JSON-file store, used when MONGODB_URI is not set
+GAMES_FILE = DATA_DIR / "dados_simulados.xlsx"  # the simulated games, made by simulacao.ipynb
 MONGODB_URI = os.getenv("MONGODB_URI", "")
 
 # tracing
