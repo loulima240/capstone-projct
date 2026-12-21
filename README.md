@@ -23,6 +23,7 @@ until their step.
 uv run python hello_ai.py          # one API call, nothing around it
 uv run python -m padelbuddy.data   # the four tables and their columns
 uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
+uv run python -m padelbuddy.agent  # chat with the coach in the terminal
 uv run streamlit run app.py        # the web app
 uv run pytest                      # tests, no key and no network
 uv run ruff check .                # lint
@@ -36,10 +37,11 @@ uv run ruff check .                # lint
 | `pages/` | One file per page; they show, they decide nothing |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
 | `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
+| `padelbuddy/agent.py` | The coach: its instruction, and later the tool loop |
 | `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
 
-The agent (`agent.py`, `tools.py`), the data access and tracing
+The tools (`tools.py`), the agent's loop, the data access and tracing
 (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
