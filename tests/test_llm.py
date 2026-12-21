@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from padelbuddy.llm import ClaudeModel
+from padelbuddy.llm import ClaudeModel, talk
 
 
 class FakeMessages:
@@ -37,3 +37,9 @@ def test_the_second_message_carries_the_first(model):
 def test_an_unknown_id_raises(model):
     with pytest.raises(KeyError):
         model.send("Hello", "msg_never_sent")
+
+
+def test_talk_remembers_the_name(model, capsys):
+    talk(model)
+    assert capsys.readouterr().out == "answer 1\nanswer 2\n"
+    assert len(model.client.messages.sent[1]) == 3  # the second request carried the first exchange

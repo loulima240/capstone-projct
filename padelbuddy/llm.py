@@ -36,3 +36,17 @@ class ClaudeModel:
         )
         self.saved[reply.id] = [*messages, {"role": "assistant", "content": reply.content}]
         return Reply(reply.id, text_of(reply))
+
+
+def talk(model):
+    # Week 11, section 8: two messages, the second needs the first.
+    previous = None
+    for text in ["My name is Ana.", "What is my name?"]:
+        reply = model.send(text, previous)
+        previous = reply.id
+        print(reply.text)
+
+
+if __name__ == "__main__":
+    # Try it by hand (needs ANTHROPIC_API_KEY in .env):  uv run python -m padelbuddy.llm
+    talk(ClaudeModel(system="Answer in one short sentence."))

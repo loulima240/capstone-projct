@@ -20,6 +20,7 @@ until their step.
 
 ```bash
 uv run python hello_ai.py          # one API call, nothing around it
+uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
 uv run streamlit run app.py        # the web app
 uv run pytest                      # tests, no key and no network
 uv run ruff check .                # lint
