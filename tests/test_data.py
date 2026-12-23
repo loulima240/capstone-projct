@@ -9,10 +9,7 @@ from padelbuddy import config, data
 def games_file(tmp_path, monkeypatch):
     path = tmp_path / "dados_simulados.xlsx"
     with pd.ExcelWriter(path) as writer:
-        pd.DataFrame({"relatorio": ["SIM001"], "x": [None], "y": [None]}).to_excel(
-            writer, sheet_name="jogos", index=False
-        )
-        for name in ["jogadores", "rallies", "pancadas"]:
+        for name in ["jogos", "jogadores", "rallies", "pancadas"]:
             pd.DataFrame({"relatorio": ["SIM001"]}).to_excel(writer, sheet_name=name, index=False)
         pd.DataFrame({"jogador": ["S01"], "ponto_fraco": ["backhand"]}).to_excel(
             writer, sheet_name="jogadores_simulados", index=False
@@ -25,10 +22,6 @@ def games_file(tmp_path, monkeypatch):
 
 def test_loads_the_four_tables_and_not_the_answers(games_file):
     assert list(data.load()) == ["jogos", "jogadores", "rallies", "pancadas"]
-
-
-def test_the_empty_columns_are_dropped(games_file):
-    assert list(data.table("jogos").columns) == ["relatorio"]
 
 
 def test_an_unknown_table_names_the_allowed_ones(games_file):

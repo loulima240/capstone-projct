@@ -6,7 +6,8 @@ config.GAMES_FILE, outside Git. Each sheet of the Excel file is one table:
 
 jogos       one row per game: date, club, court, minutes, rallies, shots
 jogadores   one row per player in a game: side, distance, speed, share of time per zone
-rallies     one row per rally: duration and number of shots
+rallies     one row per rally: duration, number of shots, the team that won the point
+            (equipa_ganha: 1 = player1 and player2, 2 = player3 and player4)
 pancadas    one row per shot: who hit it, type, zone, ball speed, winner, error
 
 The sheet jogadores_simulados is NOT loaded: it holds the level, weak point and strong
@@ -28,9 +29,7 @@ def load():
         raise FileNotFoundError(
             f"No data at {config.GAMES_FILE}. Copy dados_simulados.xlsx into the data/ folder."
         )
-    tables = pd.read_excel(config.GAMES_FILE, sheet_name=TABLES)
-    tables["jogos"] = tables["jogos"].drop(columns=["x", "y"])  # two empty columns in the file
-    return tables
+    return pd.read_excel(config.GAMES_FILE, sheet_name=TABLES)
 
 
 def table(name):
