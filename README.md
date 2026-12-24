@@ -22,7 +22,7 @@ until their step.
 ```bash
 uv run python hello_ai.py          # one API call, nothing around it
 uv run python -m padelbuddy.data   # the four tables and their columns
-uv run python -m padelbuddy.tools  # each tool once, on the real data
+uv run python -m padelbuddy.tools  # each tool once, on the games data
 uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
 uv run python -m padelbuddy.agent  # chat with the coach in the terminal
 uv run streamlit run app.py        # the web app
