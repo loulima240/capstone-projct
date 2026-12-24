@@ -20,5 +20,5 @@ __pycache__/
 ._*
 Thumbs.db
 
-# Game data (TiePlayer exports) and the app's own records: never in Git
+# Game data and the app's own records: never in Git
 data/

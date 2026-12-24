@@ -1,4 +1,4 @@
-"""data.py reads the four tables and never the answers. A small Excel file: no real data needed."""
+"""data.py reads the four tables and nothing else. A small Excel file: no real data needed."""
 import pandas as pd
 import pytest
 
@@ -12,7 +12,7 @@ def games_file(tmp_path, monkeypatch):
         for name in ["jogos", "jogadores", "rallies", "pancadas"]:
             pd.DataFrame({"relatorio": ["SIM001"]}).to_excel(writer, sheet_name=name, index=False)
         pd.DataFrame({"jogador": ["S01"], "ponto_fraco": ["backhand"]}).to_excel(
-            writer, sheet_name="jogadores_simulados", index=False
+            writer, sheet_name="other", index=False
         )
     monkeypatch.setattr(config, "GAMES_FILE", path)
     data.load.cache_clear()
@@ -20,13 +20,13 @@ def games_file(tmp_path, monkeypatch):
     data.load.cache_clear()
 
 
-def test_loads_the_four_tables_and_not_the_answers(games_file):
+def test_loads_only_the_four_tables(games_file):
     assert list(data.load()) == ["jogos", "jogadores", "rallies", "pancadas"]
 
 
 def test_an_unknown_table_names_the_allowed_ones(games_file):
     with pytest.raises(ValueError, match="Allowed: jogos, jogadores, rallies, pancadas"):
-        data.table("jogadores_simulados")
+        data.table("other")
 
 
 def test_a_missing_file_says_where_to_put_it(tmp_path, monkeypatch):

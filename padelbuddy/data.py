@@ -1,8 +1,7 @@
 """
 The games data: the only module that reads it.
 
-The data is simulated, in the TiePlayer format, and lives in
-config.GAMES_FILE, outside Git. Each sheet of the Excel file is one table:
+The data lives in config.GAMES_FILE, outside Git. Each sheet of the Excel file is one table:
 
 jogos       one row per game: date, club, court, minutes, rallies, shots
 jogadores   one row per player in a game: side, distance, speed, share of time per zone
@@ -10,8 +9,7 @@ rallies     one row per rally: duration, number of shots, the team that won the 
             (equipa_ganha: 1 = player1 and player2, 2 = player3 and player4)
 pancadas    one row per shot: who hit it, type, zone, ball speed, winner, error
 
-The sheet jogadores_simulados is NOT loaded: it holds the level, weak point and strong
-point chosen for each simulated player, the answers the agent must find on its own.
+Only these four sheets are loaded: any other sheet in the file stays out of the agent's reach.
 """
 from functools import cache
 

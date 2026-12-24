@@ -50,7 +50,7 @@ MAX_RETRIES = 2  # the SDK retries 429 and 5xx errors on its own
 
 APP_NAME = "PadelBuddy"
 DATA_DIR = ROOT / "data"  # the JSON-file store, used when MONGODB_URI is not set
-GAMES_FILE = DATA_DIR / "padel_games.xlsx"  # the simulated games
+GAMES_FILE = DATA_DIR / "padel_games.xlsx"  # the games data
 MONGODB_URI = os.getenv("MONGODB_URI", "")
 
 # tracing
