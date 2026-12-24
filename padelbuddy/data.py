@@ -1,7 +1,7 @@
 """
 The games data: the only module that reads it.
 
-The data is simulated (simulacao.ipynb, in the TiePlayer format) and lives in
+The data is simulated, in the TiePlayer format, and lives in
 config.GAMES_FILE, outside Git. Each sheet of the Excel file is one table:
 
 jogos       one row per game: date, club, court, minutes, rallies, shots
@@ -27,7 +27,7 @@ def load():
     """Every table, a dict of name -> DataFrame."""
     if not config.GAMES_FILE.exists():
         raise FileNotFoundError(
-            f"No data at {config.GAMES_FILE}. Copy dados_simulados.xlsx into the data/ folder."
+            f"No data at {config.GAMES_FILE}. Copy padel_games.xlsx into the data/ folder."
         )
     return pd.read_excel(config.GAMES_FILE, sheet_name=TABLES)
 

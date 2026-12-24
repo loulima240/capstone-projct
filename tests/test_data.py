@@ -7,7 +7,7 @@ from padelbuddy import config, data
 
 @pytest.fixture
 def games_file(tmp_path, monkeypatch):
-    path = tmp_path / "dados_simulados.xlsx"
+    path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:
         for name in ["jogos", "jogadores", "rallies", "pancadas"]:
             pd.DataFrame({"relatorio": ["SIM001"]}).to_excel(writer, sheet_name=name, index=False)
