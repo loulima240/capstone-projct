@@ -11,7 +11,7 @@ def games_file(tmp_path, monkeypatch):
     with pd.ExcelWriter(path) as writer:
         for name in ["jogos", "jogadores", "rallies", "pancadas"]:
             pd.DataFrame({"relatorio": ["G001"]}).to_excel(writer, sheet_name=name, index=False)
-        pd.DataFrame({"jogador": ["S01"], "ponto_fraco": ["backhand"]}).to_excel(
+        pd.DataFrame({"jogador": ["P01"], "nota": ["x"]}).to_excel(
             writer, sheet_name="other", index=False
         )
     monkeypatch.setattr(config, "GAMES_FILE", path)
