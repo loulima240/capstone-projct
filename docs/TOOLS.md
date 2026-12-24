@@ -1,0 +1,81 @@
+# Tools
+
+The coach's tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+unknown tool, invalid arguments or an exception come back as an `error` result the agent can
+act on, never as a crash. The games are only read; the training goals live in
+`data/goals.json`.
+
+| Tool | Writes | Safe to repeat | Asks the user first |
+|---|---|---|---|
+| `list_players` | no | yes | no |
+| `player_shots` | no | yes | no |
+| `player_movement` | no | yes | no |
+| `pair_results` | no | yes | no |
+| `add_goal` | yes | no: a second call saves a second goal | no |
+| `list_goals` | no | yes | no |
+| `delete_goal` | yes | yes: ids are never reused | yes |
+
+## list_players
+
+- **Purpose:** every player's code, playing side and number of games recorded.
+- **Parameters:** none.
+- **Returns:** `players`: a list of `{player, side, games}`.
+- **Fails with:** nothing of its own.
+
+## player_shots
+
+- **Purpose:** how one player hits, by shot type, to find weak and strong points and see change over time.
+- **Parameters:** `player` (code such as `P07`); `since`, `until` (dates, optional).
+- **Returns:** `games`, `first_game`, `last_game`, and `shots`: per `shot_type` the count, errors,
+  winners, `error_pct`, `winner_pct`, `avg_ball_speed_kmh`, and `all_players_error_pct` /
+  `all_players_winner_pct` for comparison.
+- **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
+  tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
+
+## player_movement
+
+- **Purpose:** how much and where one player moves.
+- **Parameters:** `player`.
+- **Returns:** `games`, `metres_per_minute_of_rally`, `avg_speed`, `max_speed`, `time_share_pct`
+  at the net, in transition and at the back, and `all_players_time_share_pct`.
+- **Fails with:** an unknown player, as above.
+
+## pair_results
+
+- **Purpose:** how two players do together on the same team, against how each does with others.
+- **Parameters:** `player_a`, `player_b`.
+- **Returns:** `together`, `<player_a>_with_other_partners`, `<player_b>_with_other_partners`, each
+  `{games, won_games, won_points_pct}`. A game is won by the team with more points.
+- **Fails with:** an unknown player, as above. Zero games together: `games: 0`; the agent says
+  they have not played together.
+
+## add_goal
+
+- **Purpose:** save one training goal for a player.
+- **Parameters:** `player`, `goal` (one short sentence).
+- **Returns:** `saved`: `{id, player, goal, date}`.
+- **Fails with:** an unknown player: nothing saved. A failed write: the error says the file may or
+  may not have changed, so the agent calls `list_goals` before trying again.
+
+## list_goals
+
+- **Purpose:** the saved goals, to show them or to find an id.
+- **Parameters:** `player` (optional).
+- **Returns:** `goals`: a list of `{id, player, goal, date}`.
+- **Fails with:** a broken `goals.json`: the error says to fix or delete the file.
+
+## delete_goal
+
+- **Purpose:** delete one saved goal. Cannot be undone.
+- **Parameters:** `id`, as returned by `list_goals`.
+- **Asks first:** `confirm()` in code shows the goal and waits for a yes; nothing the model writes
+  can skip it.
+- **Returns:** `deleted`: the goal.
+- **When the user says no:** `deleted: false` and "Do not ask again unless the user asks you to":
+  the agent reports that nothing was deleted.
+- **Fails with:** "No goal has id ... Call list_goals": the agent lists the goals and asks which one.
+
+## Tool logs
+
+The three conversations (two chained calls, a failure the agent acted on, a confirmation the
+user declined) are added with the agent's loop.

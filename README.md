@@ -22,6 +22,7 @@ until their step.
 ```bash
 uv run python hello_ai.py          # one API call, nothing around it
 uv run python -m padelbuddy.data   # the four tables and their columns
+uv run python -m padelbuddy.tools  # each tool once, on the real data
 uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
 uv run python -m padelbuddy.agent  # chat with the coach in the terminal
 uv run streamlit run app.py        # the web app
@@ -38,10 +39,11 @@ uv run ruff check .                # lint
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
 | `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
 | `padelbuddy/agent.py` | The coach: its instruction, and later the tool loop |
+| `padelbuddy/tools.py` | The coach's tools and `run_tool()`; contracts in `docs/TOOLS.md` |
 | `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
 
-The tools (`tools.py`), the agent's loop and tracing
+The agent's loop and tracing
 (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices

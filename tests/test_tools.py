@@ -1,0 +1,85 @@
+"""The tools on two small games: no real data, no key, no network."""
+import pandas as pd
+import pytest
+
+from padelbuddy import config, data, tools
+
+SEATS = ["player1", "player2", "player3", "player4"]
+
+
+@pytest.fixture(autouse=True)
+def two_games(tmp_path, monkeypatch):
+    # G1: P1+P2 beat P3+P4 by 2 points to 1. G2: P1+P3 lose to P2+P4, 0 to 1.
+    line_ups = {"G1": ["P1", "P2", "P3", "P4"], "G2": ["P1", "P3", "P2", "P4"]}
+    jogos = pd.DataFrame({"relatorio": ["G1", "G2"], "data": pd.to_datetime(["2026-03-01", "2026-09-01"])})
+    jogadores = pd.DataFrame([
+        {"relatorio": g, "lugar": seat, "jogador": player, "lado": "left" if seat in ("player1", "player3")
+         else "right", "distancia": 1000.0, "min_rally": 25.0, "velocidade_media": 5.0,
+         "velocidade_max": 15.0, "net": 0.4, "transition": 0.1, "back": 0.5}
+        for g, players in line_ups.items() for seat, player in zip(SEATS, players, strict=True)])
+    rallies = pd.DataFrame({"relatorio": ["G1", "G1", "G1", "G2"], "equipa_ganha": [1, 1, 2, 2]})
+    pancadas = pd.DataFrame({
+        "relatorio": ["G1", "G1", "G2"], "jogador": ["P1", "P1", "P1"],
+        "pancada": ["smash", "smash", "backhand"], "erro": [False, True, True],
+        "winner": [True, False, False], "velocidade_bola_kmh": [80.0, 70.0, 40.0]})
+    path = tmp_path / "padel_games.xlsx"
+    with pd.ExcelWriter(path) as writer:
+        for name, frame in {"jogos": jogos, "jogadores": jogadores, "rallies": rallies,
+                            "pancadas": pancadas}.items():
+            frame.to_excel(writer, sheet_name=name, index=False)
+    monkeypatch.setattr(config, "GAMES_FILE", path)
+    monkeypatch.setattr(tools, "GOALS", tmp_path / "goals.json")
+    data.load.cache_clear()
+    yield
+    data.load.cache_clear()
+
+
+def run(name, arguments, answer=True):
+    return tools.run_tool(name, arguments, confirm=lambda question: answer)
+
+
+def test_list_players_counts_the_games():
+    players = {p["player"]: p["games"] for p in run("list_players", {})["players"]}
+    assert players == {"P1": 2, "P2": 2, "P3": 2, "P4": 2}
+
+
+def test_player_shots_by_type():
+    smash = run("player_shots", {"player": "P1"})["shots"][0]
+    assert (smash["shot_type"], smash["shots"]) == ("smash", 2)
+    assert (smash["error_pct"], smash["winner_pct"]) == (50.0, 50.0)
+
+
+def test_player_shots_between_dates():
+    result = run("player_shots", {"player": "P1", "since": "2026-06-01"})
+    assert result["games"] == 1
+    assert [s["shot_type"] for s in result["shots"]] == ["backhand"]
+
+
+def test_pair_results_together_and_apart():
+    result = run("pair_results", {"player_a": "P1", "player_b": "P2"})
+    assert result["together"] == {"games": 1, "won_games": 1, "won_points_pct": pytest.approx(66.7, 0.1)}
+    assert result["P1_with_other_partners"]["won_games"] == 0
+
+
+def test_an_unknown_player_says_where_to_look():
+    assert "Call list_players" in run("player_movement", {"player": "P99"})["error"]
+
+
+def test_goals_are_saved_listed_and_ids_never_reused():
+    run("add_goal", {"player": "P1", "goal": "Fewer smash errors"})
+    run("delete_goal", {"id": 1})
+    saved = run("add_goal", {"player": "P1", "goal": "More lobs"})["saved"]
+    assert saved["id"] == 2
+    assert [g["goal"] for g in run("list_goals", {"player": "P1"})["goals"]] == ["More lobs"]
+
+
+def test_delete_asks_first_and_a_no_deletes_nothing():
+    run("add_goal", {"player": "P1", "goal": "Fewer smash errors"})
+    result = run("delete_goal", {"id": 1}, answer=False)
+    assert result["deleted"] is False
+    assert len(run("list_goals", {})["goals"]) == 1
+
+
+def test_run_tool_never_raises():
+    assert "There is no tool" in run("book_court", {})["error"]
+    assert "Invalid player" in run("player_movement", {})["error"]
