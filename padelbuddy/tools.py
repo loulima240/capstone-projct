@@ -178,9 +178,11 @@ def delete_goal(args, confirm):
         return {"error": f"No goal has id {args.id}. Nothing was deleted. "
                          "Call list_goals to find the right id."}
     # The user decides, in code: nothing the model writes can skip this check.
-    approved = confirm(f"Delete goal {row['id']} of {row['player']}: {row['goal']}?")
+    approved = confirm(f"Delete goal {row['id']} of {row['player']}: {row['goal'].rstrip('.')}?")
     if approved is None:  # the web page asks with buttons: the user has not answered yet
-        return {"deleted": False, "reason": "Waiting for the user's answer. Nothing was deleted yet."}
+        return {"deleted": False, "reason": "Nothing went wrong: the user is being asked now, with Yes and No "
+                                            "buttons under your reply. Tell them to click Yes to delete or No to "
+                                            "keep the goal. Do not say it failed and do not ask again in words."}
     if not approved:
         return {"deleted": False, "reason": "The user declined. Nothing was deleted. "
                                             "Do not ask again unless the user asks you to."}
