@@ -1,11 +1,11 @@
 """
-Columns computed from the four tables of data.py: what the tools need and the data does not
-say directly. The tables in data/ are never changed; these columns exist only in memory.
+Columns computed from the tables of data.py: what the tools need and the data does not
+say directly. The data is never changed; these columns exist only in memory.
 
-jogos       + pontos_1, pontos_2: points won by each team; vencedor: 1, 2, or 0 for a tie
-jogadores   + data; equipa: 1 or 2; metros_por_minuto: distance per minute of rally;
-              pct_pontos: share of the points the player's team won; ganhou: the team won the game
-pancadas    + data; equipa: 1 or 2; ultima: the last shot of its rally
+jogos              + pontos_1, pontos_2: points won by each team; vencedor: 1, 2, or 0 for a tie
+jogadores          + data; equipa: 1 or 2; metros_por_minuto: distance per minute of rally;
+                     pct_pontos: share of the points the player's team won; ganhou: the team won
+pancadas_por_tipo  + data
 """
 from functools import cache
 
@@ -18,11 +18,13 @@ TEAM = {"player1": 1, "player2": 1, "player3": 2, "player4": 2}  # the seat in a
 
 @cache  # computed once per run, after data.load()
 def tables():
-    jogos, jogadores, pancadas = (data.table(name).copy() for name in ["jogos", "jogadores", "pancadas"])
+    jogos, jogadores = data.table("jogos").copy(), data.table("jogadores").copy()
+    shots = data.table("pancadas_por_tipo").copy()
 
-    points = data.table("rallies").groupby(["relatorio", "equipa_ganha"]).size().unstack(fill_value=0)
-    jogos["pontos_1"] = jogos["relatorio"].map(points[1]).fillna(0).astype(int)
-    jogos["pontos_2"] = jogos["relatorio"].map(points[2]).fillna(0).astype(int)
+    points = data.table("pontos").pivot_table(index="relatorio", columns="equipa_ganha",
+                                              values="pontos", aggfunc="sum", fill_value=0)
+    jogos["pontos_1"] = jogos["relatorio"].map(points.get(1)).fillna(0).astype(int)
+    jogos["pontos_2"] = jogos["relatorio"].map(points.get(2)).fillna(0).astype(int)
     one, two = jogos["pontos_1"], jogos["pontos_2"]
     jogos["vencedor"] = np.select([one > two, two > one], [1, 2], default=0)
 
@@ -34,12 +36,9 @@ def tables():
     jogadores["pct_pontos"] = mine / (jogadores["pontos_1"] + jogadores["pontos_2"]) * 100
     jogadores["ganhou"] = jogadores["vencedor"] == jogadores["equipa"]
 
-    pancadas["equipa"] = pancadas["lugar"].map(TEAM)
-    last = pancadas.groupby(["relatorio", "bloco", "rally"])["ordem"].transform("max")
-    pancadas["ultima"] = pancadas["ordem"] == last
-    pancadas = pancadas.merge(jogos[["relatorio", "data"]], on="relatorio")
+    shots = shots.merge(jogos[["relatorio", "data"]], on="relatorio")
 
-    return {"jogos": jogos, "jogadores": jogadores, "pancadas": pancadas}
+    return {"jogos": jogos, "jogadores": jogadores, "pancadas_por_tipo": shots}
 
 
 def table(name):

@@ -1,8 +1,8 @@
 """
 The games data: the only module that reads it.
 
-The data lives in MongoDB when config.MONGODB_URI is set (one collection per table, put there
-by upload_data.py), and otherwise in config.GAMES_FILE, outside Git, one sheet per table:
+The data lives in MongoDB when config.MONGODB_URI is set (one collection per table), and
+otherwise in config.GAMES_FILE, outside Git, one sheet per table. Four raw tables:
 
 jogos       one row per game: date, club, court, minutes, rallies, shots
 jogadores   one row per player in a game: side, distance, speed, share of time per zone
@@ -10,7 +10,14 @@ rallies     one row per rally: duration, number of shots, the team that won the 
             (equipa_ganha: 1 = player1 and player2, 2 = player3 and player4)
 pancadas    one row per shot: who hit it, type, zone, ball speed, winner, error
 
-Only these four tables are loaded: anything else stays out of the agent's reach.
+Rallies and shots are close to a million rows, too many to bring into the app. So the
+database counts them on its side and only the totals come back:
+
+pontos             one row per game and team: the points it won
+pancadas_por_tipo  one row per game, player and shot type: shots, errors, winners, and the
+                   sum and count of the ball speeds that were measured
+
+Nothing else in the data reaches the agent.
 """
 from functools import cache
 
@@ -18,20 +25,56 @@ import pandas as pd
 
 from padelbuddy import config, store
 
-TABLES = ["jogos", "jogadores", "rallies", "pancadas"]
+RAW_TABLES = ["jogos", "jogadores", "rallies", "pancadas"]
+TABLES = ["jogos", "jogadores", "pontos", "pancadas_por_tipo"]
+
+# The same two totals, asked of MongoDB: one $group stage each, run on the database's side.
+POINTS = [{"$group": {"_id": {"relatorio": "$relatorio", "equipa_ganha": "$equipa_ganha"},
+                      "pontos": {"$sum": 1}}}]
+SHOTS = [{"$group": {"_id": {"relatorio": "$relatorio", "jogador": "$jogador", "pancada": "$pancada"},
+                     "pancadas": {"$sum": 1},
+                     "erros": {"$sum": {"$cond": ["$erro", 1, 0]}},
+                     "winners": {"$sum": {"$cond": ["$winner", 1, 0]}},
+                     # A third of the shots have no ball speed (empty or NaN): sum and count the others.
+                     "velocidade_total": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]},
+                                                             "$velocidade_bola_kmh", 0]}},
+                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}}}}]
 
 
-@cache  # reading the data takes several seconds: read it once per run
-def load():
-    """Every table, a dict of name -> DataFrame."""
-    if config.MONGODB_URI:
-        db = store.database()
-        return {name: pd.DataFrame(list(db[name].find({}, {"_id": 0}))) for name in TABLES}
+def from_mongodb():
+    db = store.database()
+
+    def grouped(collection, pipeline):
+        rows = [{**row.pop("_id"), **row} for row in db[collection].aggregate(pipeline)]
+        return pd.DataFrame(rows)
+
+    return {
+        "jogos": pd.DataFrame(list(db["jogos"].find({}, {"_id": 0}))),
+        "jogadores": pd.DataFrame(list(db["jogadores"].find({}, {"_id": 0}))),
+        "pontos": grouped("rallies", POINTS),
+        "pancadas_por_tipo": grouped("pancadas", SHOTS),
+    }
+
+
+def from_file():
     if not config.GAMES_FILE.exists():
         raise FileNotFoundError(
             f"No data at {config.GAMES_FILE}. Copy padel_games.xlsx into the data/ folder."
         )
-    return pd.read_excel(config.GAMES_FILE, sheet_name=TABLES)
+    raw = pd.read_excel(config.GAMES_FILE, sheet_name=RAW_TABLES)
+    pontos = raw["rallies"].groupby(["relatorio", "equipa_ganha"]).size().rename("pontos").reset_index()
+    shots = raw["pancadas"].groupby(["relatorio", "jogador", "pancada"]).agg(
+        pancadas=("erro", "size"), erros=("erro", "sum"), winners=("winner", "sum"),
+        velocidade_total=("velocidade_bola_kmh", "sum"), com_velocidade=("velocidade_bola_kmh", "count"),
+    ).reset_index()
+    return {"jogos": raw["jogos"], "jogadores": raw["jogadores"],
+            "pontos": pontos, "pancadas_por_tipo": shots}
+
+
+@cache  # read once per run
+def load():
+    """Every table, a dict of name -> DataFrame."""
+    return from_mongodb() if config.MONGODB_URI else from_file()
 
 
 def table(name):

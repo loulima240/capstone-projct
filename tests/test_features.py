@@ -15,9 +15,8 @@ def one_game(tmp_path, monkeypatch):
                                    "jogador": ["P1", "P2", "P3", "P4"], "distancia": [500.0] * 4,
                                    "min_rally": [10.0] * 4}),
         "rallies": pd.DataFrame({"relatorio": ["G1"] * 3, "equipa_ganha": [1, 1, 2]}),
-        "pancadas": pd.DataFrame({"relatorio": ["G1"] * 3, "bloco": ["b1"] * 3,
-                                  "lugar": ["player1", "player3", "player1"],
-                                  "rally": ["rally0", "rally0", "rally1"], "ordem": [1, 2, 1]}),
+        "pancadas": pd.DataFrame({"relatorio": ["G1"], "jogador": ["P1"], "pancada": ["smash"],
+                                  "erro": [False], "winner": [True], "velocidade_bola_kmh": [80.0]}),
     }
     path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:
@@ -45,10 +44,10 @@ def test_each_player_has_a_team_a_share_of_points_and_a_result():
     assert players.loc["P1", "metros_por_minuto"] == 50.0
 
 
-def test_the_last_shot_of_each_rally():
-    assert list(features.table("pancadas")["ultima"]) == [False, True, True]
+def test_the_shot_totals_carry_the_date():
+    assert str(features.table("pancadas_por_tipo")["data"].iloc[0].date()) == "2026-03-01"
 
 
 def test_an_unknown_table_names_the_allowed_ones():
-    with pytest.raises(ValueError, match="Allowed: jogos, jogadores, pancadas"):
-        features.table("rallies")
+    with pytest.raises(ValueError, match="Allowed: jogos, jogadores, pancadas_por_tipo"):
+        features.table("pontos")

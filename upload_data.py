@@ -16,7 +16,7 @@ if not config.GAMES_FILE.exists():
     raise SystemExit(f"No data at {config.GAMES_FILE}. Copy padel_games.xlsx into the data/ folder.")
 
 db = store.database()
-tables = pd.read_excel(config.GAMES_FILE, sheet_name=data.TABLES)
+tables = pd.read_excel(config.GAMES_FILE, sheet_name=data.RAW_TABLES)
 for name, frame in tables.items():
     rows = frame.to_dict("records")
     db.drop_collection(name)

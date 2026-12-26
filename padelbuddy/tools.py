@@ -90,18 +90,19 @@ def player_shots(args):
         games = games[games["data"].dt.date >= args.since]
     if args.until:
         games = games[games["data"].dt.date <= args.until]
-    shots = features.table("pancadas")
-    everyone = shots.groupby("pancada")[["erro", "winner"]].mean() * 100
+    shots = features.table("pancadas_por_tipo")  # already counted per game, player and shot type
+    everyone = shots.groupby("pancada")[["pancadas", "erros", "winners"]].sum()
     mine = shots[(shots["jogador"] == args.player) & shots["relatorio"].isin(games["relatorio"])]
     if mine.empty:
         return {"games": 0, "shots": [], "note": "No shots by this player in these dates."}
-    table = mine.groupby("pancada").agg(
-        shots=("erro", "size"), errors=("erro", "sum"), winners=("winner", "sum"),
-        avg_ball_speed_kmh=("velocidade_bola_kmh", "mean"))
+    columns = ["pancadas", "erros", "winners", "velocidade_total", "com_velocidade"]
+    table = mine.groupby("pancada")[columns].sum()
+    table = table.rename(columns={"pancadas": "shots", "erros": "errors"})
+    table["avg_ball_speed_kmh"] = table.pop("velocidade_total") / table.pop("com_velocidade")
     table["error_pct"] = table["errors"] / table["shots"] * 100
     table["winner_pct"] = table["winners"] / table["shots"] * 100
-    table["all_players_error_pct"] = everyone["erro"]
-    table["all_players_winner_pct"] = everyone["winner"]
+    table["all_players_error_pct"] = everyone["erros"] / everyone["pancadas"] * 100
+    table["all_players_winner_pct"] = everyone["winners"] / everyone["pancadas"] * 100
     # Below 1: errs less than the average player on this shot. The highest value is the
     # shot the player does worst compared with their own other shots.
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
