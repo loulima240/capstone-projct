@@ -10,6 +10,7 @@ act on, never as a crash. The games are only read; the training goals live in
 | `list_players` | no | yes | no |
 | `player_shots` | no | yes | no |
 | `player_movement` | no | yes | no |
+| `player_partners` | no | yes | no |
 | `pair_results` | no | yes | no |
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
@@ -38,6 +39,14 @@ act on, never as a crash. The games are only read; the training goals live in
 - **Parameters:** `player`.
 - **Returns:** `games`, `metres_per_minute_of_rally`, `avg_speed`, `max_speed`, `time_share_pct`
   at the net, in transition and at the back, and `all_players_time_share_pct`.
+- **Fails with:** an unknown player, as above.
+
+## player_partners
+
+- **Purpose:** who a player plays best with, in one call.
+- **Parameters:** `player`.
+- **Returns:** `games`, `overall` (the player's own record) and `partners`: per partner
+  `{partner, games, won_games, won_points_pct}`, most games first.
 - **Fails with:** an unknown player, as above.
 
 ## pair_results

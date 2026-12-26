@@ -61,6 +61,13 @@ def test_pair_results_together_and_apart():
     assert result["P1_with_other_partners"]["won_games"] == 0
 
 
+def test_player_partners_in_one_call():
+    result = run("player_partners", {"player": "P1"})
+    partners = {row["partner"]: (row["games"], row["won_games"]) for row in result["partners"]}
+    assert partners == {"P2": (1, 1), "P3": (1, 0)}
+    assert result["overall"]["games"] == 2
+
+
 def test_an_unknown_player_says_where_to_look():
     assert "Call list_players" in run("player_movement", {"player": "P99"})["error"]
 
