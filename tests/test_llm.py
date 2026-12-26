@@ -24,7 +24,9 @@ class FakeMessages:
         self.sent.append(request)
         number = len(self.sent)
         stop, content = self.script.pop(0) if self.script else ("end_turn", [text(f"answer {number}")])
-        return SimpleNamespace(id=f"msg_{number}", stop_reason=stop, content=content)
+        usage = SimpleNamespace(input_tokens=10, output_tokens=5)  # Langfuse turns these into a cost
+        return SimpleNamespace(id=f"msg_{number}", stop_reason=stop, content=content,
+                               model="claude-haiku-5-5", usage=usage)
 
 
 def fake_model(script=(), declarations=()):

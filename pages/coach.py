@@ -6,10 +6,11 @@ Follows the Week 6 app.py:
   tool again with the user's answer, without asking the model.
 """
 import json
+import uuid
 
 import streamlit as st
 
-from padelbuddy import agent, config, tools
+from padelbuddy import agent, config, tools, tracing
 from padelbuddy.llm import ClaudeModel
 
 # AI Act, art. 50: shown wherever a person can talk to the agent.
@@ -23,10 +24,12 @@ st.caption(AI_NOTICE)
 if not config.API_KEY:
     st.error("No API key: set ANTHROPIC_API_KEY in .env, or in the app's secrets when it is online.")
     st.stop()
+tracing.setup()  # on every run: the same one Langfuse client for the whole process
 
 if "chat" not in st.session_state:  # once per browser tab
     st.session_state.chat = {
         "model": ClaudeModel(tools.DECLARATIONS),  # kept: it holds the conversations
+        "id": uuid.uuid4().hex,  # one session per tab in the traces
         "previous_id": None,
         "messages": [],  # each with the tool lines it caused
         "questions": {},  # question: (tool, arguments), for each question waiting for a click
@@ -49,7 +52,11 @@ def answer(question, yes):
     name, arguments = call
     said = "Yes" if yes else "No"
     # The question is built again from the goal: if the goal changed, it differs, so no delete.
-    result = tools.run_tool(name, arguments, lambda q: yes and q == question)
+    with tracing.agent_turn(said, chat["id"]) as root:  # the click is a turn of its own
+        with tracing.tool_call(name, "click", arguments) as span:
+            result = tools.run_tool(name, arguments, lambda q: yes and q == question)
+            tracing.tool_result(span, result)
+        tracing.end_turn(root, "answer", 0, said)
     line = f"Answered {said} to: {question} Result: {json.dumps(result)}"
     chat["messages"].append({"role": "assistant", "content": line, "tools": []})
     chat["answers"].append(line)
@@ -83,7 +90,7 @@ if prompt := st.chat_input("Ask about a player, a pair or a goal", submit_mode="
             try:
                 chat["previous_id"], reply = agent.ask(
                     chat["model"], "\n".join([*chat["answers"], prompt]), chat["previous_id"],
-                    log=write, run_tool=run_tool)
+                    log=write, run_tool=run_tool, conversation_id=chat["id"])
                 chat["answers"].clear()  # only now: after a failed request, the retry sends them
             except Exception as error:  # the page stays up and says what went wrong
                 reply = f"Something went wrong ({type(error).__name__}). Try again in a moment."

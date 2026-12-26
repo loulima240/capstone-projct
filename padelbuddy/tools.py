@@ -17,7 +17,7 @@ import json
 
 from pydantic import BaseModel, Field, ValidationError
 
-from padelbuddy import data, features, store
+from padelbuddy import data, features, store, tracing
 
 # ---------------------------------------------------------------- arguments
 
@@ -178,7 +178,9 @@ def delete_goal(args, confirm):
         return {"error": f"No goal has id {args.id}. Nothing was deleted. "
                          "Call list_goals to find the right id."}
     # The user decides, in code: nothing the model writes can skip this check.
-    approved = confirm(f"Delete goal {row['id']} of {row['player']}: {row['goal']}?")
+    question = f"Delete goal {row['id']} of {row['player']}: {row['goal']}?"
+    approved = confirm(question)
+    tracing.confirmation(question, approved)
     if approved is None:  # the web page asks with buttons: the user has not answered yet
         return {"deleted": False, "reason": "Waiting for the user's answer. Nothing was deleted yet."}
     if not approved:
@@ -223,17 +225,20 @@ DECLARATIONS = [
 def run_tool(name, arguments, confirm):
     """Run one call the model asked for. Every failure comes back as a result; nothing raises."""
     if name not in TOOLS:
+        tracing.tool_failed("unknown_tool")
         return {"error": f"There is no tool called {name}. The tools are: {', '.join(TOOLS)}."}
     model, function, _ = TOOLS[name]
     try:
         args = model.model_validate(arguments)
     except ValidationError as error:
+        tracing.tool_failed("invalid_arguments")
         problem = error.errors()[0]
         field = ".".join(str(part) for part in problem["loc"]) or "arguments"
         return {"error": f"Invalid {field}: {problem['msg']}. Fix it and call again."}
     try:
         result = function(args, confirm) if name in ASK_FIRST else function(args)
     except Exception as error:
+        tracing.tool_failed(type(error).__name__)
         # A write that failed half-way may or may not have changed the data. Say
         # so, or the agent will repeat it blindly and write it twice.
         return {"error": f"{name} failed: {str(error).rstrip('.')}. If it writes, it may or may not "
