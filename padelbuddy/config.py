@@ -39,7 +39,7 @@ logging.getLogger("anthropic").setLevel(logging.WARNING)
 
 API_KEY = os.getenv("ANTHROPIC_API_KEY")
 #  Stronger: claude-sonnet-5-5.
-MODEL = os.getenv("MODEL", "claude-haiku-5-5")
+MODEL = os.getenv("MODEL") or "claude-haiku-5-5"  # an empty MODEL= line also means the default
 
 EFFORT: Literal["low", "medium", "high"] = "medium"
 MAX_TOKENS = 4096  # room for thinking plus the answer
@@ -57,8 +57,8 @@ MONGODB_URI = os.getenv("MONGODB_URI", "")
 
 LANGFUSE_PUBLIC_KEY = os.getenv("LANGFUSE_PUBLIC_KEY", "")
 LANGFUSE_SECRET_KEY = os.getenv("LANGFUSE_SECRET_KEY", "")
-LANGFUSE_BASE_URL = os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com")
-LANGFUSE_ENVIRONMENT = os.getenv("LANGFUSE_TRACING_ENVIRONMENT", "default")
+LANGFUSE_BASE_URL = os.getenv("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com"
+LANGFUSE_ENVIRONMENT = os.getenv("LANGFUSE_TRACING_ENVIRONMENT") or "default"
 TRACING = bool(LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY) and (
     os.getenv("LANGFUSE_TRACING_ENABLED", "true").lower() != "false"
 )
