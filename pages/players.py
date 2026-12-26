@@ -66,8 +66,9 @@ practise.warning("**To practise**\n\n" + intro + (shot_lines(weak) or "No shot s
 if best:
     st.info(f"**Best partner: {best['partner']}**, {best['won_points_pct']}% of the points won "
             f"in {best['games']} games together.")
-st.caption(f"Compared with the errors of all players, on shots played at least "
-           f"{player_summary.MIN_SHOTS} times. Partners with at least {player_summary.MIN_GAMES} games together.")
+st.caption("Compared with the errors of all players, on shots played at least "
+           f"{player_summary.MIN_SHOTS} times. "
+           f"Partners with at least {player_summary.MIN_GAMES} games together.")
 
 # ---------------------------------------------------------------- details
 
