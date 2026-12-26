@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from padelbuddy import config, data, features
+from padelbuddy import config, data, features, match_summary
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "matches.py")
 SEATS = ["player1", "player2", "player3", "player4"]
@@ -64,26 +64,26 @@ def choose(app, box, option):
     return app
 
 
-# ---------------------------------------------------------------- the numbers, in features.py
+# ---------------------------------------------------------------- the numbers, in match_summary.py
 
 def test_the_games_come_newest_first():
-    assert list(features.match_list()["relatorio"]) == ["G1", "G2", "G3"]
+    assert list(match_summary.match_list()["relatorio"]) == ["G1", "G2", "G3"]
 
 
 def test_the_shots_errors_and_winners_of_each_team():
-    teams = features.match_teams("G1")
+    teams = match_summary.match_teams("G1")
     assert list(teams.loc[1]) == [5, 1, 2]  # shots, errors, winners
     assert list(teams.loc[2]) == [4, 3, 0]
 
 
 def test_a_game_without_shots_has_zeros_for_both_teams():
-    assert features.match_teams("G2").to_numpy().sum() == 0
+    assert match_summary.match_teams("G2").to_numpy().sum() == 0
 
 
 @pytest.mark.parametrize("column, backhand, smash", [("pancadas", [3, 3], [2, 0]), ("erros", [1, 3], [0, 0]),
                                                      ("winners", [0, 0], [2, 0])])
 def test_the_shot_types_of_each_team_most_played_first(column, backhand, smash):
-    types = features.match_shot_types("G1", column)
+    types = match_summary.match_shot_types("G1", column)
     assert list(types.index) == ["backhand", "smash", "forehand_lob"]
     assert list(types.loc["backhand"]) == backhand
     assert list(types.loc["smash"]) == smash

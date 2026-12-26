@@ -1,12 +1,12 @@
 """
 Matches: one game's result, what separated the two teams, and the numbers behind it.
 
-The page only shows. The numbers come from features.py, which adds them up from the games data,
-and the list of players from the same tool the coach uses.
+The page only shows. The numbers come from match_summary.py, which adds them up from the games
+data, and the list of players from the same tool the coach uses.
 """
 import streamlit as st
 
-from padelbuddy import features, tools
+from padelbuddy import match_summary, tools
 
 EVERYONE = "All players"
 COLORS = ["#257de0", "#e8710a"]  # team 1 in blue, team 2 in orange
@@ -33,7 +33,7 @@ if "error" in result:
 
 players = [row["player"] for row in result["players"]]
 player = st.selectbox("Matches of", [EVERYONE] + players)
-games = features.match_list(None if player == EVERYONE else player).set_index("relatorio")
+games = match_summary.match_list(None if player == EVERYONE else player).set_index("relatorio")
 
 
 def label(code):
@@ -62,7 +62,7 @@ st.caption(" · ".join(text.format(game[column]) for column, text in facts.items
 
 # ---------------------------------------------------------------- the two teams
 
-teams = features.match_teams(code)
+teams = match_summary.match_teams(code)
 if not teams["pancadas"].sum():
     st.info("No shots recorded for this match, so there is only the result.")
     st.stop()
@@ -83,13 +83,13 @@ shots_tab, players_tab = st.tabs(["Shots", "Players"])
 with shots_tab:
     show = st.radio("Show", NUMBERS, horizontal=True)
     st.caption(LEGEND)
-    types = features.match_shot_types(code, NUMBERS[show])
+    types = match_summary.match_shot_types(code, NUMBERS[show])
     types.index = types.index.str.replace("_", " ").str.capitalize()
     types.columns = [one, two]
     st.bar_chart(types, x_label="", y_label=show, color=COLORS, horizontal=True, stack=False, sort=False)
 
 with players_tab:
-    st.dataframe(features.match_players(code), hide_index=True, column_config={
+    st.dataframe(match_summary.match_players(code), hide_index=True, column_config={
         "jogador": "Player",
         "equipa": "Team",
         "distancia": st.column_config.NumberColumn("Distance", format="%.0f m"),
