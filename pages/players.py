@@ -40,7 +40,7 @@ with st.spinner("Reading the games..."):  # only the first time: data.py keeps t
 
 player = st.selectbox("Player", games, format_func=lambda code: f"{code} (games: {games[code]})")
 
-# ---------------------------------------------------------------- summary
+# summary
 
 partners = read("player_partners", player=player)
 overall = partners["overall"]
@@ -51,7 +51,7 @@ played.metric("Games", overall["games"])
 won.metric("Games won", overall["won_games"])
 points.metric("Points won", f"{overall['won_points_pct']}%", help="Average of the player's games.")
 
-# ---------------------------------------------------------------- at a glance
+# at a glance
 
 shots = read("player_shots", player=player)["shots"]
 strong, weak = player_summary.strong_and_weak(shots)
@@ -70,7 +70,7 @@ st.caption("Compared with the errors of all players, on shots played at least "
            f"{player_summary.MIN_SHOTS} times. "
            f"Partners with at least {player_summary.MIN_GAMES} games together.")
 
-# ---------------------------------------------------------------- details
+# details
 
 LEGEND = f":blue[■] {player} · :gray[■] {EVERYONE}"  # above each chart, where it is read first
 shots_tab, movement_tab, time_tab, partners_tab = st.tabs(["Shots", "Movement", "Over time", "Partners"])
