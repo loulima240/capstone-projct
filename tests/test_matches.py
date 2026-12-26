@@ -64,7 +64,7 @@ def choose(app, box, option):
     return app
 
 
-# ---------------------------------------------------------------- the numbers, in match_summary.py
+# the numbers, in match_summary.py
 
 def test_the_games_come_newest_first():
     assert list(match_summary.match_list()["relatorio"]) == ["G1", "G2", "G3"]
@@ -89,7 +89,7 @@ def test_the_shot_types_of_each_team_most_played_first(column, backhand, smash):
     assert list(types.loc["smash"]) == smash
 
 
-# ---------------------------------------------------------------- the page
+# the page
 
 def test_the_newest_match_is_shown_first():
     app = open_page()

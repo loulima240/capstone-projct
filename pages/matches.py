@@ -29,7 +29,7 @@ if "error" in result:
     st.error("The games data could not be read. Run check_setup.py to see what is missing.")
     st.stop()
 
-# ---------------------------------------------------------------- choose the match
+# choose the match
 
 players = [row["player"] for row in result["players"]]
 player = st.selectbox("Matches of", [EVERYONE] + players)
@@ -47,7 +47,7 @@ code = st.selectbox(f"Match ({len(games)}, newest first)", games.index, format_f
 game = games.loc[code]
 one, two = game["equipa_1"], game["equipa_2"]
 
-# ---------------------------------------------------------------- result
+# result
 
 left, right = st.columns(2)
 left.metric(f":blue[■] {one}", f"{game['pontos_1']} points")
@@ -60,7 +60,7 @@ st.caption("The winner is the team with more points: the data has no games or se
 facts = {"minutos": "Duration: {:.0f} minutes", "campo": "Court: {}", "rallies": "Rallies: {}"}
 st.caption(" · ".join(text.format(game[column]) for column, text in facts.items() if column in game))
 
-# ---------------------------------------------------------------- the two teams
+# the two teams
 
 teams = match_summary.match_teams(code)
 if not teams["pancadas"].sum():
@@ -76,7 +76,7 @@ both = teams[["erros", "winners"]].T.rename(index={"erros": "Errors", "winners":
 both.columns = [one, two]
 st.bar_chart(both, x_label="", y_label="Shots", color=COLORS, horizontal=True, stack=False, sort=False)
 
-# ---------------------------------------------------------------- details
+# details
 
 shots_tab, players_tab = st.tabs(["Shots", "Players"])
 
