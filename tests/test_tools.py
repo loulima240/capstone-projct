@@ -107,3 +107,13 @@ def test_delete_waits_when_the_answer_has_not_come():
     result = run("delete_goal", {"id": 1}, answer=None)  # the web page: no click yet
     assert result["deleted"] is False and "Yes and No" in result["reason"]
     assert len(run("list_goals", {})["goals"]) == 1
+
+
+def test_list_results_counts_wins_for_one_player():
+    from padelbuddy import store
+    results = store.make_results()
+    results.add_result({"player": "P1", "score": "6-3 6-2", "won": True})
+    results.add_result({"player": "P1", "score": "3-6 4-6", "won": False})
+    results.add_result({"player": "P2", "score": "6-0 6-0", "won": True})
+    answer = run("list_results", {"player": "P1"})
+    assert (answer["won"], answer["lost"], len(answer["results"])) == (1, 1, 2)

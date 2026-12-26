@@ -10,7 +10,8 @@ Same shape as the Week 5 tools.py:
 - a tool that destroys data asks the user first, in code.
 
 The games are read through data.py and never changed. The training goals are the
-app's own records, kept by store.py: in MongoDB, or in data/goals.json without it.
+app's own records, kept by store.py: in MongoDB, or in data/goals.json without it. So are the
+results read from photos (data/results.json).
 """
 import datetime
 import json
@@ -51,6 +52,10 @@ class AddGoal(BaseModel):
 
 class ListGoals(BaseModel):
     player: str | None = Field(default=None, description="Only this player's goals; leave out for all")
+
+
+class ListResults(BaseModel):
+    player: str = Field(description="The player's code, e.g. P07")
 
 
 class DeleteGoal(BaseModel):
@@ -171,6 +176,14 @@ def list_goals(args):
     return {"goals": rows}
 
 
+def list_results(args):
+    # Matches the user saved from photos of results: the score only, no shot or movement stats.
+    rows = [r for r in store.make_results().all_results() if r["player"] == args.player]
+    won = sum(r["won"] for r in rows)
+    return {"results": rows, "won": won, "lost": len(rows) - won,
+            "note": "From photos the user uploaded: scores only, not in the games data."}
+
+
 def delete_goal(args, confirm):
     goals = store.make_store()
     row = goals.get_goal(args.id)
@@ -210,6 +223,9 @@ TOOLS = {
     "pair_results": (PairResults, pair_results,
                      "Games and points two players won together on the same team, and what each won "
                      "with other partners."),
+    "list_results": (ListResults, list_results,
+                     "Match results the player saved from photos (their own games and tournaments): "
+                     "date, event, partner, opponents, score and whether they won. Scores only."),
     "add_goal": (AddGoal, add_goal, "Save one training goal for a player."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
     "delete_goal": (DeleteGoal, delete_goal, "Delete one saved training goal, by its id. Cannot be undone."),

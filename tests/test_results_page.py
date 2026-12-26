@@ -1,0 +1,40 @@
+"""The Results page with a photo already read: no key, no network, no games data."""
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from padelbuddy import config, store, tools
+from padelbuddy.schemas import Match, ResultsPhoto, SetScore
+
+PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "results.py")
+PHOTO = ResultsPhoto(kind="tournament", event="Club Cup", matches=[
+    Match(team_1=["Ana", "Rui"], team_2=["Eva", "Tom"], winner="team_2", round="semi-final",
+          sets=[SetScore(team_1=3, team_2=6), SetScore(team_1=4, team_2=6)]),
+    Match(team_1=["Rita", "Joel"], team_2=["Ana", "Rui"], winner="not shown", round="group",
+          sets=[SetScore(team_1=2, team_2=6), SetScore(team_1=6, team_2=5)]),  # 6-5 is not a finished set
+    Match(team_1=["Eva", "Tom"], team_2=["Rita", "Joel"], winner="team_1", round="final",
+          sets=[SetScore(team_1=6, team_2=1), SetScore(team_1=6, team_2=2)]),
+])
+
+
+@pytest.fixture(autouse=True)
+def offline(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "API_KEY", "test")
+    monkeypatch.setattr(config, "MONGODB_URI", "")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(tools, "run_tool", lambda name, arguments, confirm: {"players": [{"player": "P07"}]})
+
+
+def test_only_my_good_matches_are_saved():
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["photo"] = PHOTO
+    app.run()
+    app.selectbox[0].select("Ana").run()
+    app.selectbox[1].select("P07").run()
+    assert not app.exception
+    app.button[-1].click().run()  # Save
+    saved = store.make_results().all_results()
+    assert len(saved) == 1  # the final is not Ana's, and the group match has a problem
+    assert saved[0]["score"] == "3-6 4-6" and saved[0]["won"] is False
+    assert saved[0]["partner"] == "Rui" and saved[0]["opponents"] == "Eva, Tom"
