@@ -1,0 +1,85 @@
+"""ClaudeModel keeps the conversation and the tool calls by reply id. A fake client: no key, no network."""
+from types import SimpleNamespace
+
+import pytest
+
+from padelbuddy.llm import NOT_RUN, ClaudeModel, talk
+
+
+def text(words):
+    return SimpleNamespace(type="text", text=words)
+
+
+def tool_use(call_id, name, arguments):
+    return SimpleNamespace(type="tool_use", id=call_id, name=name, input=arguments)
+
+
+class FakeMessages:
+    """Answers each request with the next scripted (stop_reason, content), or a numbered text."""
+
+    def __init__(self, script=()):
+        self.script, self.sent = list(script), []
+
+    def create(self, **request):
+        self.sent.append(request)
+        number = len(self.sent)
+        stop, content = self.script.pop(0) if self.script else ("end_turn", [text(f"answer {number}")])
+        return SimpleNamespace(id=f"msg_{number}", stop_reason=stop, content=content)
+
+
+def fake_model(script=(), declarations=()):
+    model = ClaudeModel(declarations)
+    model.client = SimpleNamespace(messages=FakeMessages(script))
+    return model
+
+
+DECLARATIONS = [{"type": "function", "name": "list_players", "description": "List the players.",
+                 "parameters": {"type": "object", "properties": {}}}]
+
+
+def test_the_second_message_carries_the_first():
+    model = fake_model()
+    first = model.send_text("My name is Ana.", None, "Be brief.")
+    model.send_text("What is my name?", first.id, "Be brief.")
+    sent = model.client.messages.sent[1]["messages"]
+    assert [turn["role"] for turn in sent] == ["user", "assistant", "user"]
+
+
+def test_an_unknown_id_raises():
+    with pytest.raises(KeyError):
+        fake_model().send_text("Hello", "msg_never_sent", "Be brief.")
+
+
+def test_talk_remembers_the_name(capsys):
+    model = fake_model()
+    talk(model)
+    assert capsys.readouterr().out == "answer 1\nanswer 2\n"
+
+
+def test_declarations_go_under_claudes_keys():
+    model = fake_model(declarations=DECLARATIONS)
+    model.send_text("Who plays?", None, "Be brief.")
+    assert model.client.messages.sent[0]["tools"] == [
+        {"name": "list_players", "description": "List the players.",
+         "input_schema": {"type": "object", "properties": {}}}]
+
+
+def test_a_tool_call_and_its_result():
+    model = fake_model([("tool_use", [tool_use("toolu_1", "list_players", {})])], DECLARATIONS)
+    reply = model.send_text("Who plays?", None, "Be brief.")
+    assert reply.status == "requires_action"
+    assert (reply.calls[0].name, reply.calls[0].arguments) == ("list_players", {})
+    final = model.send_results([("toolu_1", {"players": []})], reply.id)
+    result = model.client.messages.sent[1]["messages"][-1]["content"][0]
+    assert result == {"type": "tool_result", "tool_use_id": "toolu_1", "content": '{"players": []}'}
+    assert model.client.messages.sent[1]["system"] == "Be brief."  # the instruction goes again
+    assert final.status == "completed"
+
+
+def test_an_open_call_is_answered_before_a_new_message():
+    model = fake_model([("tool_use", [tool_use("toolu_1", "list_players", {})])], DECLARATIONS)
+    reply = model.send_text("Who plays?", None, "Be brief.")
+    model.send_text("Never mind.", reply.id, "Be brief.")
+    content = model.client.messages.sent[1]["messages"][-1]["content"]
+    assert content[0] == {"type": "tool_result", "tool_use_id": "toolu_1", "content": NOT_RUN}
+    assert content[1] == {"type": "text", "text": "Never mind."}

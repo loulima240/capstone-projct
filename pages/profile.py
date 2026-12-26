@@ -1,7 +1,5 @@
 """Profile: placeholder until its step of the plan."""
 import streamlit as st
 
-from houseassistant import texts
-
-st.title(texts.NAV["profile"])
-st.info(f"{texts.COMING_SOON}. {texts.PLACEHOLDERS['profile']}")
+st.title("Profile")
+st.info("Coming soon. Here you will see your name and your level.")

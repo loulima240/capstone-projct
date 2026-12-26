@@ -1,0 +1,90 @@
+"""
+The only module that imports the Anthropic SDK.
+
+Follows Week 11, "Two SDKs", section 8: a reply type and one class per provider.
+We use one provider, so there is only ClaudeModel (no GeminiModel, no make_model).
+As the robust version of section 8 does, the reply also carries the tool calls and
+one status, and there are two ways to send: a text, or the results of the tools.
+"""
+import json
+from dataclasses import dataclass, field
+
+import anthropic
+
+from padelbuddy import config
+
+# Each provider's own words for why a reply ended, translated once, here (Week 11, section 2).
+STATUS = {"end_turn": "completed", "tool_use": "requires_action",
+          "max_tokens": "incomplete", "refusal": "refusal"}
+
+NOT_RUN = "Not run: the user sent a new message."
+
+
+@dataclass
+class Call:
+    id: str
+    name: str
+    arguments: dict
+
+
+@dataclass
+class Reply:
+    id: str
+    text: str
+    calls: list[Call] = field(default_factory=list)
+    status: str = "completed"
+
+
+def text_of(reply):  # the Messages API has no output_text: join the text blocks
+    return "".join(block.text for block in reply.content if block.type == "text")
+
+
+class ClaudeModel:
+    def __init__(self, declarations=()):
+        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES)
+        # The same three things as the declarations, under Claude's keys (Week 11, section 4).
+        self.tools = [{"name": d["name"], "description": d["description"], "input_schema": d["parameters"]}
+                      for d in declarations]
+        self.saved = {}  # reply id -> (the instruction, the conversation up to that reply)
+
+    def send_text(self, text, previous_id, system):
+        # An unknown id raises: never a silent fresh start.
+        earlier = self.saved[previous_id][1] if previous_id else []
+        content = [{"type": "text", "text": text}]
+        # A call left without its result makes the next request a 400 (Week 11, section 4):
+        # answer every open call first, in the same turn.
+        if earlier and earlier[-1]["role"] == "assistant":
+            content = [{"type": "tool_result", "tool_use_id": block.id, "content": NOT_RUN}
+                       for block in earlier[-1]["content"] if block.type == "tool_use"] + content
+        return self._send(system, [*earlier, {"role": "user", "content": content}])
+
+    def send_results(self, results, previous_id):
+        """results: (call id, the dict run_tool returned), in the order of the calls."""
+        system, earlier = self.saved[previous_id]
+        content = [{"type": "tool_result", "tool_use_id": call_id, "content": json.dumps(result)}
+                   for call_id, result in results]
+        return self._send(system, [*earlier, {"role": "user", "content": content}])
+
+    def _send(self, system, messages):
+        request = dict(model=config.MODEL, max_tokens=config.MAX_TOKENS, system=system, messages=messages)
+        if self.tools:
+            request["tools"] = self.tools
+        reply = self.client.messages.create(**request)
+        self.saved[reply.id] = (system, [*messages, {"role": "assistant", "content": reply.content}])
+        calls = [Call(block.id, block.name, block.input)
+                 for block in reply.content if block.type == "tool_use"]
+        return Reply(reply.id, text_of(reply), calls, STATUS.get(reply.stop_reason, "incomplete"))
+
+
+def talk(model):
+    # Week 11, section 8: two messages, the second needs the first.
+    previous = None
+    for text in ["My name is Ana.", "What is my name?"]:
+        reply = model.send_text(text, previous, system="Answer in one short sentence.")
+        previous = reply.id
+        print(reply.text)
+
+
+if __name__ == "__main__":
+    # Try it by hand (needs ANTHROPIC_API_KEY in .env):  uv run python -m padelbuddy.llm
+    talk(ClaudeModel())

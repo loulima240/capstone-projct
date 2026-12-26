@@ -1,7 +1,7 @@
 
 import anthropic
 
-from houseassistant import config
+from padelbuddy import config
 
 
 def main():
@@ -17,7 +17,7 @@ def main():
                 "role": "user",
                 "content": (
                     "Hello! Introduce yourself and explain how you can help me build "
-                    "HouseAssistant, an app to run a shared home."
+                    "PadelBuddy, an app that analyses how padel players and pairs perform."
                 ),
             }
         ]

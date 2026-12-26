@@ -4,18 +4,20 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from houseassistant import config, texts
+from padelbuddy import config
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ["home", "tasks", "expenses", "shopping", "calendar", "assistant", "worker", "profile"]
+PAGES = {
+    "home": config.APP_NAME,
+    "players": "Players",
+    "matches": "Matches",
+    "coach": "Coach",
+    "profile": "Profile",
+}
 
 
 def test_model_is_one_fixed_id():
     assert config.MODEL.startswith("claude-")
-
-
-def test_every_page_has_a_title_in_texts():
-    assert set(PAGES) == set(texts.NAV)
 
 
 def test_app_starts_on_home():
@@ -24,14 +26,13 @@ def test_app_starts_on_home():
     assert app.title[0].value == config.APP_NAME
 
 
-@pytest.mark.parametrize("page", PAGES)
-def test_page_renders(page):
+@pytest.mark.parametrize("page, title", PAGES.items())
+def test_page_renders(page, title):
     app = AppTest.from_file(str(ROOT / "pages" / f"{page}.py")).run()
     assert not app.exception
-    assert app.title[0].value == (config.APP_NAME if page == "home" else texts.NAV[page])
+    assert app.title[0].value == title
 
 
-@pytest.mark.parametrize("page", ["assistant", "worker"])
-def test_pages_with_the_agent_show_the_ai_notice(page):
-    app = AppTest.from_file(str(ROOT / "pages" / f"{page}.py")).run()
-    assert app.caption[0].value == texts.AI_NOTICE
+def test_the_coach_page_shows_the_ai_notice():
+    app = AppTest.from_file(str(ROOT / "pages" / "coach.py")).run()
+    assert app.caption[0].value.startswith("You are talking to an AI assistant.")

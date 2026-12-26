@@ -1,26 +1,32 @@
-# HouseAssistant
+# PadelBuddy
 
 Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
-One place to run a shared home: chores, shared expenses, shopping list, a shared
-calendar and a restricted area for the domestic worker, all usable by talking to
-an agent that also reads receipts, bills and statements. The interface is in
-European Portuguese.
+A virtual coach for padel. From recorded games it analyses how players and
+pairs perform (technique, tactics, patterns) and answers questions about them,
+grounded in statistics computed from the data. The interface is in English.
 
-**State:** step 0 of the plan. The app starts and shows every page; the pages
-are placeholders until their step.
+**State:** the app starts and shows every page; the pages are placeholders
+until their step.
 
 ## Setup
 
 1. Install [uv](https://docs.astral.sh/uv/) once.
 2. `uv sync` installs Python 3.12 and the pinned packages.
 3. Copy `.env.example` to `.env` and paste your Anthropic key into `ANTHROPIC_API_KEY`.
-4. `uv run python check_setup.py` until every line says OK.
+4. The games data is in MongoDB (set `MONGODB_URI` in `.env`). Without MongoDB, copy
+   `padel_games.xlsx` into `data/` instead. It stays out of Git.
+5. `uv run python check_setup.py` until every line says OK.
 
 ## Running
 
 ```bash
 uv run python hello_ai.py          # one API call, nothing around it
+uv run python -m padelbuddy.data   # the four tables and their columns
+uv run python -m padelbuddy.features  # the tables with their computed columns
+uv run python -m padelbuddy.tools  # each tool once, on the games data
+uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
+uv run python -m padelbuddy.agent  # chat with the coach in the terminal, with the tools
 uv run streamlit run app.py        # the web app
 uv run pytest                      # tests, no key and no network
 uv run ruff check .                # lint
@@ -32,13 +38,15 @@ uv run ruff check .                # lint
 |---|---|
 | `app.py` | Streamlit entry: page setup and navigation |
 | `pages/` | One file per page; they show, they decide nothing |
-| `houseassistant/config.py` | Model, key, limits. The only module that reads the environment |
-| `houseassistant/texts.py` | Every text the interface shows, in PT-PT |
+| `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
+| `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
+| `padelbuddy/agent.py` | The coach: its instruction and the loop that calls the tools |
+| `padelbuddy/features.py` | Columns computed from the tables: points, winners, teams, last shots |
+| `padelbuddy/tools.py` | The coach's tools and `run_tool()`; contracts in `docs/TOOLS.md` |
+| `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
 
-The agent (`llm.py`, `agent.py`, `tools.py`, `service.py`), the records
-(`store.py`), the domain (`money.py`, `chores.py`, `documents.py`) and tracing
-(`tracing.py`) arrive in the next steps.
+The chat page and tracing (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
 

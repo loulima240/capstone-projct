@@ -63,9 +63,9 @@ check(
 
 # 4. Check configuration
 try:
-    from houseassistant import config
+    from padelbuddy import config
 except Exception as e:
-    check("houseassistant/config.py loads", False, str(e))
+    check("padelbuddy/config.py loads", False, str(e))
     sys.exit(1)
 
 # 5. Check API key
@@ -121,6 +121,24 @@ if key:
             False,
             type(e).__name__ + ": " + str(e)[:120]
         )
+
+# 7. Test the MongoDB connection, when there is one (Week 10: the ping is the whole check)
+if config.MONGODB_URI:
+    try:
+        from padelbuddy import store
+
+        store.database().client.admin.command("ping")
+        check("MongoDB connection", True, f"database {config.MONGODB_DATABASE}")
+        from padelbuddy import data
+
+        missing = [name for name in data.RAW_TABLES if store.database()[name].estimated_document_count() == 0]
+        check("games data in MongoDB", not missing, f"empty: {', '.join(missing)}" if missing else "")
+    except Exception as e:
+        # A DNS error: the string is wrong. A timeout: add 0.0.0.0/0 under Network Access.
+        # bad auth: check the user and password under Database Access.
+        check("MongoDB connection", False, type(e).__name__ + ": " + str(e)[:120])
+else:
+    print("[--  ] MongoDB not set: the games and goals are read from data/")
 
 print("=" * 60)
 print("ALL GOOD" if ok else "SOMETHING IS MISSING - see the FAIL lines above")
