@@ -105,5 +105,5 @@ def test_run_tool_never_raises():
 def test_delete_waits_when_the_answer_has_not_come():
     run("add_goal", {"player": "P1", "goal": "Fewer smash errors"})
     result = run("delete_goal", {"id": 1}, answer=None)  # the web page: no click yet
-    assert result["deleted"] is False and "Waiting" in result["reason"]
+    assert result["deleted"] is False and "Yes and No" in result["reason"]
     assert len(run("list_goals", {})["goals"]) == 1
