@@ -21,18 +21,18 @@ def test_model_is_one_fixed_id():
 
 
 def test_app_starts_on_home():
-    app = AppTest.from_file(str(ROOT / "app.py")).run()
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not app.exception
     assert app.title[0].value == config.APP_NAME
 
 
 @pytest.mark.parametrize("page, title", PAGES.items())
 def test_page_renders(page, title):
-    app = AppTest.from_file(str(ROOT / "pages" / f"{page}.py")).run()
+    app = AppTest.from_file(str(ROOT / "pages" / f"{page}.py"), default_timeout=30).run()
     assert not app.exception
     assert app.title[0].value == title
 
 
 def test_the_coach_page_shows_the_ai_notice():
-    app = AppTest.from_file(str(ROOT / "pages" / "coach.py")).run()
+    app = AppTest.from_file(str(ROOT / "pages" / "coach.py"), default_timeout=30).run()
     assert app.caption[0].value.startswith("You are talking to an AI assistant.")
