@@ -77,6 +77,9 @@ def ask(model, message, previous_id, confirm=confirm, log=print):
 
 def chat():
     # Week 2's chat.py, with the tools: type a message, read the reply, an empty line ends it.
+    if not config.API_KEY:  # the class app.py checks the key before anything else
+        print("No API key found. Copy .env.example to .env and fill in ANTHROPIC_API_KEY.")
+        return
     model = ClaudeModel(tools.DECLARATIONS)  # one model for the whole session: it keeps the conversations
     previous = None
     while message := input("you > ").strip():

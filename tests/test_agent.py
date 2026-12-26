@@ -85,3 +85,9 @@ def test_a_working_note_is_nudged_once(fake_tools):
     _, text = agent.ask(model, "How many goals?", None, log=lambda line: None)
     assert text == "You have 3 goals saved."
     assert model.sent[1][0] == "text"
+
+
+def test_chat_without_a_key_says_what_to_do(monkeypatch, capsys):
+    monkeypatch.setattr(config, "API_KEY", None)
+    agent.chat()
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().out
