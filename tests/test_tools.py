@@ -99,3 +99,11 @@ def test_delete_asks_first_and_a_no_deletes_nothing():
 def test_run_tool_never_raises():
     assert "There is no tool" in run("book_court", {})["error"]
     assert "Invalid player" in run("player_movement", {})["error"]
+
+
+
+def test_delete_waits_when_the_answer_has_not_come():
+    run("add_goal", {"player": "P1", "goal": "Fewer smash errors"})
+    result = run("delete_goal", {"id": 1}, answer=None)  # the web page: no click yet
+    assert result["deleted"] is False and "Waiting" in result["reason"]
+    assert len(run("list_goals", {})["goals"]) == 1

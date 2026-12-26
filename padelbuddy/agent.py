@@ -44,8 +44,10 @@ def confirm(question):
     return input(f"  {question} [y/n] ").strip().lower() == "y"
 
 
-def ask(model, message, previous_id, confirm=confirm, log=print):
-    """One message through the loop. Returns the id of the last reply and the answer (None if none)."""
+def ask(model, message, previous_id, confirm=confirm, log=print, run_tool=None):
+    """One message through the loop. Returns the id of the last reply and the answer (None if none).
+    The web page passes its own run_tool, to keep each question for its Yes/No buttons."""
+    run_tool = run_tool or tools.run_tool
     system = instruction()
     reply = model.send_text(f"<message>{message}</message>", previous_id, system)
     rounds, nudged = 0, False
@@ -72,7 +74,7 @@ def ask(model, message, previous_id, confirm=confirm, log=print):
         results = []
         # One after another, in the order given: a read must see the writes before it.
         for call in reply.calls:
-            result = tools.run_tool(call.name, call.arguments, confirm)
+            result = run_tool(call.name, call.arguments, confirm)
             log(f"  [{call.name}] {json.dumps(call.arguments)} -> {json.dumps(result)[:110]}")
             results.append((call.id, result))
         reply = model.send_results(results, reply.id)
