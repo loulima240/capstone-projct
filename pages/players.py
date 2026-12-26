@@ -1,19 +1,16 @@
 """
 Players: one player's profile and how it changes over time.
 
-The numbers come from the same tools the coach uses, so the page and the coach never disagree.
-The top answers first: strongest shots, what to practise, best partner. The tabs hold the details.
-Only the monthly averages are made here, from the tables of features.py.
+The page only shows: the statistics come from the coach's tools, and player_summary.py chooses the
+strongest shots, what to practise and the best partner, and makes the monthly numbers.
 """
 import pandas as pd
 import streamlit as st
 
-from padelbuddy import features, tools
+from padelbuddy import player_summary, tools
 
 EVERYONE = "All players"
 COLORS = ["#257de0", "#9c9c9c"]  # the player in blue, everyone in grey
-MIN_SHOTS = 20  # fewer shots of a type, or games with a partner, say too little to judge
-MIN_GAMES = 3
 
 
 def read(name, **arguments):
@@ -25,10 +22,14 @@ def read(name, **arguments):
     return result
 
 
-def shot_lines(rows):
+def shot_lines(shots):
     """One line per shot: the player's errors next to everyone's."""
-    return "\n".join(f"- **{row.shot_type}**: {row.error_pct}% errors (all: {row.all_players_error_pct}%)"
-                     for row in rows.itertuples())
+    return "\n".join(f"- **{shot_name(s['shot_type'])}**: {s['error_pct']}% errors "
+                     f"(all: {s['all_players_error_pct']}%)" for s in shots)
+
+
+def shot_name(shot_type):
+    return shot_type.replace("_", " ").capitalize()
 
 
 st.title("Players")
@@ -39,55 +40,49 @@ with st.spinner("Reading the games..."):  # only the first time: data.py keeps t
 
 player = st.selectbox("Player", games, format_func=lambda code: f"{code} (games: {games[code]})")
 
-# ---------------------------------------------------------------- summary
+# summary
 
-seats = features.table("jogadores")
-mine = seats[seats["jogador"] == player]  # one row per game of this player
 partners = read("player_partners", player=player)
 overall = partners["overall"]
 
 side, played, won, points = st.columns(4)
-side.metric("Usual side", mine["lado"].mode()[0].capitalize())
+side.metric("Usual side", player_summary.usual_side(player).capitalize())
 played.metric("Games", overall["games"])
 won.metric("Games won", overall["won_games"])
 points.metric("Points won", f"{overall['won_points_pct']}%", help="Average of the player's games.")
 
-# ---------------------------------------------------------------- at a glance
+# at a glance
 
-shots = pd.DataFrame(read("player_shots", player=player)["shots"])
-strong, weak = "", ""
-if not shots.empty:
-    shots["shot_type"] = shots["shot_type"].str.replace("_", " ").str.capitalize()
-    # error_vs_average comes from the tool: below 1, fewer errors than the average player.
-    judged = shots[shots["shots"] >= MIN_SHOTS].dropna(subset="error_vs_average")
-    judged = judged.sort_values("error_vs_average")
-    strong = shot_lines(judged[judged["error_vs_average"] < 1].head(2))
-    weak = shot_lines(judged[judged["error_vs_average"] > 1].tail(2).iloc[::-1])  # the worst first
-    if not weak and len(judged) > 2:  # as the coach: the player's own weakest shot, even if above average
-        weak = "No shot is worse than average. The first one to look at:\n\n" + shot_lines(judged.tail(1))
-regular = [row for row in partners["partners"] if row["games"] >= MIN_GAMES]
+shots = read("player_shots", player=player)["shots"]
+strong, weak = player_summary.strong_and_weak(shots)
+best = player_summary.best_partner(partners["partners"])
 
 good, practise = st.columns(2)
-good.success("**Strongest shots**\n\n" + (strong or "No shot stands out yet."))
-practise.warning("**To practise**\n\n" + (weak or "No shot stands out yet."))
-if regular:
-    best = max(regular, key=lambda row: row["won_points_pct"])
+good.success("**Strongest shots**\n\n" + (shot_lines(strong) or "No shot stands out yet."))
+intro = ""
+if weak and weak[0]["error_vs_average"] <= 1:
+    intro = "No shot is worse than average. The first one to look at:\n\n"
+practise.warning("**To practise**\n\n" + intro + (shot_lines(weak) or "No shot stands out yet."))
+if best:
     st.info(f"**Best partner: {best['partner']}**, {best['won_points_pct']}% of the points won "
             f"in {best['games']} games together.")
-st.caption(f"Compared with the errors of all players, on shots played at least {MIN_SHOTS} times. "
-           f"Partners with at least {MIN_GAMES} games together.")
+st.caption("Compared with the errors of all players, on shots played at least "
+           f"{player_summary.MIN_SHOTS} times. "
+           f"Partners with at least {player_summary.MIN_GAMES} games together.")
 
-# ---------------------------------------------------------------- details
+# details
 
 LEGEND = f":blue[■] {player} · :gray[■] {EVERYONE}"  # above each chart, where it is read first
 shots_tab, movement_tab, time_tab, partners_tab = st.tabs(["Shots", "Movement", "Over time", "Partners"])
 
 with shots_tab:
-    if shots.empty:
+    if not shots:
         st.info("No shots recorded for this player.")
     else:
         st.markdown("**How often does each shot end in an error?** Shorter is better.")
         st.caption(LEGEND)
+        shots = pd.DataFrame(shots)
+        shots["shot_type"] = shots["shot_type"].map(shot_name)
         recorded = shots["all_players_error_pct"] > 0
         errors = shots[recorded].set_index("shot_type")[["error_pct", "all_players_error_pct"]]
         errors.columns = [player, EVERYONE]
@@ -122,19 +117,17 @@ with movement_tab:
     st.caption(f"{player} covers {movement['metres_per_minute_of_rally']} metres per minute of rally.")
 
 with time_tab:
-    points_by_month = mine.groupby(mine["data"].dt.strftime("%Y-%m"))["pct_pontos"].mean()
-    if len(points_by_month) < 2:
+    months = player_summary.by_month(player)
+    if len(months) < 2:
         st.info("This player has games in only one month, so there is no change to show yet.")
     else:
         st.markdown("**Points won, month by month.** Higher is better.")
-        st.line_chart(points_by_month, x_label="", y_label="Points won (%)", color=COLORS[0], height=240)
-        if not shots.empty:
-            counts = features.table("pancadas_por_tipo")
-            counts = counts[counts["jogador"] == player]
-            totals = counts.groupby(counts["data"].dt.strftime("%Y-%m"))[["pancadas", "erros"]].sum()
+        st.line_chart(months["points_won_pct"], x_label="", y_label="Points won (%)",
+                      color=COLORS[0], height=240)
+        errors = months["error_pct"].dropna()
+        if not errors.empty:
             st.markdown("**Shots that ended in an error, month by month.** Lower is better.")
-            st.line_chart(totals["erros"] / totals["pancadas"] * 100, x_label="", y_label="Errors (%)",
-                          color=COLORS[0], height=240)
+            st.line_chart(errors, x_label="", y_label="Errors (%)", color=COLORS[0], height=240)
 
 with partners_tab:
     st.markdown("**Who does the player win with?** Most games together first.")
