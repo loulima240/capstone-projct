@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from padelbuddy import config, data, tools
+from padelbuddy import config, data, features, tools
 
 SEATS = ["player1", "player2", "player3", "player4"]
 
@@ -19,7 +19,8 @@ def two_games(tmp_path, monkeypatch):
         for g, players in line_ups.items() for seat, player in zip(SEATS, players, strict=True)])
     rallies = pd.DataFrame({"relatorio": ["G1", "G1", "G1", "G2"], "equipa_ganha": [1, 1, 2, 2]})
     pancadas = pd.DataFrame({
-        "relatorio": ["G1", "G1", "G2"], "jogador": ["P1", "P1", "P1"],
+        "relatorio": ["G1", "G1", "G2"], "jogador": ["P1", "P1", "P1"], "lugar": ["player1"] * 3,
+        "bloco": ["b1"] * 3, "rally": ["rally0", "rally1", "rally0"], "ordem": [1, 1, 1],
         "pancada": ["smash", "smash", "backhand"], "erro": [False, True, True],
         "winner": [True, False, False], "velocidade_bola_kmh": [80.0, 70.0, 40.0]})
     path = tmp_path / "padel_games.xlsx"
@@ -30,8 +31,10 @@ def two_games(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GAMES_FILE", path)
     monkeypatch.setattr(tools, "GOALS", tmp_path / "goals.json")
     data.load.cache_clear()
+    features.tables.cache_clear()
     yield
     data.load.cache_clear()
+    features.tables.cache_clear()
 
 
 def run(name, arguments, answer=True):
@@ -47,6 +50,11 @@ def test_player_shots_by_type():
     smash = run("player_shots", {"player": "P1"})["shots"][0]
     assert (smash["shot_type"], smash["shots"]) == ("smash", 2)
     assert (smash["error_pct"], smash["winner_pct"]) == (50.0, 50.0)
+
+
+def test_player_shots_compares_errors_with_everyone():
+    smash = run("player_shots", {"player": "P1"})["shots"][0]
+    assert smash["error_vs_average"] == 1.0  # P1 hit every smash in the data
 
 
 def test_player_shots_between_dates():

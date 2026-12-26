@@ -91,3 +91,7 @@ def test_chat_without_a_key_says_what_to_do(monkeypatch, capsys):
     monkeypatch.setattr(config, "API_KEY", None)
     agent.chat()
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().out
+
+
+def test_the_instruction_says_how_to_find_a_weak_point():
+    assert "compared with their own other shots" in agent.instruction()

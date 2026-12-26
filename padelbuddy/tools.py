@@ -17,12 +17,9 @@ import json
 
 from pydantic import BaseModel, Field, ValidationError
 
-from padelbuddy import config, data
+from padelbuddy import config, data, features
 
 GOALS = config.DATA_DIR / "goals.json"
-
-TEAM = {"player1": 1, "player2": 1, "player3": 2, "player4": 2}  # the seat in a game -> its team
-
 
 # ---------------------------------------------------------------- arguments
 
@@ -64,34 +61,10 @@ class DeleteGoal(BaseModel):
 
 # ---------------------------------------------------------------- data
 
-def games_with_dates():
-    """Every player in every game, with the game's date and the player's team."""
-    seats = data.table("jogadores")[["relatorio", "lugar", "jogador", "lado"]]
-    seats = seats.merge(data.table("jogos")[["relatorio", "data"]], on="relatorio")
-    return seats.assign(equipa=seats["lugar"].map(TEAM))
-
-
-def points_per_game():
-    """For each game: the points each team won, and the team that won the game (most points)."""
-    points = data.table("rallies").groupby(["relatorio", "equipa_ganha"]).size().unstack(fill_value=0)
-    points = points.rename(columns={1: "pontos_1", 2: "pontos_2"})
-    points["vencedor"] = (points["pontos_2"] > points["pontos_1"]).map({False: 1, True: 2})
-    return points
-
-
-def games_with_results():
-    """games_with_dates(), with the share of points and whether the player's team won each game."""
-    games = games_with_dates().join(points_per_game(), on="relatorio")
-    games["won_points_pct"] = games.apply(
-        lambda row: row[f"pontos_{row['equipa']}"] / (row["pontos_1"] + row["pontos_2"]) * 100, axis=1)
-    games["won_game"] = games["vencedor"] == games["equipa"]
-    return games
-
-
 def summary(rows):
-    """Games, games won and average share of points won, over some rows of games_with_results()."""
-    return {"games": len(rows), "won_games": int(rows["won_game"].sum()),
-            "won_points_pct": round(rows["won_points_pct"].mean(), 1) if len(rows) else None}
+    """Games, games won and average share of points won, over some rows of the jogadores table."""
+    return {"games": len(rows), "won_games": int(rows["ganhou"].sum()),
+            "won_points_pct": round(rows["pct_pontos"].mean(), 1) if len(rows) else None}
 
 
 def unknown_player(player):
@@ -129,13 +102,13 @@ def list_players(args):
 def player_shots(args):
     if error := unknown_player(args.player):
         return error
-    games = games_with_dates()
+    games = features.table("jogadores")
     games = games[games["jogador"] == args.player]
     if args.since:
         games = games[games["data"].dt.date >= args.since]
     if args.until:
         games = games[games["data"].dt.date <= args.until]
-    shots = data.table("pancadas")
+    shots = features.table("pancadas")
     everyone = shots.groupby("pancada")[["erro", "winner"]].mean() * 100
     mine = shots[(shots["jogador"] == args.player) & shots["relatorio"].isin(games["relatorio"])]
     if mine.empty:
@@ -147,7 +120,11 @@ def player_shots(args):
     table["winner_pct"] = table["winners"] / table["shots"] * 100
     table["all_players_error_pct"] = everyone["erro"]
     table["all_players_winner_pct"] = everyone["winner"]
-    table = table.round(1).sort_values("shots", ascending=False).reset_index()
+    # Below 1: errs less than the average player on this shot. The highest value is the
+    # shot the player does worst compared with their own other shots.
+    ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
+    ratio = ratio.astype(object).where(ratio.notna(), None)  # no errors anywhere (lobs): no ratio
+    table = table.round(1).assign(error_vs_average=ratio).sort_values("shots", ascending=False).reset_index()
     return {"games": len(games), "first_game": games["data"].min().date(),
             "last_game": games["data"].max().date(),
             "shots": table.rename(columns={"pancada": "shot_type"}).to_dict("records")}
@@ -156,11 +133,11 @@ def player_shots(args):
 def player_movement(args):
     if error := unknown_player(args.player):
         return error
-    seats = data.table("jogadores")
+    seats = features.table("jogadores")
     mine = seats[seats["jogador"] == args.player]
     return {
         "games": len(mine),
-        "metres_per_minute_of_rally": round((mine["distancia"] / mine["min_rally"]).mean(), 1),
+        "metres_per_minute_of_rally": round(mine["metros_por_minuto"].mean(), 1),
         "avg_speed": round(mine["velocidade_media"].mean(), 2),
         "max_speed": round(mine["velocidade_max"].max(), 2),
         "time_share_pct": {zone: round(mine[zone].mean() * 100, 1) for zone in ["net", "transition", "back"]},
@@ -172,7 +149,7 @@ def player_movement(args):
 def player_partners(args):
     if error := unknown_player(args.player):
         return error
-    games = games_with_results()
+    games = features.table("jogadores")
     mine = games[games["jogador"] == args.player]
     # The partner is the other player of the same team in the same game.
     partners = mine[["relatorio", "equipa"]].merge(games, on=["relatorio", "equipa"])
@@ -186,7 +163,7 @@ def pair_results(args):
     for player in (args.player_a, args.player_b):
         if error := unknown_player(player):
             return error
-    games = games_with_results()
+    games = features.table("jogadores")
     a = games[games["jogador"] == args.player_a]
     b = games[games["jogador"] == args.player_b]
     together = a.merge(b[["relatorio", "equipa"]], on=["relatorio", "equipa"])
