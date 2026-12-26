@@ -13,8 +13,7 @@ def one_game(tmp_path, monkeypatch):
         "jogadores": pd.DataFrame({"relatorio": ["G1"] * 4,
                                    "lugar": ["player1", "player2", "player3", "player4"],
                                    "jogador": ["P1", "P2", "P3", "P4"], "distancia": [500.0] * 4,
-                                   "min_rally": [10.0] * 4,
-                                   "lado": ["left", "right"] * 2}),
+                                   "min_rally": [10.0] * 4}),
         "rallies": pd.DataFrame({"relatorio": ["G1"] * 3, "equipa_ganha": [1, 1, 2]}),
         "pancadas": pd.DataFrame({"relatorio": ["G1"], "jogador": ["P1"], "pancada": ["smash"],
                                   "erro": [False], "winner": [True], "velocidade_bola_kmh": [80.0]}),
@@ -52,36 +51,3 @@ def test_the_shot_totals_carry_the_date():
 def test_an_unknown_table_names_the_allowed_ones():
     with pytest.raises(ValueError, match="Allowed: jogos, jogadores, pancadas_por_tipo"):
         features.table("pontos")
-
-
-def test_the_usual_side_and_the_numbers_of_each_month():
-    assert features.usual_side("P1") == "left"
-    month = features.by_month("P1").loc["2026-03"]
-    assert month["points_won_pct"] == pytest.approx(66.7, 0.01)
-    assert month["error_pct"] == 0
-
-
-def shot(kind, ratio, shots=20):
-    return {"shot_type": kind, "shots": shots, "error_vs_average": ratio}
-
-
-def test_the_strongest_shots_and_the_ones_to_practise():
-    shots = [shot("smash", 1.2), shot("lob", None), shot("serve", 0.5), shot("overhead", 1.5),
-             shot("backhand", 3.0, shots=19)]  # one shot short of being judged
-    strong, weak = features.strong_and_weak(shots)
-    assert [s["shot_type"] for s in strong] == ["serve"]
-    assert [s["shot_type"] for s in weak] == ["overhead", "smash"]
-
-
-def test_a_strong_player_still_has_one_shot_to_practise():
-    _, weak = features.strong_and_weak([shot("smash", 0.4), shot("serve", 0.9), shot("overhead", 0.6)])
-    assert [s["shot_type"] for s in weak] == ["serve"]
-    assert features.strong_and_weak([]) == ([], [])
-
-
-def test_the_best_partner_needs_enough_games():
-    partners = [{"partner": "P2", "games": 3, "won_points_pct": 51.0},
-                {"partner": "P3", "games": 5, "won_points_pct": 55.0},
-                {"partner": "P4", "games": 2, "won_points_pct": 90.0}]
-    assert features.best_partner(partners)["partner"] == "P3"
-    assert features.best_partner(partners[2:]) is None

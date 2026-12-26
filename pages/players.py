@@ -1,13 +1,13 @@
 """
 Players: one player's profile and how it changes over time.
 
-The page only shows: the statistics come from the coach's tools, and features.py chooses the
+The page only shows: the statistics come from the coach's tools, and player_summary.py chooses the
 strongest shots, what to practise and the best partner, and makes the monthly numbers.
 """
 import pandas as pd
 import streamlit as st
 
-from padelbuddy import features, tools
+from padelbuddy import player_summary, tools
 
 EVERYONE = "All players"
 COLORS = ["#257de0", "#9c9c9c"]  # the player in blue, everyone in grey
@@ -46,7 +46,7 @@ partners = read("player_partners", player=player)
 overall = partners["overall"]
 
 side, played, won, points = st.columns(4)
-side.metric("Usual side", features.usual_side(player).capitalize())
+side.metric("Usual side", player_summary.usual_side(player).capitalize())
 played.metric("Games", overall["games"])
 won.metric("Games won", overall["won_games"])
 points.metric("Points won", f"{overall['won_points_pct']}%", help="Average of the player's games.")
@@ -54,8 +54,8 @@ points.metric("Points won", f"{overall['won_points_pct']}%", help="Average of th
 # ---------------------------------------------------------------- at a glance
 
 shots = read("player_shots", player=player)["shots"]
-strong, weak = features.strong_and_weak(shots)
-best = features.best_partner(partners["partners"])
+strong, weak = player_summary.strong_and_weak(shots)
+best = player_summary.best_partner(partners["partners"])
 
 good, practise = st.columns(2)
 good.success("**Strongest shots**\n\n" + (shot_lines(strong) or "No shot stands out yet."))
@@ -66,8 +66,8 @@ practise.warning("**To practise**\n\n" + intro + (shot_lines(weak) or "No shot s
 if best:
     st.info(f"**Best partner: {best['partner']}**, {best['won_points_pct']}% of the points won "
             f"in {best['games']} games together.")
-st.caption(f"Compared with the errors of all players, on shots played at least {features.MIN_SHOTS} times. "
-           f"Partners with at least {features.MIN_GAMES} games together.")
+st.caption(f"Compared with the errors of all players, on shots played at least "
+           f"{player_summary.MIN_SHOTS} times. Partners with at least {player_summary.MIN_GAMES} games together.")
 
 # ---------------------------------------------------------------- details
 
@@ -116,7 +116,7 @@ with movement_tab:
     st.caption(f"{player} covers {movement['metres_per_minute_of_rally']} metres per minute of rally.")
 
 with time_tab:
-    months = features.by_month(player)
+    months = player_summary.by_month(player)
     if len(months) < 2:
         st.info("This player has games in only one month, so there is no change to show yet.")
     else:
