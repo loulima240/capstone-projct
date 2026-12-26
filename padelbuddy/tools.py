@@ -38,6 +38,10 @@ class PlayerMovement(BaseModel):
     player: str = Field(description="The player's code, such as P07, as returned by list_players")
 
 
+class PlayerPartners(BaseModel):
+    player: str = Field(description="The player's code, such as P07, as returned by list_players")
+
+
 class PairResults(BaseModel):
     player_a: str = Field(description="One player's code, such as P07")
     player_b: str = Field(description="The partner's code, such as P12")
@@ -71,6 +75,21 @@ def points_per_game():
     points = points.rename(columns={1: "pontos_1", 2: "pontos_2"})
     points["vencedor"] = (points["pontos_2"] > points["pontos_1"]).map({False: 1, True: 2})
     return points
+
+
+def games_with_results():
+    """games_with_dates(), with the share of points and whether the player's team won each game."""
+    games = games_with_dates().join(points_per_game(), on="relatorio")
+    games["won_points_pct"] = games.apply(
+        lambda row: row[f"pontos_{row['equipa']}"] / (row["pontos_1"] + row["pontos_2"]) * 100, axis=1)
+    games["won_game"] = games["vencedor"] == games["equipa"]
+    return games
+
+
+def summary(rows):
+    """Games, games won and average share of points won, over some rows of games_with_results()."""
+    return {"games": len(rows), "won_games": int(rows["won_game"].sum()),
+            "won_points_pct": round(rows["won_points_pct"].mean(), 1) if len(rows) else None}
 
 
 def unknown_player(player):
@@ -132,22 +151,27 @@ def player_movement(args):
     }
 
 
+def player_partners(args):
+    if error := unknown_player(args.player):
+        return error
+    games = games_with_results()
+    mine = games[games["jogador"] == args.player]
+    # The partner is the other player of the same team in the same game.
+    partners = mine[["relatorio", "equipa"]].merge(games, on=["relatorio", "equipa"])
+    partners = partners[partners["jogador"] != args.player]
+    rows = [{"partner": partner, **summary(rows)} for partner, rows in partners.groupby("jogador")]
+    rows.sort(key=lambda row: (-row["games"], -row["won_points_pct"]))
+    return {"games": len(mine), "overall": summary(mine), "partners": rows}
+
+
 def pair_results(args):
     for player in (args.player_a, args.player_b):
         if error := unknown_player(player):
             return error
-    games = games_with_dates().join(points_per_game(), on="relatorio")
-    games["won_points_pct"] = games.apply(
-        lambda row: row[f"pontos_{row['equipa']}"] / (row["pontos_1"] + row["pontos_2"]) * 100, axis=1)
-    games["won_game"] = games["vencedor"] == games["equipa"]
+    games = games_with_results()
     a = games[games["jogador"] == args.player_a]
     b = games[games["jogador"] == args.player_b]
     together = a.merge(b[["relatorio", "equipa"]], on=["relatorio", "equipa"])
-
-    def summary(rows):
-        return {"games": len(rows), "won_games": int(rows["won_game"].sum()),
-                "won_points_pct": round(rows["won_points_pct"].mean(), 1) if len(rows) else None}
-
     return {
         "together": summary(together),
         f"{args.player_a}_with_other_partners": summary(a[~a["relatorio"].isin(together["relatorio"])]),
@@ -193,6 +217,10 @@ TOOLS = {
     "player_movement": (PlayerMovement, player_movement,
                         "One player's movement: metres per minute of rally, speed, and share of time "
                         "at the net, in transition and at the back, with the average of all players."),
+    "player_partners": (PlayerPartners, player_partners,
+                        "Every partner one player has had on the same team: games together, games won "
+                        "and share of points won, most games first, and the player's overall record. "
+                        "Use it to find who a player plays best with."),
     "pair_results": (PairResults, pair_results,
                      "Games and points two players won together on the same team, and what each won "
                      "with other partners."),
@@ -243,5 +271,6 @@ if __name__ == "__main__":
     print(run_tool("list_players", {}, ask)["players"][:3])
     print(run_tool("player_shots", {"player": "P01"}, ask)["shots"][:2])
     print(run_tool("player_movement", {"player": "P01"}, ask))
+    print(run_tool("player_partners", {"player": "P01"}, ask)["partners"][:3])
     print(run_tool("pair_results", {"player_a": "P01", "player_b": "P02"}, ask))
     print(run_tool("player_shots", {"player": "P99"}, ask))
