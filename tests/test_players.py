@@ -11,6 +11,11 @@ PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "players.py")
 SEATS = ["player1", "player2", "player3", "player4"]
 
 
+def shot(game, player, kind, erro):
+    return {"relatorio": game, "jogador": player, "pancada": kind, "erro": erro, "winner": False,
+            "velocidade_bola_kmh": 50.0}
+
+
 @pytest.fixture(autouse=True)
 def two_games(tmp_path, monkeypatch):
     # G1 in March: P1+P2 beat P3+P4, 2 points to 1. G2 in September: P1+P3 lose to P2+P5, 0 to 1.
@@ -25,11 +30,10 @@ def two_games(tmp_path, monkeypatch):
              "net": 0.4, "transition": 0.1, "back": 0.5}
             for game, players in line_ups.items() for seat, player in zip(SEATS, players, strict=True)]),
         "rallies": pd.DataFrame({"relatorio": ["G1", "G1", "G1", "G2"], "equipa_ganha": [1, 1, 2, 2]}),
-        "pancadas": pd.DataFrame({
-            "relatorio": ["G1", "G1", "G2", "G1"], "jogador": ["P1", "P1", "P1", "P3"],
-            "pancada": ["forehand_volley", "forehand_volley", "smash", "forehand_lob"],
-            "erro": [False, True, True, False], "winner": [True, False, False, False],
-            "velocidade_bola_kmh": [80.0, 70.0, 40.0, 30.0]}),
+        "pancadas": pd.DataFrame(
+            [shot("G1", "P1", "forehand_volley", erro=i < 10) for i in range(20)]
+            + [shot("G1", "P3", "forehand_volley", erro=False) for i in range(20)]
+            + [shot("G2", "P1", "smash", erro=True), shot("G1", "P3", "forehand_lob", erro=False)]),
     }
     path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:
@@ -67,18 +71,29 @@ def test_the_shots_and_partners_tables():
     assert list(partners["partner"]) == ["P2", "P3"]
 
 
+def test_the_strongest_shots_and_what_to_practise():
+    app = open_page()
+    assert "No shot stands out" in app.success[0].value
+    assert "**Forehand volley**: 50.0% errors (all: 25.0%)" in app.warning[0].value
+    assert "Smash" not in app.warning[0].value  # played once: too few to judge
+    app.selectbox[0].select("P3").run()
+    assert "**Forehand volley**: 0.0% errors (all: 25.0%)" in app.success[0].value
+
+
+def test_no_best_partner_with_too_few_games():
+    assert not [info for info in open_page().info if "Best partner" in info.value]
+
+
 def test_two_months_show_the_change_over_time():
-    captions = [caption.value for caption in open_page().caption]
-    assert "Shots that ended in an error, each month." in captions
+    texts = [text.value for text in open_page().markdown]
+    assert "**Shots that ended in an error, month by month.** Lower is better." in texts
 
 
 def test_a_shot_nobody_misses_is_explained():
     app = open_page()
-    text = "No bar: the data has no errors by any player on Forehand lob."
-    assert text not in [caption.value for caption in app.caption]
     app.selectbox[0].select("P3").run()
     assert not app.exception
-    assert text in [caption.value for caption in app.caption]
+    assert any(caption.value.endswith("no errors by any player: Forehand lob.") for caption in app.caption)
 
 
 def test_choosing_a_player_with_one_game_and_no_shots():
@@ -95,9 +110,9 @@ def test_two_months_without_shots_show_only_the_points():
     app = open_page()
     app.selectbox[0].select("P2").run()
     assert not app.exception
-    captions = [caption.value for caption in app.caption]
-    assert "Points won by the player's team, average of each month's games." in captions
-    assert "Shots that ended in an error, each month." not in captions
+    texts = [text.value for text in app.markdown]
+    assert "**Points won, month by month.** Higher is better." in texts
+    assert "**Shots that ended in an error, month by month.** Lower is better." not in texts
 
 
 def test_without_data_the_page_says_so(tmp_path, monkeypatch):
