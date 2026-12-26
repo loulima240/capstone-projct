@@ -83,5 +83,50 @@ class MongoGoals:
         self.goals.delete_one({"id": goal_id})
 
 
+class FileResults:
+    """The results read from photos, in data/results.json. Kept apart from the games data:
+    they have the score only, no shot or movement stats."""
+
+    def __init__(self, path=None):
+        self.path = path or config.DATA_DIR / "results.json"
+
+    def read(self):
+        if not self.path.exists():
+            return {"next_id": 1, "results": []}
+        return json.loads(self.path.read_text(encoding="utf-8"))
+
+    def all_results(self):
+        return self.read()["results"]
+
+    def add_result(self, fields):
+        data = self.read()
+        row = {"id": data["next_id"], **fields}
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps({"next_id": row["id"] + 1, "results": data["results"] + [row]},
+                                        indent=2), encoding="utf-8")
+        return row
+
+
+class MongoResults:
+    """The results read from photos, in the results collection, ids from the same counter collection."""
+
+    def __init__(self, db):
+        self.results, self.ids = db["results"], db["ids"]
+
+    def all_results(self):
+        return list(self.results.find({}, {"_id": 0}).sort("id"))
+
+    def add_result(self, fields):
+        counter = self.ids.find_one_and_update({"_id": "results"}, {"$inc": {"next": 1}}, upsert=True,
+                                               return_document=ReturnDocument.AFTER)
+        row = {"id": counter["next"], **fields}
+        self.results.insert_one(dict(row))
+        return row
+
+
+def make_results():
+    return MongoResults(database()) if config.MONGODB_URI else FileResults()
+
+
 def make_store():
     return MongoGoals(database()) if config.MONGODB_URI else FileGoals()

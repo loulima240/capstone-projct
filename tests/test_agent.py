@@ -95,3 +95,7 @@ def test_chat_without_a_key_says_what_to_do(monkeypatch, capsys):
 
 def test_the_instruction_says_how_to_find_a_weak_point():
     assert "compared with their own other shots" in agent.instruction()
+
+
+def test_the_instruction_explains_error_vs_average():
+    assert "0.9 means 10% fewer" in agent.instruction()

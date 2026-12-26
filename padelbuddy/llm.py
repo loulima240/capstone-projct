@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import anthropic
 
-from padelbuddy import config
+from padelbuddy import config, tracing
 
 # Each provider's own words for why a reply ended, translated once, here (Week 11, section 2).
 STATUS = {"end_turn": "completed", "tool_use": "requires_action",
@@ -41,7 +41,10 @@ def text_of(reply):  # the Messages API has no output_text: join the text blocks
 
 class ClaudeModel:
     def __init__(self, declarations=()):
-        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES)
+        # open_telemetry=False: the SDK would record each request too, and Langfuse would count it twice.
+        # tracing.py already records it, as the class does.
+        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES,
+                                          open_telemetry=False)
         # The same three things as the declarations, under Claude's keys (Week 11, section 4).
         self.tools = [{"name": d["name"], "description": d["description"], "input_schema": d["parameters"]}
                       for d in declarations]
@@ -69,10 +72,13 @@ class ClaudeModel:
         request = dict(model=config.MODEL, max_tokens=config.MAX_TOKENS, system=system, messages=messages)
         if self.tools:
             request["tools"] = self.tools
-        reply = self.client.messages.create(**request)
+        with tracing.model_call(config.MODEL, messages[-1]["content"]) as generation:
+            reply = self.client.messages.create(**request)
+            calls = [Call(block.id, block.name, block.input)
+                     for block in reply.content if block.type == "tool_use"]
+            tracing.model_result(generation, reply.model, text_of(reply), [c.__dict__ for c in calls],
+                                 reply.usage.input_tokens, reply.usage.output_tokens)
         self.saved[reply.id] = (system, [*messages, {"role": "assistant", "content": reply.content}])
-        calls = [Call(block.id, block.name, block.input)
-                 for block in reply.content if block.type == "tool_use"]
         return Reply(reply.id, text_of(reply), calls, STATUS.get(reply.stop_reason, "incomplete"))
 
 

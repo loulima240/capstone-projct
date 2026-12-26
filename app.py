@@ -17,6 +17,7 @@ PAGES = [
     st.Page("pages/players.py", title="Players", icon=":material/groups:"),
     st.Page("pages/matches.py", title="Matches", icon=":material/sports_tennis:"),
     st.Page("pages/coach.py", title="Coach", icon=":material/chat:"),
+    st.Page("pages/results.py", title="Results", icon=":material/photo_camera:"),
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
 ]
 
