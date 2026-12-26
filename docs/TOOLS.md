@@ -28,8 +28,9 @@ act on, never as a crash. The games are only read; the training goals live in
 - **Purpose:** how one player hits, by shot type, to find weak and strong points and see change over time.
 - **Parameters:** `player` (code such as `P07`); `since`, `until` (dates, optional).
 - **Returns:** `games`, `first_game`, `last_game`, and `shots`: per `shot_type` the count, errors,
-  winners, `error_pct`, `winner_pct`, `avg_ball_speed_kmh`, and `all_players_error_pct` /
-  `all_players_winner_pct` for comparison.
+  winners, `error_pct`, `winner_pct`, `avg_ball_speed_kmh`, `all_players_error_pct` /
+  `all_players_winner_pct` for comparison, and `error_vs_average` (the player's error rate over
+  everyone's; the highest is the shot the player does worst compared with their own others).
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
   tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
 
