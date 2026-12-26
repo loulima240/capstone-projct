@@ -15,6 +15,7 @@ def games_file(tmp_path, monkeypatch):
             writer, sheet_name="other", index=False
         )
     monkeypatch.setattr(config, "GAMES_FILE", path)
+    monkeypatch.setattr(config, "MONGODB_URI", "")
     data.load.cache_clear()
     yield path
     data.load.cache_clear()
@@ -31,6 +32,7 @@ def test_an_unknown_table_names_the_allowed_ones(games_file):
 
 def test_a_missing_file_says_where_to_put_it(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GAMES_FILE", tmp_path / "missing.xlsx")
+    monkeypatch.setattr(config, "MONGODB_URI", "")
     data.load.cache_clear()
     with pytest.raises(FileNotFoundError, match="data/ folder"):
         data.load()

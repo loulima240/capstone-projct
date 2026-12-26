@@ -28,7 +28,8 @@ def two_games(tmp_path, monkeypatch):
                             "pancadas": pancadas}.items():
             frame.to_excel(writer, sheet_name=name, index=False)
     monkeypatch.setattr(config, "GAMES_FILE", path)
-    monkeypatch.setattr(tools, "GOALS", tmp_path / "goals.json")
+    monkeypatch.setattr(config, "MONGODB_URI", "")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     data.load.cache_clear()
     yield
     data.load.cache_clear()

@@ -3,8 +3,8 @@
 Setting                       Values; default                   What it does
 ANTHROPIC_API_KEY             a key; none                       needed to call Claude
 MODEL                         a model name; claude-haiku-5-5    the model asked
-MONGODB_URI                   a connection string; none         set: the records live in
-                                                                MongoDB, not in data/
+MONGODB_URI                   a connection string; none         set: the games and the goals
+                                                                live in MongoDB, not in data/
 LANGFUSE_PUBLIC_KEY           a key; none                       with the secret key: tracing on
 LANGFUSE_SECRET_KEY           a key; none                       with the public key: tracing on;
                                                                 keep it secret
@@ -13,7 +13,8 @@ LANGFUSE_BASE_URL             a URL; https://cloud.langfuse.com the Langfuse reg
 LANGFUSE_TRACING_ENVIRONMENT  a name; default                   a tag on every trace, to filter
 TRACE_CONTENT                 true, false; false                true: traces hold what the user,
                                                                 the model and the tools wrote
-Set in code, below: EFFORT, MAX_TOKENS, MAX_ROUNDS, MAX_RETRIES, APP_NAME, DATA_DIR, GAMES_FILE.
+Set in code, below: EFFORT, MAX_TOKENS, MAX_ROUNDS, MAX_RETRIES, APP_NAME, DATA_DIR, GAMES_FILE,
+MONGODB_DATABASE.
 """
 
 import logging
@@ -49,9 +50,10 @@ MAX_RETRIES = 2  # the SDK retries 429 and 5xx errors on its own
 # app
 
 APP_NAME = "PadelBuddy"
-DATA_DIR = ROOT / "data"  # the JSON-file store, used when MONGODB_URI is not set
+DATA_DIR = ROOT / "data"  # the files, used when MONGODB_URI is not set
 GAMES_FILE = DATA_DIR / "padel_games.xlsx"  # the games data
 MONGODB_URI = os.getenv("MONGODB_URI", "")
+MONGODB_DATABASE = "padelbuddy"
 
 # tracing
 

@@ -10,16 +10,14 @@ Same shape as the Week 5 tools.py:
 - a tool that destroys data asks the user first, in code.
 
 The games are read through data.py and never changed. The training goals are the
-app's own records, in data/goals.json, until a database replaces the file.
+app's own records, kept by store.py: in MongoDB, or in data/goals.json without it.
 """
 import datetime
 import json
 
 from pydantic import BaseModel, Field, ValidationError
 
-from padelbuddy import config, data
-
-GOALS = config.DATA_DIR / "goals.json"
+from padelbuddy import data, store
 
 TEAM = {"player1": 1, "player2": 1, "player3": 2, "player4": 2}  # the seat in a game -> its team
 
@@ -81,22 +79,6 @@ def unknown_player(player):
         return {"error": f"There is no player {player}. Nothing was read. "
                          "Call list_players to see the player codes."}
     return None
-
-
-def read_goals():
-    """The whole file: the goals, and the id the next one will get."""
-    if not GOALS.exists():
-        return {"next_id": 1, "goals": []}
-    try:
-        return json.loads(GOALS.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as error:
-        raise ValueError(f"{GOALS.name} is not valid JSON ({error}). Fix it, or delete it "
-                         "to start again with no goals.") from None
-
-
-def write_goals(goals):
-    GOALS.parent.mkdir(exist_ok=True)
-    GOALS.write_text(json.dumps(goals, indent=2), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- tools
@@ -176,22 +158,20 @@ def pair_results(args):
 def add_goal(args):
     if error := unknown_player(args.player):
         return error
-    goals = read_goals()
-    # Ids are never reused, so a repeated delete cannot reach a newer goal.
-    row = {"id": goals["next_id"], "player": args.player, "goal": args.goal,
-           "date": str(datetime.date.today())}
-    write_goals({"next_id": row["id"] + 1, "goals": goals["goals"] + [row]})
+    # Ids come from a counter and are never reused, so a repeated delete cannot reach a newer goal.
+    row = store.make_store().add_goal({"player": args.player, "goal": args.goal,
+                                       "date": str(datetime.date.today())})
     return {"saved": row}
 
 
 def list_goals(args):
-    rows = [g for g in read_goals()["goals"] if args.player is None or g["player"] == args.player]
+    rows = [g for g in store.make_store().all_goals() if args.player is None or g["player"] == args.player]
     return {"goals": rows}
 
 
 def delete_goal(args, confirm):
-    goals = read_goals()
-    row = next((g for g in goals["goals"] if g["id"] == args.id), None)
+    goals = store.make_store()
+    row = goals.get_goal(args.id)
     if row is None:
         return {"error": f"No goal has id {args.id}. Nothing was deleted. "
                          "Call list_goals to find the right id."}
@@ -199,7 +179,7 @@ def delete_goal(args, confirm):
     if not confirm(f"Delete goal {row['id']} of {row['player']}: {row['goal']}?"):
         return {"deleted": False, "reason": "The user declined. Nothing was deleted. "
                                             "Do not ask again unless the user asks you to."}
-    write_goals({**goals, "goals": [g for g in goals["goals"] if g["id"] != args.id]})
+    goals.delete_goal(args.id)
     return {"deleted": row}
 
 

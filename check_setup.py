@@ -122,6 +122,24 @@ if key:
             type(e).__name__ + ": " + str(e)[:120]
         )
 
+# 7. Test the MongoDB connection, when there is one (Week 10: the ping is the whole check)
+if config.MONGODB_URI:
+    try:
+        from padelbuddy import store
+
+        store.database().client.admin.command("ping")
+        check("MongoDB connection", True, f"database {config.MONGODB_DATABASE}")
+        missing = [name for name in ["jogos", "jogadores", "rallies", "pancadas"]
+                   if store.database()[name].estimated_document_count() == 0]
+        check("games data in MongoDB", not missing,
+              f"empty: {', '.join(missing)}; run: uv run python upload_data.py" if missing else "")
+    except Exception as e:
+        # A DNS error: the string is wrong. A timeout: add 0.0.0.0/0 under Network Access.
+        # bad auth: check the user and password under Database Access.
+        check("MongoDB connection", False, type(e).__name__ + ": " + str(e)[:120])
+else:
+    print("[--  ] MongoDB not set: the games and goals are read from data/")
+
 print("=" * 60)
 print("ALL GOOD" if ok else "SOMETHING IS MISSING - see the FAIL lines above")
 print("=" * 60)
