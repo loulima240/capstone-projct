@@ -55,6 +55,9 @@ else:
     errors.columns = [player, EVERYONE]
     st.bar_chart(errors, x_label="", y_label="Errors (%)", color=COLORS,
                  horizontal=True, stack=False, sort=False)
+    no_errors = shots[shots["all_players_error_pct"] == 0]["shot_type"]
+    if not no_errors.empty:  # an empty row in the chart is a 0, not a missing shot
+        st.caption(f"No bar: the data has no errors by any player on {', '.join(no_errors)}.")
     st.dataframe(shots, hide_index=True, column_config={
         "shot_type": "Shot",
         "shots": "Shots",

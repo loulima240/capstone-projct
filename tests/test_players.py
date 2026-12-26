@@ -14,7 +14,7 @@ SEATS = ["player1", "player2", "player3", "player4"]
 @pytest.fixture(autouse=True)
 def two_games(tmp_path, monkeypatch):
     # G1 in March: P1+P2 beat P3+P4, 2 points to 1. G2 in September: P1+P3 lose to P2+P5, 0 to 1.
-    # So P1 has two months, P4 and P5 only one, and only P1 has shots.
+    # So P1 has two months, P4 and P5 only one, P1 has shots with errors and P3 one lob.
     line_ups = {"G1": ["P1", "P2", "P3", "P4"], "G2": ["P1", "P3", "P2", "P5"]}
     tables = {
         "jogos": pd.DataFrame({"relatorio": ["G1", "G2"],
@@ -26,9 +26,10 @@ def two_games(tmp_path, monkeypatch):
             for game, players in line_ups.items() for seat, player in zip(SEATS, players, strict=True)]),
         "rallies": pd.DataFrame({"relatorio": ["G1", "G1", "G1", "G2"], "equipa_ganha": [1, 1, 2, 2]}),
         "pancadas": pd.DataFrame({
-            "relatorio": ["G1", "G1", "G2"], "jogador": ["P1"] * 3,
-            "pancada": ["forehand_volley", "forehand_volley", "smash"], "erro": [False, True, True],
-            "winner": [True, False, False], "velocidade_bola_kmh": [80.0, 70.0, 40.0]}),
+            "relatorio": ["G1", "G1", "G2", "G1"], "jogador": ["P1", "P1", "P1", "P3"],
+            "pancada": ["forehand_volley", "forehand_volley", "smash", "forehand_lob"],
+            "erro": [False, True, True, False], "winner": [True, False, False, False],
+            "velocidade_bola_kmh": [80.0, 70.0, 40.0, 30.0]}),
     }
     path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:
@@ -69,6 +70,15 @@ def test_the_shots_and_partners_tables():
 def test_two_months_show_the_change_over_time():
     captions = [caption.value for caption in open_page().caption]
     assert "Shots that ended in an error, each month." in captions
+
+
+def test_a_shot_nobody_misses_is_explained():
+    app = open_page()
+    text = "No bar: the data has no errors by any player on Forehand lob."
+    assert text not in [caption.value for caption in app.caption]
+    app.selectbox[0].select("P3").run()
+    assert not app.exception
+    assert text in [caption.value for caption in app.caption]
 
 
 def test_choosing_a_player_with_one_game_and_no_shots():
