@@ -41,7 +41,10 @@ def text_of(reply):  # the Messages API has no output_text: join the text blocks
 
 class ClaudeModel:
     def __init__(self, declarations=()):
-        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES)
+        # open_telemetry=False: the SDK would record each request too, and Langfuse would count it twice.
+        # tracing.py already records it, as the class does.
+        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES,
+                                          open_telemetry=False)
         # The same three things as the declarations, under Claude's keys (Week 11, section 4).
         self.tools = [{"name": d["name"], "description": d["description"], "input_schema": d["parameters"]}
                       for d in declarations]

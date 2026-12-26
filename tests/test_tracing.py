@@ -66,3 +66,9 @@ def test_without_langfuse_keys_nothing_is_sent_or_said():
     env = {**os.environ, "LANGFUSE_PUBLIC_KEY": "", "LANGFUSE_SECRET_KEY": ""}
     ran = subprocess.run([sys.executable, "-c", code], check=False, env=env, capture_output=True)
     assert ran.stderr == b""  # no warning, no failed upload, no traceback
+
+
+def test_each_model_call_is_recorded_once():
+    # The Anthropic SDK can record its own span for every request: off, or the cost doubles.
+    from padelbuddy.llm import ClaudeModel
+    assert ClaudeModel().client._open_telemetry["traces"]["enabled"] is False
