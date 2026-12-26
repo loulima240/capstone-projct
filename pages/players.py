@@ -59,9 +59,12 @@ strong, weak = "", ""
 if not shots.empty:
     shots["shot_type"] = shots["shot_type"].str.replace("_", " ").str.capitalize()
     # error_vs_average comes from the tool: below 1, fewer errors than the average player.
-    judged = shots[shots["shots"] >= MIN_SHOTS].sort_values("error_vs_average")
+    judged = shots[shots["shots"] >= MIN_SHOTS].dropna(subset="error_vs_average")
+    judged = judged.sort_values("error_vs_average")
     strong = shot_lines(judged[judged["error_vs_average"] < 1].head(2))
     weak = shot_lines(judged[judged["error_vs_average"] > 1].tail(2).iloc[::-1])  # the worst first
+    if not weak and len(judged) > 2:  # as the coach: the player's own weakest shot, even if above average
+        weak = "No shot is worse than average. The first one to look at:\n\n" + shot_lines(judged.tail(1))
 regular = [row for row in partners["partners"] if row["games"] >= MIN_GAMES]
 
 good, practise = st.columns(2)

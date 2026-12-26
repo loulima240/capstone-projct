@@ -33,7 +33,11 @@ def two_games(tmp_path, monkeypatch):
         "pancadas": pd.DataFrame(
             [shot("G1", "P1", "forehand_volley", erro=i < 10) for i in range(20)]
             + [shot("G1", "P3", "forehand_volley", erro=False) for i in range(20)]
-            + [shot("G2", "P1", "smash", erro=True), shot("G1", "P3", "forehand_lob", erro=False)]),
+            + [shot("G1", "P3", "backhand", erro=i < 1) for i in range(20)]
+            + [shot("G1", "P3", "overhead", erro=i < 2) for i in range(20)]
+            + [shot("G1", "P3", "forehand_lob", erro=False) for i in range(20)]
+            + [shot("G2", "P5", kind, erro=i < 10) for kind in ("backhand", "overhead") for i in range(20)]
+            + [shot("G2", "P1", "smash", erro=True)]),
     }
     path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:
@@ -78,6 +82,15 @@ def test_the_strongest_shots_and_what_to_practise():
     assert "Smash" not in app.warning[0].value  # played once: too few to judge
     app.selectbox[0].select("P3").run()
     assert "**Forehand volley**: 0.0% errors (all: 25.0%)" in app.success[0].value
+
+
+def test_a_player_better_than_average_on_every_shot_still_has_one_to_practise():
+    app = open_page()
+    app.selectbox[0].select("P3").run()
+    text = app.warning[0].value
+    assert "No shot is worse than average." in text
+    assert "**Overhead**: 10.0% errors (all: 30.0%)" in text  # their highest error_vs_average
+    assert text.count("- **") == 1
 
 
 def test_no_best_partner_with_too_few_games():
