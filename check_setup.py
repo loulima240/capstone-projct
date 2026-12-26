@@ -129,10 +129,10 @@ if config.MONGODB_URI:
 
         store.database().client.admin.command("ping")
         check("MongoDB connection", True, f"database {config.MONGODB_DATABASE}")
-        missing = [name for name in ["jogos", "jogadores", "rallies", "pancadas"]
-                   if store.database()[name].estimated_document_count() == 0]
-        check("games data in MongoDB", not missing,
-              f"empty: {', '.join(missing)}; run: uv run python upload_data.py" if missing else "")
+        from padelbuddy import data
+
+        missing = [name for name in data.RAW_TABLES if store.database()[name].estimated_document_count() == 0]
+        check("games data in MongoDB", not missing, f"empty: {', '.join(missing)}" if missing else "")
     except Exception as e:
         # A DNS error: the string is wrong. A timeout: add 0.0.0.0/0 under Network Access.
         # bad auth: check the user and password under Database Access.

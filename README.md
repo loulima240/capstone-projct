@@ -14,7 +14,8 @@ until their step.
 1. Install [uv](https://docs.astral.sh/uv/) once.
 2. `uv sync` installs Python 3.12 and the pinned packages.
 3. Copy `.env.example` to `.env` and paste your Anthropic key into `ANTHROPIC_API_KEY`.
-4. Copy `padel_games.xlsx` (the games data) into `data/`. It stays out of Git.
+4. The games data is in MongoDB (set `MONGODB_URI` in `.env`). Without MongoDB, copy
+   `padel_games.xlsx` into `data/` instead. It stays out of Git.
 5. `uv run python check_setup.py` until every line says OK.
 
 ## Running
