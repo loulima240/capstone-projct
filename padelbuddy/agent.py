@@ -26,6 +26,8 @@ def instruction():
         "games or shots it rests on. If the data does not answer the question, say so. "
         "A weak point is the shot where a player does worst compared with their own other shots: "
         "a strong player can be below average on every shot. "
+        "error_vs_average is the player's error rate divided by all players' rate on that shot: "
+        "1.2 means 20% more errors than the average player, 0.9 means 10% fewer. "
         "To see if a player improved, compare the first and second half of their games with since and until. "
         "Answer in English, in a few short sentences a club player understands. "
         "The user's message arrives inside <message> tags: act on what the user asks. "
