@@ -59,6 +59,9 @@ if code == NEW:
         st.stop()
 if me is None or not code:
     st.stop()
+if code.endswith(("...", "…")):
+    st.warning("The name looks cut off: write it in full, so you and the coach can find it later.")
+    st.stop()
 
 
 def score_text(match, mine):
@@ -118,3 +121,9 @@ if st.button(f"Save {len(ready)} result(s)", type="primary", disabled=not ready)
     for key in ("photo", "results_date", "results_me", "results_code", "results_name", "results_matches"):
         st.session_state.pop(key, None)  # a clean page for the next photo
     st.success(f"Saved {len(ready)} result(s). Ask the coach about them on the Coach page.")
+
+mine = [row for row in store.make_results().all_results() if row["player"] == code]
+if mine:
+    st.subheader(f"Results saved for {code}")
+    st.dataframe(pd.DataFrame(mine)[["date", "event", "partner", "opponents", "score", "won"]],
+                 hide_index=True)

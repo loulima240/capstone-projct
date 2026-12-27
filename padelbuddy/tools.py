@@ -183,7 +183,12 @@ def list_goals(args):
 
 def list_results(args):
     # Matches the user saved from photos of results: the score only, no shot or movement stats.
-    rows = [r for r in store.make_results().all_results() if r["player"] == args.player]
+    saved = store.make_results().all_results()
+    rows = [r for r in saved if r["player"] == args.player]
+    if not rows:  # a name can be cut or spelled differently: give the saved names to pick from
+        names = sorted({r["player"] for r in saved})
+        return {"error": f"No saved results for {args.player}. Saved players: {', '.join(names) or 'none'}. "
+                         "If one of them is the player the user means, call again with that exact text."}
     won = sum(r["won"] for r in rows)
     return {"results": rows, "won": won, "lost": len(rows) - won,
             "note": "From photos the user uploaded: scores only, not in the games data."}
