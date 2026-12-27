@@ -50,7 +50,8 @@ export default function ({ data, parentElement, setTriggerValue }) {
   let root = parentElement.querySelector(".root");
   if (!root) { root = Object.assign(document.createElement("div"), { className: "root" }); parentElement.append(root); }
   const on = { player: (name) => setTriggerValue("player", name), page: (name) => setTriggerValue("page", name),
-    match: (code) => setTriggerValue("match", code), only: (name) => setTriggerValue("only", name) };
+    match: (code) => setTriggerValue("match", code), only: (name) => setTriggerValue("only", name),
+    act: (action) => setTriggerValue("act", action) };
   const stop = render(root, data, on);
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
   showPage(root);

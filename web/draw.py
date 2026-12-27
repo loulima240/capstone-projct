@@ -1,8 +1,8 @@
 """
 Draws a page of ours inside Streamlit. A page is one file of JavaScript (home.js, players.js) with what
 they share (common.js) and the look (style.css). `data` goes to the JavaScript; what the user chooses
-there comes back in the result: `player` (a name), `match` (a game), `only` (whose matches)
-and `page` (a page of the menu).
+there comes back in the result: `player` (a name), `match` (a game), `only` (whose matches),
+`act` (what to do, with its details, such as {"do": "ask", "text": ...}) and `page` (a page of the menu).
 """
 import streamlit as st
 
@@ -25,7 +25,8 @@ def draw(name, data, key):
     script = "".join((WEB / file).read_text(encoding="utf-8") for file in ("common.js", f"{name}.js"))
     show = st.components.v2.component(name, css=(WEB / "style.css").read_text(encoding="utf-8"), js=script)
     return show(key=key, data=data, on_player_change=lambda: None,
-                on_match_change=lambda: None, on_only_change=lambda: None, on_page_change=lambda: None)
+                on_match_change=lambda: None, on_only_change=lambda: None,
+                on_act_change=lambda: None, on_page_change=lambda: None)
 
 
 def follow(result, here):
