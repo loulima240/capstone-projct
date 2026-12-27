@@ -48,7 +48,10 @@ function render(root, data, on) {
     input.value = "";
     ask(text);
   };
-  log.scrollTop = log.scrollHeight;
-  if (typed && !matchMedia("(max-width:1000px)").matches) input.focus({ preventScroll: true });
-  else if (data.messages.length) root.querySelector(".write").scrollIntoView({ block: "end" });
+  // show the last question at the top, so that a long answer is read from its start; a Yes or No is at the end
+  const last = all(".me").pop(), phone = matchMedia("(max-width:1000px)").matches;
+  if (data.questions.length) (phone ? root.querySelector(".write") : root.querySelector(".ask1")).scrollIntoView({ block: "end" });
+  else if (last && phone) last.scrollIntoView({ block: "start" });
+  else if (last) log.scrollTop = last.offsetTop - log.offsetTop - 20;
+  if (typed && !phone) input.focus({ preventScroll: true });
 }
