@@ -1,0 +1,88 @@
+"""
+Everything the Players page shows about one player, in one dictionary. The page (web/players.js) only
+draws it: the statistics come from the coach's tools, and the choices from player_summary.py.
+"""
+import json
+import sys
+
+import numpy as np
+
+from padelbuddy import data, features, player_summary, tools
+
+SQUARES = 20  # the player's half of the court, 10 x 10 metres, in squares of half a metre
+ZONES = [f"{depth}_{side}" for depth in ("net", "transition", "back") for side in ("left", "middle", "right")]
+
+
+def read(name, **arguments):
+    """One tool's result. These tools only read, so there is never anything to confirm."""
+    result = tools.run_tool(name, arguments, confirm=lambda question: False)
+    if "error" in result:
+        raise ValueError(result["error"])
+    return result
+
+
+def squares(shots):
+    """How many shots were hit in each square of the court, row by row from the net."""
+    edges = np.linspace(0, 10, SQUARES + 1)
+    x, y = (shots["x"] + 5).clip(0, 10), shots["y"].clip(0, 10)  # a ball hit outside counts at the edge
+    return np.histogram2d(y, x, bins=[edges, edges])[0].astype(int).ravel().tolist()
+
+
+def court(player):
+    """The squares and the nine zones, for all shots, the winners, the errors and each type of shot."""
+    shots = data.positions(player).dropna(subset=["x", "y"])
+    groups = {"all": shots, "winners": shots[shots["winner"].eq(True)],
+              "errors": shots[shots["erro"].eq(True)], **dict(list(shots.groupby("pancada")))}
+    return {name: {"squares": squares(rows), "zones": [int((rows["zona"] == zone).sum()) for zone in ZONES]}
+            for name, rows in groups.items()}
+
+
+def last_games(player, count=5):
+    """The player's last games: the score from their side, who they played with and against."""
+    seats = features.table("jogadores").dropna(subset="jogador")
+    games = features.table("jogos").set_index("relatorio")
+    rows = []
+    newest = seats[seats["jogador"] == player].sort_values("data", ascending=False).head(count)
+    for _, mine in newest.iterrows():
+        game, others = games.loc[mine["relatorio"]], seats[seats["relatorio"] == mine["relatorio"]]
+        order = 1 if mine["equipa"] == 1 else -1  # the data has team 1 first
+        if "resultado" in game:
+            score = " ".join("-".join(one_set.split("-")[::order]) for one_set in game["resultado"].split())
+        else:
+            mine_first = [game["pontos_1"], game["pontos_2"]][::order]
+            score = f"{mine_first[0]}-{mine_first[1]} points"
+        same_team = others["equipa"] == mine["equipa"]
+        rows.append({"date": f"{mine['data']:%Y-%m-%d}", "won": bool(mine["ganhou"]), "score": score,
+                     "partners": others.loc[same_team & (others["jogador"] != player), "jogador"].tolist(),
+                     "opponents": others.loc[~same_team, "jogador"].tolist()})
+    return rows
+
+
+def page_data(player):
+    partners = read("player_partners", player=player)
+    shots = read("player_shots", player=player)["shots"]
+    strong, weak = player_summary.strong_and_weak(shots)
+    speeds = features.table("pancadas_por_tipo").query("jogador == @player")
+    measured = speeds["com_velocidade"].sum()
+    return {
+        "name": player,
+        "side": player_summary.usual_side(player),
+        "overall": partners["overall"],
+        "ball_kmh": round(speeds["velocidade_total"].sum() / measured) if measured else None,
+        "metres_per_minute": read("player_movement", player=player)["metres_per_minute_of_rally"],
+        "court": court(player),
+        "shots": shots,
+        "strong": strong[0]["shot_type"] if strong else None,
+        "weak": weak[0]["shot_type"] if weak else None,
+        "months": [{"month": month, "points_won_pct": round(row["points_won_pct"], 1)}
+                   for month, row in player_summary.by_month(player).iterrows()],
+        "last_games": last_games(player),
+        "best_partner": player_summary.best_partner(partners["partners"]),
+        "min_games": player_summary.MIN_GAMES,
+        "partners": partners["partners"],
+    }
+
+
+if __name__ == "__main__":
+    # Try it by hand:  uv run python -m padelbuddy.player_page P67
+    print(json.dumps(page_data(sys.argv[1]), indent=1)[:3000])

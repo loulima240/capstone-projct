@@ -20,7 +20,7 @@ def compare(name, one, two):
     return f"{abs(one - two)} {'more' if one > two else 'fewer'} {name} ({one} to {two})"
 
 
-st.title("Matches :blue[in numbers]")
+st.title("Matches")
 st.caption("Choose a match to see who won, what separated the two teams and what each player did.")
 
 with st.spinner("Reading the games..."):  # only the first time: data.py keeps the tables

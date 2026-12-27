@@ -18,7 +18,8 @@ pontos             one row per game and team: the points it won
 pancadas_por_tipo  one row per game, player and shot type: shots, errors, winners, and the
                    sum and count of the ball speeds that were measured
 
-Nothing else in the data reaches the agent.
+Nothing else in the data reaches the agent. The Players page also draws where one player hits the ball:
+positions() brings that player's shots only.
 """
 from functools import cache
 
@@ -28,6 +29,7 @@ from padelbuddy import config, store
 
 RAW_TABLES = ["jogos", "jogadores", "rallies", "pancadas"]
 TABLES = ["jogos", "jogadores", "pontos", "pancadas_por_tipo"]
+POSITION = ["pancada", "zona", "x", "y", "winner", "erro"]  # what positions() reads of each shot
 
 # The same two totals, asked of MongoDB: one $group stage each, run on the database's side.
 POINTS = [{"$group": {"_id": {"relatorio": "$relatorio", "equipa_ganha": "$equipa_ganha"},
@@ -57,12 +59,15 @@ def from_mongodb():
     }
 
 
+@cache  # reading the file is slow: once per file
+def read_file(path):
+    if not path.exists():
+        raise FileNotFoundError(f"No data at {path}. Copy padel_games.xlsx into the data/ folder.")
+    return pd.read_excel(path, sheet_name=RAW_TABLES)
+
+
 def from_file():
-    if not config.GAMES_FILE.exists():
-        raise FileNotFoundError(
-            f"No data at {config.GAMES_FILE}. Copy padel_games.xlsx into the data/ folder."
-        )
-    raw = pd.read_excel(config.GAMES_FILE, sheet_name=RAW_TABLES)
+    raw = read_file(config.GAMES_FILE)
     pontos = raw["rallies"].groupby(["relatorio", "equipa_ganha"]).size().rename("pontos").reset_index()
     shots = raw["pancadas"].groupby(["relatorio", "jogador", "pancada"]).agg(
         pancadas=("erro", "size"), erros=("erro", "sum"), winners=("winner", "sum"),
@@ -83,6 +88,18 @@ def table(name):
     if name not in TABLES:
         raise ValueError(f"Unknown table {name!r}. Allowed: {', '.join(TABLES)}.")
     return load()[name]
+
+
+@cache  # one read per player and run
+def positions(player):
+    """One row per shot of one player: its type, where it was hit, and if it was a winner or an error.
+    x: metres from the middle of the court (left is negative); y: metres from the net; zona: the zone."""
+    if config.MONGODB_URI:
+        columns = {"_id": 0, **dict.fromkeys(POSITION, 1)}
+        shots = store.database()["pancadas"].find({"jogador": player}, columns)
+        return pd.DataFrame(list(shots), columns=POSITION)
+    shots = read_file(config.GAMES_FILE)["pancadas"]
+    return shots.loc[shots["jogador"] == player].reindex(columns=POSITION)
 
 
 if __name__ == "__main__":

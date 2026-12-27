@@ -138,6 +138,6 @@ def test_a_tie_has_no_winner():
 def test_without_data_the_page_says_so(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GAMES_FILE", tmp_path / "missing.xlsx")
     app = open_page()
-    assert app.title[0].value.startswith("Matches")
+    assert app.title[0].value == "Matches"
     assert "could not be read" in app.error[0].value
     assert not app.metric
