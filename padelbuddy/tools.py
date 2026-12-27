@@ -82,9 +82,11 @@ def unknown_player(player):
 
 def list_players(args):
     seats = data.table("jogadores")
-    # side: the one the player was on in most games (some play both)
-    players = seats.groupby("jogador").agg(side=("lado", lambda sides: sides.mode()[0]),
-                                           games=("relatorio", "nunique"))
+    # usual_side: the one the player was on in most games; some play both, so the games on each side too
+    players = seats.groupby("jogador").agg(usual_side=("lado", lambda sides: sides.mode()[0]),
+                                           games=("relatorio", "nunique"),
+                                           games_left=("lado", lambda sides: int((sides == "left").sum())),
+                                           games_right=("lado", lambda sides: int((sides == "right").sum())))
     # New players have no games, only results they saved from photos, under their name.
     new = sorted({row["player"] for row in store.make_results().all_results()} - set(players.index))
     return {"players": players.reset_index().rename(columns={"jogador": "player"}).to_dict("records"),
@@ -219,7 +221,7 @@ def delete_goal(args, confirm):
 # name: (argument model, function, description). The declarations are built from it.
 TOOLS = {
     "list_players": (NoArguments, list_players,
-                     "List every player's code, playing side and number of games recorded, and "
+                     "List every player's code, usual side, games recorded and games on each side, and "
                      "new_players: the names of players with only results saved from photos."),
     "player_shots": (PlayerShots, player_shots,
                      "One player's shots by type: count, errors, winners, ball speed, and the error and "

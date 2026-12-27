@@ -47,6 +47,11 @@ def test_list_players_counts_the_games():
     assert players == {"P1": 2, "P2": 2, "P3": 2, "P4": 2}
 
 
+def test_list_players_counts_the_games_on_each_side():
+    p3 = next(p for p in run("list_players", {})["players"] if p["player"] == "P3")
+    assert (p3["games_left"], p3["games_right"]) == (1, 1)  # left in G1, right in G2
+
+
 def test_list_players_names_the_new_players():
     store.make_results().add_result({"player": "Afonso", "score": "6-4 6-4", "won": True})
     assert run("list_players", {})["new_players"] == ["Afonso"]
