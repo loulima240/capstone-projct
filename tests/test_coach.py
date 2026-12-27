@@ -4,11 +4,12 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from padelbuddy import config, llm, store
+from padelbuddy import coach_page, config, llm, store
 from padelbuddy.llm import Call, Reply
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "coach.py")
 SCRIPT = []  # the replies the fake model gives, in order
+QUESTION = "Delete goal 1 of P07: Lob deeper?"
 # default_timeout=30: the first run imports pandas and anthropic, slow on a cold PC.
 
 
@@ -17,7 +18,10 @@ class ScriptedModel:
         pass
 
     def send_text(self, text, previous_id, system):
-        return SCRIPT.pop(0)
+        reply = SCRIPT.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
 
     def send_results(self, results, previous_id):
         return SCRIPT.pop(0)
@@ -32,6 +36,11 @@ def offline(tmp_path, monkeypatch):
     SCRIPT.clear()
 
 
+@pytest.fixture
+def chat():
+    return coach_page.new_chat(ScriptedModel())
+
+
 def goals():
     return store.make_store().all_goals()
 
@@ -42,31 +51,65 @@ def test_without_a_key_the_page_says_what_to_set(monkeypatch):
     assert "No API key" in app.error[0].value
 
 
-def test_a_message_gets_the_reply():
+def test_the_page_answers_the_message_that_waits_and_only_once():
     SCRIPT.append(Reply("r1", "P07 plays best with P02.", [], "completed"))
     app = AppTest.from_file(PAGE, default_timeout=30).run()
-    app.chat_input[0].set_value("Who does P07 play best with?").run()
+    app.session_state.chat["waiting"] = "Who does P07 play best with?"  # what a click on Send does
+    app.run()
     assert not app.exception
-    assert app.chat_message[-1].markdown[-1].value == "P07 plays best with P02."
+    chat = app.session_state.chat
+    assert [m["content"] for m in chat["messages"]] == ["P07 plays best with P02."]
+    assert chat["waiting"] is None and SCRIPT == []
 
 
-def test_a_delete_waits_for_the_yes_button():
-    store.make_store().add_goal({"player": "P07", "goal": "Fewer backhand volley errors"})
-    SCRIPT.extend([Reply("r1", "", [Call("c1", "delete_goal", {"id": 1})], "requires_action"),
-                   Reply("r2", "Please confirm with the buttons below.", [], "completed")])
-    app = AppTest.from_file(PAGE, default_timeout=30).run()
-    app.chat_input[0].set_value("Delete my goal").run()
-    assert app.warning[0].value == "Delete goal 1 of P07: Fewer backhand volley errors?"
-    assert len(goals()) == 1  # nothing deleted before the click
-    app.button(key="yes0").click().run()
-    assert goals() == [] and not app.warning
-
-
-def test_no_keeps_the_goal():
+def test_a_delete_waits_for_the_yes(chat):
     store.make_store().add_goal({"player": "P07", "goal": "Lob deeper"})
     SCRIPT.extend([Reply("r1", "", [Call("c1", "delete_goal", {"id": 1})], "requires_action"),
                    Reply("r2", "Please confirm with the buttons below.", [], "completed")])
-    app = AppTest.from_file(PAGE, default_timeout=30).run()
-    app.chat_input[0].set_value("Delete my goal").run()
-    app.button(key="no0").click().run()
+    coach_page.send(chat, "Delete my goal")
+    assert list(chat["questions"]) == [QUESTION]
+    assert len(goals()) == 1  # nothing deleted before the click
+    coach_page.answer(chat, QUESTION, yes=True)
+    assert goals() == [] and not chat["questions"]
+    assert chat["messages"][-1]["content"] == "The goal was deleted."
+    assert chat["answers"][0].startswith("Answered Yes")  # the model hears of it with the next message
+
+
+def test_the_delete_next_to_a_goal_asks_too_and_no_keeps_it(chat):
+    store.make_store().add_goal({"player": "P07", "goal": "Lob deeper"})
+    coach_page.ask_to_delete(chat, 1)
+    coach_page.answer(chat, QUESTION, yes=False)
     assert len(goals()) == 1
+    assert chat["messages"][-1]["content"] == "The goal was kept."
+
+
+def test_a_second_click_does_nothing(chat):
+    coach_page.answer(chat, QUESTION, yes=True)
+    assert chat["messages"] == []
+
+
+def test_a_new_message_drops_the_open_questions(chat):
+    store.make_store().add_goal({"player": "P07", "goal": "Lob deeper"})
+    coach_page.ask_to_delete(chat, 1)
+    SCRIPT.append(Reply("r1", "P07 plays best with P02.", [], "completed"))
+    coach_page.send(chat, "Who is my best partner?")
+    assert not chat["questions"]
+
+
+def test_a_failed_request_keeps_the_chat_and_the_answers(chat):
+    chat["answers"].append("Answered No to: ...")
+    SCRIPT.append(ConnectionError("no network"))
+    coach_page.send(chat, "Hello")
+    assert "Something went wrong (ConnectionError)" in chat["messages"][-1]["content"]
+    assert chat["answers"]  # sent with the retry
+
+
+def test_the_charts_show_what_the_tools_returned():
+    shot = {"shots": 50, "error_vs_average": 0.8, "error_pct": 4.0}
+    shots = [{**shot, "shot_type": "forehand_volley", "error_vs_average": 1.4, "error_pct": 9.0},
+             {**shot, "shot_type": "backhand"}, {**shot, "shot_type": "smash", "shots": 3}]  # too few
+    chart = coach_page.chart("player_shots", {"player": "P07"}, {"shots": shots})
+    assert chart == {"title": "P07, shots that end in an error",
+                     "bars": [["forehand volley", 9.0, True], ["backhand", 4.0, False]]}
+    assert coach_page.chart("player_shots", {"player": "P99"}, {"error": "no player"}) is None
+    assert coach_page.chart("list_goals", {}, {"goals": []}) is None

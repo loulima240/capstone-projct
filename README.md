@@ -38,6 +38,8 @@ uv run ruff check .                # lint
 |---|---|
 | `app.py` | Streamlit entry: page setup and navigation |
 | `pages/` | One file per page; they show, they decide nothing |
+| `web/` | How the pages look: `draw.py` puts our HTML, CSS and JavaScript inside Streamlit |
+| `padelbuddy/*_page.py` | What each page shows or does, without Streamlit, so it can be tested |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
 | `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
 | `padelbuddy/agent.py` | The coach: its instruction and the loop that calls the tools |
@@ -45,8 +47,6 @@ uv run ruff check .                # lint
 | `padelbuddy/tools.py` | The coach's tools and `run_tool()`; contracts in `docs/TOOLS.md` |
 | `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
 | `tests/` | pytest and Streamlit AppTest |
-
-The chat page and tracing (`tracing.py`) arrive in the next steps.
 
 ## About the technical choices
 

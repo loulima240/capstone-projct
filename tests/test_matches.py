@@ -5,15 +5,15 @@ import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from padelbuddy import config, data, features, match_summary
+from padelbuddy import config, data, features, match_page, match_summary
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "matches.py")
 SEATS = ["player1", "player2", "player3", "player4"]
 
 
-def shot(player, kind, erro=False, winner=False):
+def shot(player, kind, erro=False, winner=False, x=None, y=None):
     return {"relatorio": "G1", "jogador": player, "pancada": kind, "erro": erro, "winner": winner,
-            "velocidade_bola_kmh": 50.0}
+            "velocidade_bola_kmh": 50.0, "x": x, "y": y}
 
 
 @pytest.fixture(autouse=True)
@@ -34,9 +34,10 @@ def three_games(tmp_path, monkeypatch):
         "rallies": pd.DataFrame({"relatorio": ["G1", "G1", "G1", "G2", "G3", "G3"],
                                  "equipa_ganha": [1, 1, 2, 2, 1, 2]}),
         "pancadas": pd.DataFrame([
-            shot("P1", "smash", winner=True), shot("P1", "smash", winner=True), shot("P2", "backhand"),
+            shot("P1", "smash", winner=True, x=-2.0, y=0.5), shot("P1", "smash", winner=True),
+            shot("P2", "backhand"),
             shot("P2", "backhand"), shot("P2", "backhand", erro=True),
-            shot("P3", "backhand", erro=True), shot("P3", "backhand", erro=True),
+            shot("P3", "backhand", erro=True, x=1.5, y=9.0), shot("P3", "backhand", erro=True),
             shot("P3", "backhand", erro=True), shot("P3", "forehand_lob")]),
     }
     path = tmp_path / "padel_games.xlsx"
@@ -46,20 +47,16 @@ def three_games(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GAMES_FILE", path)
     monkeypatch.setattr(config, "MONGODB_URI", "")
     data.load.cache_clear()
+    data.game_positions.cache_clear()
     features.tables.cache_clear()
     yield
     data.load.cache_clear()
+    data.game_positions.cache_clear()
     features.tables.cache_clear()
 
 
 def open_page():
     app = AppTest.from_file(PAGE, default_timeout=30).run()
-    assert not app.exception
-    return app
-
-
-def choose(app, box, option):
-    app.selectbox[box].select(option).run()
     assert not app.exception
     return app
 
@@ -89,50 +86,54 @@ def test_the_shot_types_of_each_team_most_played_first(column, backhand, smash):
     assert list(types.loc["smash"]) == smash
 
 
+# everything the page shows, in match_page.py
+
+def test_the_list_has_everyones_matches_or_one_players():
+    assert [row["id"] for row in match_page.match_rows()] == ["G1", "G2", "G3"]
+    assert match_page.match_rows("P5") == [{"id": "G2", "date": "2026-05-01", "sets": [], "points": [0, 1],
+                                            "winner": 2, "teams": ["P1 & P2", "P3 & P5"]}]
+
+
+def test_one_match_has_its_result_and_its_four_players():
+    match = match_page.page_data("G1")
+    assert (match["teams"], match["points"], match["winner"]) == (["P1 & P2", "P3 & P4"], [2, 1], 1)
+    assert (match["place"], match["minutes"], match["rallies"]) == ("C1, K1", 75, 3)
+    assert match["types"][0] == {"shot_type": "backhand", "shots": [3, 3], "errors": [1, 3],
+                                 "winners": [0, 0]}
+    assert [player["errors"] for player in match["players"]] == [0, 1, 3, 0]  # P4 hit no shot
+
+
+def test_the_dots_keep_the_team_and_leave_out_shots_without_a_position():
+    assert match_page.page_data("G1")["dots"] == {"errors": [[2, 1.5, 9.0]], "winners": [[1, -2.0, 0.5]]}
+
+
+def test_the_score_has_team_1_first():
+    assert match_page.score({"resultado": "6-7 5-7"}) == [[6, 7], [5, 7]]
+
+
+def test_a_tie_has_no_winner_and_a_match_can_have_no_shots():
+    match = match_page.page_data("G3")
+    assert match["winner"] == 0
+    assert match["types"] == [] and match["dots"] == {"errors": [], "winners": []}
+
+
 # the page
 
-def test_the_newest_match_is_shown_first():
+def test_the_page_opens_on_the_newest_match_or_on_the_one_chosen():
     app = open_page()
-    assert app.selectbox[1].options[0] == "2026-09-01 18:30 · C1 · P1 & P2 vs P3 & P4"
-    assert [metric.value for metric in app.metric] == ["2 points", "1 points"]
-    assert app.success[0].value == "**P1 & P2 won.**"
-    assert "Duration: 75 minutes · Court: K1 · Rallies: 3" in [caption.value for caption in app.caption]
-
-
-def test_the_two_teams_compared_in_words():
-    assert ("Next to **P3 & P4**, **P1 & P2** made 2 fewer errors (1 to 3) and 2 more winners (2 to 0)."
-            in [text.value for text in open_page().markdown])
-
-
-def test_the_table_has_the_four_players_even_without_shots():
-    table = open_page().dataframe[0].value
-    assert list(table["jogador"]) == ["P1", "P2", "P3", "P4"]
-    assert list(table["erros"])[:3] == [0, 1, 3]
-    assert pd.isna(table["erros"].iloc[3])
-
-
-def test_choosing_what_the_shots_chart_shows():
-    app = open_page()
-    app.radio[0].set_value("Shots").run()
+    assert app.session_state.matches_match == "G1"
+    app.session_state.matches_match = "G3"
+    app.run()
     assert not app.exception
+    assert app.session_state.matches_match == "G3"
 
 
-def test_only_the_matches_of_one_player():
-    app = choose(open_page(), 0, "P5")
-    assert app.selectbox[1].options == ["2026-05-01 09:00 · C2 · P1 & P2 vs P3 & P5"]
-    assert app.success[0].value == "**P3 & P5 won.**"
-
-
-def test_a_match_without_shots_shows_only_the_result():
-    app = choose(open_page(), 1, "G2")
-    assert app.info[0].value.startswith("No shots recorded for this match")
-    assert not app.tabs
-
-
-def test_a_tie_has_no_winner():
-    app = choose(open_page(), 1, "G3")
-    assert "A tie" in app.info[0].value
-    assert not app.success
+def test_with_one_player_the_page_opens_on_their_newest_match():
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state.matches_player, app.session_state.matches_match = "P5", "G1"  # P5 did not play G1
+    app.run()
+    assert not app.exception
+    assert app.session_state.matches_match == "G2"
 
 
 def test_without_data_the_page_says_so(tmp_path, monkeypatch):
@@ -140,4 +141,3 @@ def test_without_data_the_page_says_so(tmp_path, monkeypatch):
     app = open_page()
     assert app.title[0].value == "Matches"
     assert "could not be read" in app.error[0].value
-    assert not app.metric
