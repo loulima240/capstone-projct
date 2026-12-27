@@ -34,6 +34,8 @@ def grade(case, answer, called):
         problems.append("no answer")
     problems += [f"missing {want!r}" for want in case.get("expect", []) if want.lower() not in text]
     problems += [f"says {bad!r}" for bad in case.get("avoid", []) if bad.lower() in text]
+    if "<message>" in text:  # every case: the tags are for the model, never for the user
+        problems.append("shows the <message> tag")
     return problems
 
 

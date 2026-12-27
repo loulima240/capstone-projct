@@ -23,3 +23,7 @@ def test_the_cases_file_reads():
     cases = evaluate.load()
     assert cases and all({"id", "question"} <= set(case) for case in cases)
     assert len({case["id"] for case in cases}) == len(cases)
+
+
+def test_the_message_tag_always_fails():
+    assert "shows the <message> tag" in evaluate.grade({"id": "x"}, "<message>Hi</message> P07 is fine.", [])
