@@ -138,7 +138,8 @@ def add_from_photo():
     date = st.date_input("Date played", photo.date or datetime.date.today(), key="results_date")
     on_photo = sorted({name for match in photo.matches for name in match.team_1 + match.team_2})
     me = st.selectbox("Which name is you?", on_photo, index=None, key="results_me")
-    players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
+    with st.spinner("Reading the games..."):  # the first time after a start, about 30 s
+        players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
     # Someone with no recorded games is saved under their name, and picks that name next time.
     NEW = "New player: I have no recorded games"
     by_name = sorted({row["player"] for row in store.make_results().all_results()} - set(players))
