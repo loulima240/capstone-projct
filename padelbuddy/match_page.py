@@ -1,0 +1,62 @@
+"""
+Everything the Matches page shows about one match, in one dictionary. The page (web/matches.js) only
+draws it: the totals come from match_summary.py and the positions from data.py.
+"""
+import json
+import sys
+
+from padelbuddy import data, features, match_summary
+
+
+def score(game):
+    """The games of each set, team 1 first: [[6, 4], [3, 6], [7, 5]]. Empty when the data has no sets."""
+    if "resultado" not in game:
+        return []
+    return [[int(games) for games in one_set.split("-")] for one_set in game["resultado"].split()]
+
+
+def match_rows(player=None):
+    """The list of matches, newest first, for everyone or for one player."""
+    return [{"id": game["relatorio"], "date": f"{game['data']:%Y-%m-%d}", "sets": score(game),
+             "points": [int(game["pontos_1"]), int(game["pontos_2"])], "winner": int(game["vencedor"]),
+             "teams": [game["equipa_1"], game["equipa_2"]]}
+            for _, game in match_summary.match_list(player).iterrows()]
+
+
+def dots(game):
+    """Where the errors and the winners were hit: [team, x, y], in metres, each player facing the net."""
+    shots = data.game_positions(game).dropna(subset=["x", "y"])
+    seats = features.table("jogadores").query("relatorio == @game")
+    shots = shots.merge(seats[["jogador", "equipa"]], on="jogador")
+    return {name: shots.loc[shots[column].eq(True), ["equipa", "x", "y"]].round(2).to_numpy().tolist()
+            for name, column in {"errors": "erro", "winners": "winner"}.items()}
+
+
+def page_data(game):
+    row = match_summary.match_list().set_index("relatorio").loc[game]
+    types = {name: match_summary.match_shot_types(game, column)
+             for name, column in {"shots": "pancadas", "errors": "erros", "winners": "winners"}.items()}
+    totals = match_summary.match_players(game).fillna(0)  # a player without shots has zeros
+    return {
+        "id": game,
+        "date": f"{row['data']:%Y-%m-%d}",
+        "time": f"{row['data']:%H:%M}",
+        "place": ", ".join(str(row[column]) for column in ("clube", "campo") if column in row),
+        "teams": [row["equipa_1"], row["equipa_2"]],
+        "winner": int(row["vencedor"]),  # 1 or 2, or 0 for a tie
+        "sets": score(row),
+        "points": [int(row["pontos_1"]), int(row["pontos_2"])],
+        "minutes": round(row["minutos"]) if "minutos" in row else None,
+        "rallies": int(row["rallies"]) if "rallies" in row else None,
+        "types": [{"shot_type": kind, **{name: counts.loc[kind].tolist() for name, counts in types.items()}}
+                  for kind in types["shots"].index],  # each number is a pair: team 1, team 2
+        "players": [{"name": p["jogador"], "team": int(p["equipa"]), "metres": round(p["distancia"]),
+                     "shots": int(p["pancadas"]), "errors": int(p["erros"]), "winners": int(p["winners"])}
+                    for p in totals.to_dict("records")],
+        "dots": dots(game),
+    }
+
+
+if __name__ == "__main__":
+    # Try it by hand:  uv run python -m padelbuddy.match_page G0984
+    print(json.dumps(page_data(sys.argv[1]), indent=1)[:3000])

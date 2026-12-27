@@ -29,7 +29,8 @@ from padelbuddy import config, store
 
 RAW_TABLES = ["jogos", "jogadores", "rallies", "pancadas"]
 TABLES = ["jogos", "jogadores", "pontos", "pancadas_por_tipo"]
-POSITION = ["relatorio", "pancada", "zona", "x", "y", "winner", "erro"]  # what positions() reads of each shot
+# What positions() and game_positions() read of each shot.
+POSITION = ["relatorio", "jogador", "pancada", "zona", "x", "y", "winner", "erro"]
 
 # The same two totals, asked of MongoDB: one $group stage each, run on the database's side.
 POINTS = [{"$group": {"_id": {"relatorio": "$relatorio", "equipa_ganha": "$equipa_ganha"},
@@ -90,16 +91,27 @@ def table(name):
     return load()[name]
 
 
-@cache  # one read per player and run
-def positions(player):
-    """One row per shot of one player: the game, the type, where it was hit, winner or error.
+def shots_where(column, value):
+    """One row per shot whose column has this value: who hit it, the type, where, winner or error.
     x: metres from the middle of the court (left is negative); y: metres from the net; zona: the zone."""
     if config.MONGODB_URI:
         columns = {"_id": 0, **dict.fromkeys(POSITION, 1)}
-        shots = store.database()["pancadas"].find({"jogador": player}, columns)
+        shots = store.database()["pancadas"].find({column: value}, columns)
         return pd.DataFrame(list(shots), columns=POSITION)
     shots = read_file(config.GAMES_FILE)["pancadas"]
-    return shots.loc[shots["jogador"] == player].reindex(columns=POSITION)
+    return shots.loc[shots[column] == value].reindex(columns=POSITION)
+
+
+@cache  # one read per player and run
+def positions(player):
+    """Every shot of one player."""
+    return shots_where("jogador", player)
+
+
+@cache  # one read per match and run
+def game_positions(game):
+    """Every shot of one match."""
+    return shots_where("relatorio", game)
 
 
 if __name__ == "__main__":
