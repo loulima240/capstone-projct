@@ -19,13 +19,6 @@ if not config.API_KEY:
     st.stop()
 tracing.setup()
 
-# Streamlit forgets a widget's value when the user opens another page: copying the values into
-# session_state keeps them, so the page is as they left it when they come back.
-for key in ("results_date", "results_me", "results_code", "results_name", "results_who"):
-    if key in st.session_state:
-        st.session_state[key] = st.session_state[key]
-
-
 def score_text(match, mine):
     """The score from the user's side: their games first in each set."""
     pairs = [(s.team_1, s.team_2) if mine == "team_1" else (s.team_2, s.team_1) for s in match.sets]
@@ -61,6 +54,22 @@ def show_saved():
     who = st.selectbox("Player", sorted({r["player"] for r in rows}), index=None, key="results_who")
     if who is None:
         return
+
+    # Deleting cannot be undone, so the code asks first, with buttons, as the Coach does for goals.
+    if pending := st.session_state.get("results_delete"):
+        st.warning(f"Delete {len(pending)} result(s) of {who}? This cannot be undone.")
+        yes, no = st.columns(2)
+        if yes.button("Yes, delete"):
+            for result_id in pending:
+                results.delete_result(result_id)
+            st.session_state.results_message = f"{len(pending)} result(s) deleted."
+        elif no.button("No, keep them"):
+            st.session_state.results_message = "Nothing was deleted."
+        else:
+            return
+        del st.session_state.results_delete
+        st.rerun()
+
     mine = [r for r in rows if r["player"] == who]
     columns = ["date", "event", "round", "partner", "opponents", "score"]
     frame = pd.DataFrame([{"delete": False, **{c: r.get(c) or "" for c in columns}, "won": r["won"]}
@@ -71,11 +80,10 @@ def show_saved():
                "Change a cell or tick Delete, then Apply. Won follows from the score.")
     if not st.button("Apply changes"):
         return
-    problems, changed = [], 0
+    problems, changed, to_delete = [], 0, []
     for old, new in zip(mine, table.to_dict("records"), strict=True):
         if new["delete"]:
-            results.delete_result(old["id"])
-            changed += 1
+            to_delete.append(old["id"])
             continue
         fields = {c: new[c] for c in columns}
         if fields == {c: old.get(c) or "" for c in columns}:
@@ -88,9 +96,12 @@ def show_saved():
         changed += 1
     for problem in problems:
         st.warning(f"Not changed, {problem}.")
-    if not problems:
-        st.session_state.results_message = f"{changed} result(s) changed."
-        st.rerun()
+    if problems:
+        return
+    st.session_state.results_message = f"{changed} result(s) changed."
+    if to_delete:
+        st.session_state.results_delete = to_delete
+    st.rerun()
 
 
 def add_from_photo():
@@ -101,6 +112,8 @@ def add_from_photo():
             try:
                 media_type = documents.MEDIA_TYPES[Path(upload.name).suffix.lower()]
                 st.session_state.photo = documents.read_results(upload.getvalue(), media_type)
+                for key in ("results_date", "results_me", "results_code", "results_name"):
+                    st.session_state.pop(key, None)  # a new photo: its own date and names
             except Exception as error:  # the page stays up and says what went wrong
                 st.session_state.pop("photo", None)
                 st.error(f"The file could not be read ({type(error).__name__}). "
@@ -133,7 +146,7 @@ def add_from_photo():
             return
     if me is None or not code:
         return
-    if code.endswith(("...", "…")):
+    if code.endswith(("...", "…")) and code not in by_name:  # only a new name must be written in full
         st.warning("The name looks cut off: write it in full, so you and the coach can find it later.")
         return
 
