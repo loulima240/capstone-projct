@@ -61,34 +61,53 @@ def score_text(match, mine):
     return " ".join(f"{a}-{b}" for a, b in pairs)
 
 
+def names(text):
+    """'Eva, Tom' -> ['Eva', 'Tom']"""
+    return [name.strip() for name in text.split(",") if name.strip()]
+
+
+def checked(row):
+    """The row as the user left it, back into a Match (the user's pair as team_1), and its problems."""
+    try:
+        sets = [schemas.SetScore(team_1=int(a), team_2=int(b))
+                for a, b in (games.split("-") for games in row["score"].split())]
+    except ValueError:
+        return None, ["the score must look like 6-4 3-6 10-8"]
+    match = schemas.Match(team_1=[me, *names(row["partner"])], team_2=names(row["opponents"]),
+                          sets=sets, winner="not shown")
+    return match, schemas.check(match)
+
+
 rows = []
 for match in photo.matches:
     if me not in match.team_1 + match.team_2:
         continue  # a tournament sheet holds other people's matches too
     mine, theirs = ("team_1", "team_2") if me in match.team_1 else ("team_2", "team_1")
-    problems = schemas.check(match)
-    rows.append({"save": not problems, "round": match.round or "", "partner": ", ".join(
+    rows.append({"save": True, "round": match.round or "", "partner": ", ".join(
         n for n in getattr(match, mine) if n != me), "opponents": ", ".join(getattr(match, theirs)),
-        "score": score_text(match, mine), "won": schemas.match_winner(match) == mine,
-        "problems": "; ".join(problems)})
+        "score": score_text(match, mine)})
 if not rows:
     st.info(f"No match with {me} was found.")
     st.stop()
 
-table = st.data_editor(pd.DataFrame(rows), hide_index=True,
-                       disabled=["round", "partner", "opponents", "score", "won", "problems"],
+# The AI can misread a name or a score: the user corrects it here, and the code checks it again.
+table = st.data_editor(pd.DataFrame(rows), hide_index=True, key="matches",
                        column_config={"save": st.column_config.CheckboxColumn("Save")})
-st.caption("Only matches without problems can be saved. Score: your games first in each set.")
+st.caption("Fix any name or score the AI misread. Score: your games first in each set, e.g. 6-4 3-6 10-8.")
 
-if st.button("Save", type="primary"):
-    saved = 0
-    for row, keep in zip(rows, table["save"], strict=True):
-        if not keep or row["problems"]:
-            continue
+ready = []
+for number, row in enumerate(table.to_dict("records"), 1):
+    match, problems = checked(row)
+    if problems:
+        st.warning(f"Match {number} ({row['score']}) cannot be saved: {'; '.join(problems)}.")
+    elif row["save"]:
+        ready.append({**row, "won": schemas.match_winner(match) == "team_1"})
+
+if st.button(f"Save {len(ready)} result(s)", type="primary", disabled=not ready):
+    for row in ready:
         store.make_results().add_result({
             "player": code, "name": me, "event": photo.event, "date": str(date), "round": row["round"],
             "partner": row["partner"], "opponents": row["opponents"], "score": row["score"],
             "won": row["won"]})
-        saved += 1
     st.session_state.pop("photo")
-    st.success(f"Saved {saved} result(s). Ask the coach about them on the Coach page.")
+    st.success(f"Saved {len(ready)} result(s). Ask the coach about them on the Coach page.")

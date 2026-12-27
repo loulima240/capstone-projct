@@ -33,6 +33,9 @@ def test_only_my_good_matches_are_saved():
     app.selectbox[0].select("Ana").run()
     app.selectbox[1].select("P07").run()
     assert not app.exception
+    # the group match, from Ana's side 6-2 5-6, cannot be saved
+    assert any("5-6) is not a finished padel set" in w.value for w in app.warning)
+    assert app.button[-1].label == "Save 1 result(s)"
     app.button[-1].click().run()  # Save
     saved = store.make_results().all_results()
     assert len(saved) == 1  # the final is not Ana's, and the group match has a problem

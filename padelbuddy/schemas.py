@@ -45,10 +45,10 @@ def set_winner(score):
 
 
 def match_winner(match):
-    """The pair that won two sets, from the score alone. None if the score does not decide it."""
+    """The pair that won two or more sets, from the score alone. None if the score does not decide it."""
     won = [set_winner(score) for score in match.sets]
     for team in ("team_1", "team_2"):
-        if won.count(team) == 2:
+        if won.count(team) >= 2:  # some leagues play the third set even at 2-0
             return team
     return None
 

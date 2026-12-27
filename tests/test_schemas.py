@@ -39,6 +39,11 @@ def test_nobody_won_two_sets():
     assert schemas.check(match((6, 3), (3, 6))) == ["nobody won two sets"]
 
 
+def test_a_third_set_played_at_two_nil_still_has_a_winner():  # some leagues play all three sets
+    assert schemas.check(match((2, 6), (1, 6), (2, 6))) == []
+    assert schemas.match_winner(match((2, 6), (1, 6), (2, 6))) == "team_2"
+
+
 def test_a_date_in_the_future_is_a_problem():
     photo = ResultsPhoto(kind="one match", date=datetime.date(2027, 6, 1), matches=[match((6, 3), (6, 2))])
     assert schemas.check_photo(photo, datetime.date(2026, 12, 26)) == ["date 2027-06-01 is in the future"]
