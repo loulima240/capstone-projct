@@ -19,8 +19,8 @@ function render(root, data, on) {
     ${court3d('<div class="dots"></div>')}
     <div class="board">
       <p>${day(m.date, true)} at ${esc(m.time)}${m.place ? `. ${esc(m.place)}` : ""}${tie ? ". A tie" : ""}</p>
-      ${[0, 1].map((t) => `<div class="team ${t === won && !tie ? "won" : ""}"><b>${name(t)}</b>${sets.map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}
-      <div class="finds"><label class="pick"><select id="pb-of" aria-label="Matches of"><option value="">All players</option>${data.names.map((n) => `<option ${n === data.of ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+      ${[0, 1].map((t) => `<div class="team ${t === won && !tie ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${sets.map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}
+      <div class="finds"><label class="pick"><select id="pb-of" aria-label="Matches of"><option value="">All players</option>${options(data.names, data.of)}</select></label>
         <button class="next" data-match="${newer ? esc(newer.id) : ""}" ${newer ? "" : "disabled"}>Newer</button><button class="next" data-match="${older ? esc(older.id) : ""}" ${older ? "" : "disabled"}>Older</button></div>
     </div>
     <div class="view seg" role="group" aria-label="Shots on the court">${[["errors", "Errors"], ["winners", "Winners"]].map(([k, t], i) => `<button data-dots="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
@@ -35,10 +35,10 @@ function render(root, data, on) {
     <div class="chips" role="group" aria-label="Compare">${["errors", "winners", "shots"].map((t, i) => `<button data-compare="${t}" aria-pressed="${!i}">${cap(t)}</button>`).join("")}</div>
     <div class="wings"></div></div></section>` : `<section class="apart"><div class="in"><h2>No shots recorded for this match, so there is only the result.</h2></div></section>`}
 
-  <section class="four">${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${esc(p.name)}</strong>
+  <section class="four">${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
     <span>${[[p.winners, "winners"], [p.errors, "errors"], [p.shots, "shots"], [(p.metres / 1000).toFixed(1), "km run"]].map(([v, t]) => `<span><b>${v}</b>${t}</span>`).join("")}</span><em>Open the player's page</em></button>`).join("")}</section>
 
-  <section class="more"><div class="in"><h2>${data.of ? `Matches of ${esc(data.of)}.` : "All the matches."}</h2><div class="list"></div><button class="dark">Show more</button></div></section></div>`;
+  <section class="more"><div class="in"><h2>${data.of ? `Matches of ${called(data.of)}.` : "All the matches."}</h2><div class="list"></div><button class="dark">Show more</button></div></section></div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   const press = (group, el) => all(group).forEach((b) => b.setAttribute("aria-pressed", b === el));

@@ -3,7 +3,7 @@ The numbers of the Matches page: the list of games, and one game's totals by tea
 
 They are added up from the tables of features.py, which are never changed. The page only shows them.
 """
-from padelbuddy import features
+from padelbuddy import features, names
 
 
 def match_list(player=None):
@@ -11,8 +11,9 @@ def match_list(player=None):
     seats = features.table("jogadores").dropna(subset="jogador").sort_values("lugar")
     games = features.table("jogos").sort_values("data", ascending=False)
     for team in (1, 2):
-        names = seats[seats["equipa"] == team].groupby("relatorio")["jogador"].agg(" & ".join)
-        games[f"equipa_{team}"] = games["relatorio"].map(names).fillna(f"Team {team}")
+        pairs = seats[seats["equipa"] == team].groupby("relatorio")["jogador"].agg(
+            lambda pair: " & ".join(names.name(player) for player in pair))
+        games[f"equipa_{team}"] = games["relatorio"].map(pairs).fillna(f"Team {team}")
     if player:
         games = games[games["relatorio"].isin(seats.loc[seats["jogador"] == player, "relatorio"])]
     return games

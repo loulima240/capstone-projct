@@ -15,47 +15,52 @@ results read from photos (data/results.json).
 """
 import datetime
 import json
+from typing import Annotated
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, Field, ValidationError
 
-from padelbuddy import data, features, store, tracing
+from padelbuddy import data, features, names, store, tracing
 
 # ---------------------------------------------------------------- arguments
+
+# A player's code. The full name works too: names.py turns it into the code before the tool runs.
+Player = Annotated[str, AfterValidator(names.code)]
+
 
 class NoArguments(BaseModel):
     pass
 
 
 class PlayerShots(BaseModel):
-    player: str = Field(description="The player's code, such as P07, as returned by list_players")
+    player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
     since: datetime.date | None = Field(default=None, description="Only games on or after this day")
     until: datetime.date | None = Field(default=None, description="Only games on or before this day")
 
 
 class PlayerMovement(BaseModel):
-    player: str = Field(description="The player's code, such as P07, as returned by list_players")
+    player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
 
 
 class PlayerPartners(BaseModel):
-    player: str = Field(description="The player's code, such as P07, as returned by list_players")
+    player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
 
 
 class PairResults(BaseModel):
-    player_a: str = Field(description="One player's code, such as P07")
-    player_b: str = Field(description="The partner's code, such as P12")
+    player_a: Player = Field(description="One player's code, such as P07, or full name")
+    player_b: Player = Field(description="The partner's code, such as P12, or full name")
 
 
 class AddGoal(BaseModel):
-    player: str = Field(description="The player's code, such as P07")
+    player: Player = Field(description="The player's code, such as P07, or full name")
     goal: str = Field(description="What to practise, in one short sentence")
 
 
 class ListGoals(BaseModel):
-    player: str | None = Field(default=None, description="Only this player's goals; leave out for all")
+    player: Player | None = Field(default=None, description="Only this player's goals; leave out for all")
 
 
 class ListResults(BaseModel):
-    player: str = Field(description="The player's code, e.g. P07, or the name of a new player, e.g. Afonso")
+    player: Player = Field(description="The player's code, e.g. P07, or the name of a new player")
 
 
 class DeleteGoal(BaseModel):
@@ -63,6 +68,11 @@ class DeleteGoal(BaseModel):
 
 
 # ---------------------------------------------------------------- data
+
+def named(rows, column="player"):
+    """The rows with each player's name next to the code, for the coach to use in its answer."""
+    return [{column: row[column], "name": names.name(row[column]), **row} for row in rows]
+
 
 def summary(rows):
     """Games, games won and average share of points won, over some rows of the jogadores table."""
@@ -74,7 +84,7 @@ def unknown_player(player):
     """An error result if the code is not a player, else None."""
     if player not in set(data.table("jogadores")["jogador"]):
         return {"error": f"There is no player {player}. Nothing was read. "
-                         "Call list_players to see the player codes."}
+                         "Call list_players to see the players' codes and names."}
     return None
 
 
@@ -89,7 +99,7 @@ def list_players(args):
                                            games_right=("lado", lambda sides: int((sides == "right").sum())))
     # New players have no games, only results they saved from photos, under their name.
     new = sorted({row["player"] for row in store.make_results().all_results()} - set(players.index))
-    return {"players": players.reset_index().rename(columns={"jogador": "player"}).to_dict("records"),
+    return {"players": named(players.reset_index().rename(columns={"jogador": "player"}).to_dict("records")),
             "new_players": new}
 
 
@@ -120,7 +130,7 @@ def player_shots(args):
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
     ratio = ratio.astype(object).where(ratio.notna(), None)  # no errors anywhere (lobs): no ratio
     table = table.round(1).assign(error_vs_average=ratio).sort_values("shots", ascending=False).reset_index()
-    return {"games": len(games), "first_game": games["data"].min().date(),
+    return {"player": names.name(args.player), "games": len(games), "first_game": games["data"].min().date(),
             "last_game": games["data"].max().date(),
             "shots": table.rename(columns={"pancada": "shot_type"}).to_dict("records")}
 
@@ -131,6 +141,7 @@ def player_movement(args):
     seats = features.table("jogadores")
     mine = seats[seats["jogador"] == args.player]
     return {
+        "player": names.name(args.player),
         "games": len(mine),
         "metres_per_minute_of_rally": round(mine["metros_por_minuto"].mean(), 1),
         "avg_speed": round(mine["velocidade_media"].mean(), 2),
@@ -151,7 +162,8 @@ def player_partners(args):
     partners = partners[partners["jogador"] != args.player]
     rows = [{"partner": partner, **summary(rows)} for partner, rows in partners.groupby("jogador")]
     rows.sort(key=lambda row: (-row["games"], -row["won_points_pct"]))
-    return {"games": len(mine), "overall": summary(mine), "partners": rows}
+    return {"player": names.name(args.player), "games": len(mine), "overall": summary(mine),
+            "partners": named(rows, "partner")}
 
 
 def pair_results(args):
@@ -163,6 +175,7 @@ def pair_results(args):
     b = games[games["jogador"] == args.player_b]
     together = a.merge(b[["relatorio", "equipa"]], on=["relatorio", "equipa"])
     return {
+        "names": {player: names.name(player) for player in (args.player_a, args.player_b)},
         "together": summary(together),
         f"{args.player_a}_with_other_partners": summary(a[~a["relatorio"].isin(together["relatorio"])]),
         f"{args.player_b}_with_other_partners": summary(b[~b["relatorio"].isin(together["relatorio"])]),
@@ -175,12 +188,12 @@ def add_goal(args):
     # Ids come from a counter and are never reused, so a repeated delete cannot reach a newer goal.
     row = store.make_store().add_goal({"player": args.player, "goal": args.goal,
                                        "date": str(datetime.date.today())})
-    return {"saved": row}
+    return {"saved": named([row])[0]}
 
 
 def list_goals(args):
     rows = [g for g in store.make_store().all_goals() if args.player is None or g["player"] == args.player]
-    return {"goals": rows}
+    return {"goals": named(rows)}
 
 
 def list_results(args):
@@ -188,11 +201,11 @@ def list_results(args):
     saved = store.make_results().all_results()
     rows = [r for r in saved if r["player"] == args.player]
     if not rows:  # a name can be cut or spelled differently: give the saved names to pick from
-        names = sorted({r["player"] for r in saved})
-        return {"error": f"No saved results for {args.player}. Saved players: {', '.join(names) or 'none'}. "
+        players = sorted({r["player"] for r in saved})
+        return {"error": f"No saved results for {args.player}. Saved: {', '.join(players) or 'none'}. "
                          "If one of them is the player the user means, call again with that exact text."}
     won = sum(r["won"] for r in rows)
-    return {"results": rows, "won": won, "lost": len(rows) - won,
+    return {"player": names.name(args.player), "results": rows, "won": won, "lost": len(rows) - won,
             "note": "From photos the user uploaded: scores only, not in the games data."}
 
 
@@ -203,7 +216,7 @@ def delete_goal(args, confirm):
         return {"error": f"No goal has id {args.id}. Nothing was deleted. "
                          "Call list_goals to find the right id."}
     # The user decides, in code: nothing the model writes can skip this check.
-    question = f"Delete goal {row['id']} of {row['player']}: {row['goal'].rstrip('.')}?"
+    question = f"Delete goal {row['id']} of {names.name(row['player'])}: {row['goal'].rstrip('.')}?"
     approved = confirm(question)
     tracing.confirmation(question, approved)
     if approved is None:  # the web page asks with buttons: the user has not answered yet
@@ -221,7 +234,7 @@ def delete_goal(args, confirm):
 # name: (argument model, function, description). The declarations are built from it.
 TOOLS = {
     "list_players": (NoArguments, list_players,
-                     "List every player's code, usual side, games recorded and games on each side, and "
+                     "List every player's code, name, usual side, games recorded and games on each side, and "
                      "new_players: the names of players with only results saved from photos."),
     "player_shots": (PlayerShots, player_shots,
                      "One player's shots by type: count, errors, winners, ball speed, and the error and "

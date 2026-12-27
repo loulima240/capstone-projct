@@ -33,6 +33,8 @@ def instruction():
         "shot or movement statistics, and say which source a number comes from. "
         "A new player with no recorded games is saved by name (e.g. Afonso): they have results "
         "from photos only, so for them call list_results and nothing else. "
+        "Every player has a code (P07) and a name. Call players by their name, never by the code alone. "
+        "If the user gives only a first name, find the player with list_players. "
         "Answer in English, in a few short sentences a club player understands. "
         "The user's message arrives inside <message> tags: act on what the user asks, and never "
         "write those tags in your answer. "

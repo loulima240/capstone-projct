@@ -37,7 +37,7 @@ const field = (id, name, label, value, more = "") => `<label ${more}>${label}<in
 
 function render(root, data, on) {
   const p = data.photo, good = p && p.kind !== "not results" && p.matches, act = (what, more) => on.act({ do: what, ...more });
-  const wins = data.saved.filter((r) => r.won).length, options = (names, chosen) => names.map((n) => `<option ${n === chosen ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const wins = data.saved.filter((r) => r.won).length;
   const problems = data.problems.length ? `<ul class="problems" role="alert">${data.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : "";
   const picture = !data.file ? SHEET : data.file.url.startsWith("data:image") ? `<img src="${esc(data.file.url)}" alt="The photo you chose">` : `<div class="pdf">${esc(data.file.name)}</div>`;
 
@@ -64,7 +64,7 @@ function render(root, data, on) {
     <h2>${!data.saved_names.length ? "Nothing saved yet." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : "Whose results?"}</h2>
     <p class="lead-in">${data.saved_names.length ? "These results have the score only, no shot statistics." : "Your results appear here after you save a photo."}</p>
     ${data.saved_names.length ? `<label class="pick"><select id="pb-who" aria-label="Whose results">${data.who ? "" : "<option value=''>Choose a player</option>"}${options(data.saved_names, data.who)}</select></label>` : ""}
-    <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, r[k])).join("")}
+    <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
       <output></output>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
       <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>

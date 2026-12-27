@@ -97,11 +97,12 @@
 
 /* partners */
 .mates{background:var(--ball);padding-block:clamp(56px,6.5vw,96px)}
-.duo{font-size:clamp(56px,9vw,134px);font-weight:900!important;letter-spacing:-.07em!important;line-height:.85!important;margin:32px 0 22px;white-space:nowrap}
+.name.full{font-size:clamp(58px,11vw,186px);line-height:.86;letter-spacing:-.065em}
+.duo{font-size:clamp(28px,7.4vw,112px);font-weight:900!important;letter-spacing:-.07em!important;line-height:1!important;margin:32px 0 22px;white-space:nowrap}
 .duo span{font-weight:400;opacity:.9;margin:0 .02em}
 .mates .p{font-size:21px;max-width:46ch;line-height:1.4}
 .bars{margin-top:56px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px clamp(32px,6vw,96px)}
-.bars div{display:grid;grid-template-columns:62px minmax(0,1fr) 190px;gap:16px;align-items:center}
+.bars div{display:grid;grid-template-columns:190px minmax(0,1fr) 190px;gap:16px;align-items:center}
 .bars b{font-size:22px;font-stretch:115%;font-weight:800}
 .bars i{height:14px;background:var(--navy);display:block}
 .ask{background:var(--court);color:#fff;padding-block:clamp(60px,7vw,104px);position:relative;overflow:hidden}
@@ -159,7 +160,7 @@
  .why{grid-template-columns:minmax(0,1fr)}.hero:not(.match) .stats .in>:nth-child(4){display:none}
  .home{height:760px}.home .name{bottom:128px}.home .scene{left:56%;top:40%}.plan{padding-inline:4%}.plan::before{inset:0 4%}.plan span{font-size:15px}
  .what div>button{grid-template-columns:minmax(0,1fr) 28px;gap:8px 16px;padding-inline:0}.what span{grid-row:2}.lead{grid-template-columns:44px minmax(0,1fr) auto;padding-inline:10px}.lead b small{display:block;margin:0}}
-@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr) 74px;padding-inline:12px}.row .track,.none{grid-column:1/-1;grid-row:2;text-align:left}.bars div{grid-template-columns:52px minmax(0,1fr) 118px;gap:10px}.bars span{font-size:15px}}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr) 74px;padding-inline:12px}.row .track,.none{grid-column:1/-1;grid-row:2;text-align:left}.bars div{grid-template-columns:104px minmax(0,1fr) 88px;gap:10px}.bars span{font-size:15px}.bars b{font-size:18px;line-height:1.15}}
 /* shared pieces of the other pages */
 .side h1,.drop h1,.you h1{font-weight:900!important;letter-spacing:-.06em!important;line-height:.88!important}
 .checkit :focus-visible,.write :focus-visible,.log :focus-visible,.apart :focus-visible,.more :focus-visible,.people :focus-visible{outline-color:var(--court)}
@@ -177,7 +178,7 @@
 .board{position:absolute;z-index:4;left:max(5vw,16px);top:128px;width:min(700px,50vw)}
 .board>p{font-size:18px;color:#e3ecff;margin-bottom:22px}
 .team{display:flex;align-items:center;gap:clamp(8px,1.4vw,22px);border-top:2px solid #ffffff59;padding:16px 0;color:#c4d6fa}
-.team b{flex:1;font-size:clamp(32px,3.9vw,62px);font-stretch:125%;font-weight:900;letter-spacing:-.06em;line-height:1;white-space:nowrap}
+.team b{flex:1;font-size:clamp(24px,2.7vw,42px);font-stretch:125%;font-weight:900;letter-spacing:-.05em;line-height:1.08;white-space:nowrap}
 .team i{font-style:normal;font-size:clamp(32px,3.9vw,62px);font-stretch:110%;font-weight:500;letter-spacing:-.04em;line-height:1;width:.72em;text-align:center;opacity:.65}
 .team i.high{font-weight:900;opacity:1}
 .team.won{color:var(--ball)}.team:nth-of-type(2){border-bottom:2px solid #ffffff59}
@@ -195,7 +196,7 @@
 .four>button{border:0;text-align:left;padding:clamp(24px,2.8vw,40px) clamp(16px,2.4vw,36px);background:var(--ball);transition:background .2s,color .2s}
 .four>button.two2{background:var(--court);color:#fff}.four>button:nth-child(even){box-shadow:inset 2px 0 #07142e26}
 .four>button:hover{background:var(--navy);color:#fff}
-.four strong{display:block;font-size:clamp(44px,5.2vw,80px);font-stretch:125%;font-weight:900;letter-spacing:-.075em;line-height:.85;margin-left:-.04em}
+.four strong{display:block;font-size:clamp(26px,3.1vw,48px);font-stretch:125%;font-weight:900;letter-spacing:-.06em;line-height:.95;margin-left:-.04em}
 .four>button>span{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;margin:26px 0 22px}
 .four span span{font-size:16px}.four span b{display:block;font-size:clamp(22px,2.1vw,30px);font-stretch:120%;font-weight:800;letter-spacing:-.05em;line-height:1.1}
 .four em,.mine em{font-style:normal;font-weight:700;text-decoration:underline;text-underline-offset:4px}
@@ -209,9 +210,9 @@
 @media(max-width:1000px){
  .board{top:168px;width:calc(100% - max(10vw,32px))}.match .stats .in{justify-content:flex-start;gap:clamp(20px,5vw,84px)}
 .match .scene{left:50%;top:64%}.match.hero{height:1060px}.key{bottom:180px;flex-direction:column;gap:4px;font-size:15px}.match .view{bottom:126px}
- .team b,.team i{font-size:clamp(24px,7.3vw,64px)}
+ .team b{font-size:clamp(20px,5.8vw,42px)}.team i{font-size:clamp(24px,7.3vw,64px)}
  .wing{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr)}.wing>span{font-size:14px;line-height:1.2}.wing>i{gap:7px}.wing i b{font-size:19px}
- .four{grid-template-columns:repeat(2,minmax(0,1fr))}.four strong{font-size:13vw}
+ .four{grid-template-columns:repeat(2,minmax(0,1fr))}.four strong{font-size:min(7.2vw,52px)}
  .list button{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.list strong{font-size:19px;grid-column:1;text-align:left!important}.list em{grid-area:2/2/4/3;align-self:center;font-size:18px}.list span{grid-column:1/-1;font-size:15px}}
 /* coach */
 .talk{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);height:100vh;min-height:620px}
@@ -287,7 +288,7 @@
 .edit .tick{display:flex;gap:9px;align-items:center;grid-column:1/-1}.edit .tick input{width:20px;height:20px;accent-color:var(--court)}
 .kept .pick{margin-top:22px}.change label{display:block;font-size:14px;color:#b9c8ea;margin-bottom:10px}
 .change input{display:block;width:100%;font:inherit;font-size:16px;color:#fff;background:none;border:0;border-bottom:1.5px solid #ffffff80;padding:6px 0;color-scheme:dark}.change output{display:block;font-weight:700;color:var(--ball)}
-.face .long{font-size:min(54px,12vw);letter-spacing:-.05em;line-height:1;overflow-wrap:anywhere}
+.face .long{font-size:min(44px,10vw);letter-spacing:-.05em;line-height:1;overflow-wrap:anywhere}
 @media(max-width:1000px){
  .pball{width:120px;height:120px;right:-34px;top:-34px}.face{padding:22px}.face strong:not(.long){font-size:25vw}.face dl{gap:6px 12px;margin-top:12px;padding-top:10px}.face dt{font-size:22px}.face dd{font-size:14px}.face em{margin-top:10px}
  .talk{grid-template-columns:minmax(0,1fr);height:auto}.talk aside{overflow:visible}.side{padding:28px 16px}.talk .bar{margin:0 16px}.side h1{font-size:13vw}.side h3{margin-top:26px}.talk main{height:auto}.log{overflow:visible;padding-block:28px}.write{position:sticky;bottom:0;background:#fff}

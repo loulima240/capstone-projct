@@ -83,6 +83,13 @@ def test_correcting_a_score_changes_who_won():
 
 # the page
 
+def test_a_result_corrected_by_name_keeps_the_code():
+    assert results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1]) == []
+    fields = {name: store.make_results().all_results()[0].get(name) for name in results_page.FIELDS}
+    assert results_page.correct(1, {**fields, "player": "Marco Pires"}) == []  # what the page shows
+    assert store.make_results().all_results()[0]["player"] == "P07"
+
+
 def test_the_page_opens_with_and_without_a_photo():
     app = AppTest.from_file(PAGE, default_timeout=30).run()
     assert not app.exception

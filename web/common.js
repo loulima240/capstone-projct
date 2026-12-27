@@ -2,6 +2,11 @@
 // written in the page's own file, with the data from Python and what to do when the user chooses something.
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let people = {};  // code: name, from names.py
+const called = (player) => esc(people[player] || player);  // a new player is saved by name, not by code
+// the choices of a list of players, from A to Z: it shows the names and answers with the codes
+const options = (players, chosen) => players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))
+  .map(([name, p]) => `<option value="${esc(p)}" ${p === chosen ? "selected" : ""}>${name}</option>`).join("");
 const nice = (t) => t.replaceAll("_", " ");
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" });
@@ -52,6 +57,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const on = { player: (name) => setTriggerValue("player", name), page: (name) => setTriggerValue("page", name),
     match: (code) => setTriggerValue("match", code), only: (name) => setTriggerValue("only", name),
     act: (action) => setTriggerValue("act", action) };
+  people = data.people;
   const stop = render(root, data, on);
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
   showPage(root);

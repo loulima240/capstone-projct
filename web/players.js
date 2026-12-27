@@ -50,7 +50,7 @@ function season(svg, months) {
 }
 
 function render(root, data, on) {
-  const d = data.player, name = esc(d.name), o = d.overall;
+  const d = data.player, name = called(d.name), o = d.overall;
   const worst = Math.max(1, ...d.shots.map((s) => Math.max(s.error_pct, s.all_players_error_pct))) * 1.08;
   const best = d.best_partner, others = d.partners.filter((p) => !best || p.partner !== best.partner);
   const { strong, weak } = d;
@@ -62,8 +62,8 @@ function render(root, data, on) {
   <section class="hero">
     ${menu("Players")}
     <div class="who"><p>${intro}</p>
-      <label class="pick"><select id="pb-player" aria-label="Player">${data.names.map((n) => `<option ${n === d.name ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
-    <h1 class="name">${name}</h1>
+      <label class="pick"><select id="pb-player" aria-label="Player">${options(data.names, d.name)}</select></label></div>
+    <h1 class="name full">${name.replace(" ", "<br>")}</h1>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>
     <div class="view seg" role="group" aria-label="Shots on the court">${[["all", "All shots"], ["winners", "Winners"], ["errors", "Errors"]].map(([k, t], i) => `<button data-heat="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
@@ -89,11 +89,11 @@ function render(root, data, on) {
     ${change ? `<div class="why"><div><b>${moved >= 0 ? "+" : "−"}${Math.abs(moved).toFixed(1)}</b><span>points in every hundred, from the first half of the season to the second</span></div>
       <div>${[["Fewer errors", change.better], ["More errors", change.worse]].filter(([, s]) => s).map(([t, s]) => `<p><strong>${t} on the ${esc(nice(s.shot_type))}</strong> from ${s.before.toFixed(1)}% to ${s.after.toFixed(1)}%</p>`).join("")}</div></div>` : ""}
     <h3>Last ${d.last_games.length} matches: ${d.last_games.filter((g) => g.won).length} won, ${d.last_games.filter((g) => !g.won).length} lost</h3>
-    <div class="games">${d.last_games.map((g) => `<button class="game ${g.won ? "won" : ""}" data-match="${esc(g.match)}"><span>${g.won ? "Won" : "Lost"}, ${new Date(g.date + "T12:00").toLocaleString("en", { day: "numeric", month: "short" })}</span><b>${esc(g.score)}</b><span>with ${g.partners.map(esc).join(" and ")} against ${g.opponents.map(esc).join(" and ")}</span></button>`).join("")}</div></div></section>
+    <div class="games">${d.last_games.map((g) => `<button class="game ${g.won ? "won" : ""}" data-match="${esc(g.match)}"><span>${g.won ? "Won" : "Lost"}, ${new Date(g.date + "T12:00").toLocaleString("en", { day: "numeric", month: "short" })}</span><b>${esc(g.score)}</b><span>with ${g.partners.map(called).join(" and ")} against ${g.opponents.map(called).join(" and ")}</span></button>`).join("")}</div></div></section>
 
   <section class="mates"><div class="in"><h2>${best ? "The best partner so far." : "No regular partner yet."}</h2>
-    ${best ? `<div class="big duo">${name}<span>+</span>${esc(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Only partners with at least ${d.min_games} matches count.</p>` : ""}
-    <div class="bars">${others.slice(0, 4).map((p) => `<div><b>${esc(p.partner)}</b><i style="width:${p.won_points_pct}%"></i><span>${p.won_points_pct.toFixed(1)}% in ${p.games} ${p.games === 1 ? "match" : "matches"}</span></div>`).join("")}</div></div></section>
+    ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Only partners with at least ${d.min_games} matches count.</p>` : ""}
+    <div class="bars">${others.slice(0, 4).map((p) => `<div><b>${called(p.partner)}</b><i style="width:${p.won_points_pct}%"></i><span>${p.won_points_pct.toFixed(1)}% in ${p.games} ${p.games === 1 ? "match" : "matches"}</span></div>`).join("")}</div></div></section>
 
   <section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>
     <div class="in"><h2>What should<br>${name} practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section></div>`;
