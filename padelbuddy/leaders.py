@@ -1,0 +1,51 @@
+"""The table of leaders: the players in order, for each of a few numbers of the season."""
+from padelbuddy import features
+
+MIN_GAMES = 20  # with fewer games, one good week would lead the table
+# key: (title, unit, decimals)
+METRICS = {
+    "points": ("Points won", "%", 1),
+    "matches": ("Matches won", "%", 0),
+    "winners": ("Winners per error", "", 2),
+    "distance": ("Metres per minute of rally", " m", 1),
+}
+
+
+def table():
+    """One row per player with enough games: the games played and the numbers in METRICS."""
+    seats, shots = features.table("jogadores"), features.table("pancadas_por_tipo")
+    players = seats.groupby("jogador").agg(
+        games=("relatorio", "nunique"), points=("pct_pontos", "mean"), matches=("ganhou", "mean"),
+        distance=("metros_por_minuto", "mean"))
+    players["matches"] *= 100
+    totals = shots.groupby("jogador")[["winners", "erros"]].sum()
+    players["winners"] = totals["winners"] / totals["erros"].where(totals["erros"] > 0)  # no errors: empty
+    return players[players["games"] >= MIN_GAMES]
+
+
+def leaders(metric, count=8):
+    """The first players of one metric, best first."""
+    rows = table().dropna(subset=metric).sort_values(metric, ascending=False).head(count)
+    decimals = METRICS[metric][2]
+    return [{"player": player, "games": int(row["games"]), "value": f"{row[metric]:.{decimals}f}"}
+            for player, row in rows.iterrows()]
+
+
+def rank(player):
+    """The player's place by points won and how many are in the table, or None without enough games."""
+    order = list(table().sort_values("points", ascending=False).index)
+    return {"place": order.index(player) + 1, "of": len(order)} if player in order else None
+
+
+def season_totals():
+    games, seats = features.table("jogos"), features.table("jogadores")
+    return {"players": int(seats["jogador"].nunique()), "matches": len(games),
+            "points": int((games["pontos_1"] + games["pontos_2"]).sum()),
+            "shots": int(features.table("pancadas_por_tipo")["pancadas"].sum())}
+
+
+if __name__ == "__main__":
+    # Try it by hand:  uv run python -m padelbuddy.leaders
+    print(season_totals())
+    for name in METRICS:
+        print(name, leaders(name, 3))

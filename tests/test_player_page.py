@@ -71,7 +71,7 @@ def test_the_court_can_show_winners_errors_or_one_type_of_shot():
 
 def test_the_last_games_have_the_score_from_the_players_side():
     newest, oldest = player_page.last_games("P1")
-    assert newest == {"date": "2026-09-01", "won": True, "score": "4-6 6-3 7-5",
+    assert newest == {"match": "G2", "date": "2026-09-01", "won": True, "score": "4-6 6-3 7-5",
                       "partners": ["P2"], "opponents": ["P3", "P5"]}
     assert oldest["score"] == "6-4 6-3"
 
@@ -99,3 +99,14 @@ def test_without_data_the_page_says_so(tmp_path, monkeypatch):
     app = AppTest.from_file(PAGE, default_timeout=30).run()
     assert app.title[0].value == "Players"
     assert "could not be read" in app.error[0].value
+
+
+def test_the_dots_are_where_the_last_winners_and_errors_were_hit():
+    assert player_page.last_dots("P1") == {"winners": [[0.1, 0.2]], "errors": [[-4.0, 9.0]]}
+    assert player_page.last_dots("P1", count=1) == {"winners": [], "errors": []}  # only G2, the newest
+
+
+def test_the_season_change_compares_the_two_halves():
+    change = player_page.season_change("P1")
+    assert (change["points_before"], change["points_after"]) == (50.0, 100.0)
+    assert change["better"] is None and change["worse"] is None  # too few shots to judge

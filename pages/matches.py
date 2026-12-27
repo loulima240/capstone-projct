@@ -32,7 +32,7 @@ if "error" in result:
 # choose the match
 
 players = [row["player"] for row in result["players"]]
-player = st.selectbox("Matches of", [EVERYONE] + players)
+player = st.selectbox("Matches of", [EVERYONE] + players, key="matches_player")
 games = match_summary.match_list(None if player == EVERYONE else player).set_index("relatorio")
 
 
@@ -43,7 +43,10 @@ def label(code):
     return f"{row['data']:%Y-%m-%d %H:%M} · {place}{row['equipa_1']} vs {row['equipa_2']}"
 
 
-code = st.selectbox(f"Match ({len(games)}, newest first)", games.index, format_func=label)
+if st.session_state.get("matches_match") not in games.index:  # the match of another player
+    st.session_state.pop("matches_match", None)
+code = st.selectbox(f"Match ({len(games)}, newest first)", games.index, format_func=label,
+                    key="matches_match")
 game = games.loc[code]
 one, two = game["equipa_1"], game["equipa_2"]
 

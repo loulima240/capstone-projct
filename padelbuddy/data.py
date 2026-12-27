@@ -29,7 +29,7 @@ from padelbuddy import config, store
 
 RAW_TABLES = ["jogos", "jogadores", "rallies", "pancadas"]
 TABLES = ["jogos", "jogadores", "pontos", "pancadas_por_tipo"]
-POSITION = ["pancada", "zona", "x", "y", "winner", "erro"]  # what positions() reads of each shot
+POSITION = ["relatorio", "pancada", "zona", "x", "y", "winner", "erro"]  # what positions() reads of each shot
 
 # The same two totals, asked of MongoDB: one $group stage each, run on the database's side.
 POINTS = [{"$group": {"_id": {"relatorio": "$relatorio", "equipa_ganha": "$equipa_ganha"},
@@ -92,7 +92,7 @@ def table(name):
 
 @cache  # one read per player and run
 def positions(player):
-    """One row per shot of one player: its type, where it was hit, and if it was a winner or an error.
+    """One row per shot of one player: the game, the type, where it was hit, winner or error.
     x: metres from the middle of the court (left is negative); y: metres from the net; zona: the zone."""
     if config.MONGODB_URI:
         columns = {"_id": 0, **dict.fromkeys(POSITION, 1)}

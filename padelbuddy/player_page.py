@@ -7,7 +7,7 @@ import sys
 
 import numpy as np
 
-from padelbuddy import data, features, player_summary, tools
+from padelbuddy import data, features, leaders, player_summary, tools
 
 SQUARES = 20  # the player's half of the court, 10 x 10 metres, in squares of half a metre
 ZONES = [f"{depth}_{side}" for depth in ("net", "transition", "back") for side in ("left", "middle", "right")]
@@ -37,6 +37,40 @@ def court(player):
             for name, rows in groups.items()}
 
 
+def last_dots(player, count=5):
+    """Where the winners and the errors of the last games were hit, one dot each: [x, y] in metres."""
+    shots = data.positions(player).dropna(subset=["x", "y"])
+    seats = features.table("jogadores")
+    newest = seats[seats["jogador"] == player].sort_values("data", ascending=False).head(count)
+    shots = shots[shots["relatorio"].isin(newest["relatorio"])]
+    return {name: shots.loc[shots[column].eq(True), ["x", "y"]].round(2).to_numpy().tolist()
+            for name, column in {"winners": "winner", "errors": "erro"}.items()}
+
+
+def season_change(player):
+    """The first half of the player's months next to the second: the points won, and the shots whose share
+    of errors fell and rose the most. None with fewer than two months."""
+    months = player_summary.by_month(player)["points_won_pct"]
+    if len(months) < 2:
+        return None
+    middle = len(months) // 2
+    shots = features.table("pancadas_por_tipo")
+    shots = shots[shots["jogador"] == player]
+    late = (shots["data"].dt.strftime("%Y-%m") >= months.index[middle]).rename("late")
+    totals = shots.groupby(["pancada", late])[["pancadas", "erros"]].sum().unstack(fill_value=0)
+    rows = []
+    for shot_type, row in totals.iterrows():
+        played = [row.get(("pancadas", half), 0) for half in (False, True)]
+        if min(played) >= player_summary.MIN_SHOTS:
+            before, after = row["erros", False] / played[0] * 100, row["erros", True] / played[1] * 100
+            rows.append({"shot_type": shot_type, "before": round(before, 1), "after": round(after, 1)})
+    rows.sort(key=lambda r: r["after"] - r["before"])
+    return {"points_before": round(months.iloc[:middle].mean(), 1),
+            "points_after": round(months.iloc[middle:].mean(), 1),
+            "better": rows[0] if rows and rows[0]["after"] < rows[0]["before"] else None,
+            "worse": rows[-1] if rows and rows[-1]["after"] > rows[-1]["before"] else None}
+
+
 def last_games(player, count=5):
     """The player's last games: the score from their side, who they played with and against."""
     seats = features.table("jogadores").dropna(subset="jogador")
@@ -52,7 +86,8 @@ def last_games(player, count=5):
             mine_first = [game["pontos_1"], game["pontos_2"]][::order]
             score = f"{mine_first[0]}-{mine_first[1]} points"
         same_team = others["equipa"] == mine["equipa"]
-        rows.append({"date": f"{mine['data']:%Y-%m-%d}", "won": bool(mine["ganhou"]), "score": score,
+        rows.append({"match": mine["relatorio"], "date": f"{mine['data']:%Y-%m-%d}",
+                     "won": bool(mine["ganhou"]), "score": score,
                      "partners": others.loc[same_team & (others["jogador"] != player), "jogador"].tolist(),
                      "opponents": others.loc[~same_team, "jogador"].tolist()})
     return rows
@@ -70,12 +105,15 @@ def page_data(player):
         "overall": partners["overall"],
         "ball_kmh": round(speeds["velocidade_total"].sum() / measured) if measured else None,
         "metres_per_minute": read("player_movement", player=player)["metres_per_minute_of_rally"],
+        "rank": leaders.rank(player),
         "court": court(player),
+        "dots": last_dots(player),
         "shots": shots,
         "strong": strong[0]["shot_type"] if strong else None,
         "weak": weak[0]["shot_type"] if weak else None,
         "months": [{"month": month, "points_won_pct": round(row["points_won_pct"], 1)}
                    for month, row in player_summary.by_month(player).iterrows()],
+        "change": season_change(player),
         "last_games": last_games(player),
         "best_partner": player_summary.best_partner(partners["partners"]),
         "min_games": player_summary.MIN_GAMES,
