@@ -85,7 +85,10 @@ def list_players(args):
     # side: the one the player was on in most games (some play both)
     players = seats.groupby("jogador").agg(side=("lado", lambda sides: sides.mode()[0]),
                                            games=("relatorio", "nunique"))
-    return {"players": players.reset_index().rename(columns={"jogador": "player"}).to_dict("records")}
+    # New players have no games, only results they saved from photos, under their name.
+    new = sorted({row["player"] for row in store.make_results().all_results()} - set(players.index))
+    return {"players": players.reset_index().rename(columns={"jogador": "player"}).to_dict("records"),
+            "new_players": new}
 
 
 def player_shots(args):
@@ -180,7 +183,12 @@ def list_goals(args):
 
 def list_results(args):
     # Matches the user saved from photos of results: the score only, no shot or movement stats.
-    rows = [r for r in store.make_results().all_results() if r["player"] == args.player]
+    saved = store.make_results().all_results()
+    rows = [r for r in saved if r["player"] == args.player]
+    if not rows:  # a name can be cut or spelled differently: give the saved names to pick from
+        names = sorted({r["player"] for r in saved})
+        return {"error": f"No saved results for {args.player}. Saved players: {', '.join(names) or 'none'}. "
+                         "If one of them is the player the user means, call again with that exact text."}
     won = sum(r["won"] for r in rows)
     return {"results": rows, "won": won, "lost": len(rows) - won,
             "note": "From photos the user uploaded: scores only, not in the games data."}
@@ -211,7 +219,8 @@ def delete_goal(args, confirm):
 # name: (argument model, function, description). The declarations are built from it.
 TOOLS = {
     "list_players": (NoArguments, list_players,
-                     "List every player's code, playing side and number of games recorded."),
+                     "List every player's code, playing side and number of games recorded, and "
+                     "new_players: the names of players with only results saved from photos."),
     "player_shots": (PlayerShots, player_shots,
                      "One player's shots by type: count, errors, winners, ball speed, and the error and "
                      "winner rates of all players for comparison. Optionally only between two dates."),

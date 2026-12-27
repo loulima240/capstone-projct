@@ -101,10 +101,22 @@ class FileResults:
     def add_result(self, fields):
         data = self.read()
         row = {"id": data["next_id"], **fields}
-        self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps({"next_id": row["id"] + 1, "results": data["results"] + [row]},
-                                        indent=2), encoding="utf-8")
+        self.write({"next_id": row["id"] + 1, "results": data["results"] + [row]})
         return row
+
+    def write(self, data):
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def update_result(self, result_id, fields):
+        data = self.read()
+        data["results"] = [{**r, **fields} if r["id"] == result_id else r for r in data["results"]]
+        self.write(data)
+
+    def delete_result(self, result_id):
+        data = self.read()
+        data["results"] = [r for r in data["results"] if r["id"] != result_id]
+        self.write(data)
 
 
 class MongoResults:
@@ -122,6 +134,12 @@ class MongoResults:
         row = {"id": counter["next"], **fields}
         self.results.insert_one(dict(row))
         return row
+
+    def update_result(self, result_id, fields):
+        self.results.update_one({"id": result_id}, {"$set": fields})
+
+    def delete_result(self, result_id):
+        self.results.delete_one({"id": result_id})
 
 
 def make_results():
