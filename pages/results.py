@@ -42,8 +42,16 @@ date = st.date_input("Date played", photo.date or datetime.date.today())
 names = sorted({name for match in photo.matches for name in match.team_1 + match.team_2})
 me = st.selectbox("Which name is you?", names, index=None)
 players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
-code = st.selectbox("Your player code", players, index=None)
-if me is None or code is None:
+# Someone with no recorded games is saved under their name, and picks that name next time.
+NEW = "New player: I have no recorded games"
+by_name = sorted({row["player"] for row in store.make_results().all_results()} - set(players))
+code = st.selectbox("Who are you in PadelBuddy?", [NEW, *by_name, *players], index=None)
+if code == NEW:
+    code = st.text_input("Your name, to find your results next time", me or "").strip()
+    if code in by_name or code in players:
+        st.warning(f"{code} is already in the list above: pick it there to add to those results.")
+        st.stop()
+if me is None or not code:
     st.stop()
 
 

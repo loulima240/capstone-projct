@@ -55,7 +55,7 @@ class ListGoals(BaseModel):
 
 
 class ListResults(BaseModel):
-    player: str = Field(description="The player's code, e.g. P07")
+    player: str = Field(description="The player's code, e.g. P07, or the name of a new player, e.g. Afonso")
 
 
 class DeleteGoal(BaseModel):
