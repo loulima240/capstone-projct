@@ -19,6 +19,15 @@ def test_the_file_store(tmp_path):
     check_the_four_operations(store.FileGoals(tmp_path / "goals.json"))
 
 
+def test_a_saved_result_can_be_corrected_and_deleted(tmp_path):
+    results = store.FileResults(tmp_path / "results.json")
+    first = results.add_result({"player": "Ana", "score": "6-4 6-4", "won": True})
+    results.add_result({"player": "Ana", "score": "1-6 1-6", "won": False})
+    results.update_result(first["id"], {"score": "4-6 4-6", "won": False})
+    results.delete_result(2)
+    assert results.all_results() == [{"id": 1, "player": "Ana", "score": "4-6 4-6", "won": False}]
+
+
 def test_make_store_uses_the_file_without_mongodb(monkeypatch):
     monkeypatch.setattr(config, "MONGODB_URI", "")
     assert isinstance(store.make_store(), store.FileGoals)

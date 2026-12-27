@@ -59,3 +59,14 @@ def test_a_new_player_is_saved_by_name_and_found_next_time():
     app.run()
     assert "Ana" in app.selectbox[1].options
 
+
+
+def test_the_saved_results_are_shown_without_a_photo():
+    store.make_results().add_result({"player": "Ana", "name": "Ana", "date": "2026-12-01",
+                                     "event": "Club Cup", "round": "", "partner": "Rui",
+                                     "opponents": "Eva, Tom", "score": "3-6 4-6", "won": False})
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.run()  # no photo read yet
+    app.selectbox[0].select("Ana").run()
+    assert not app.exception
+    assert "0 won, 1 lost" in app.caption[-1].value
