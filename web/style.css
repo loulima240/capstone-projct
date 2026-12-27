@@ -293,4 +293,6 @@
  .talk{grid-template-columns:minmax(0,1fr);height:auto}.talk aside{overflow:visible}.side{padding:28px 16px}.talk .bar{margin:0 16px}.side h1{font-size:13vw}.side h3{margin-top:26px}.talk main{height:auto}.log{overflow:visible;padding-block:28px}.write{position:sticky;bottom:0;background:#fff}
  .dropin,.youin{grid-template-columns:minmax(0,1fr)}.paper{max-width:560px}.when{grid-template-columns:minmax(0,1fr)}.edit fieldset{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px 18px}
  .mine{grid-template-columns:minmax(0,1fr)}.mine button{padding:34px max(5vw,16px)}.people button{grid-template-columns:minmax(0,1fr) auto;padding-inline:0}.people span{grid-area:2/1/3/3;font-size:16px}}
+/* the corner where Streamlit Cloud puts its icons, over the last number of the strip */
+@media(min-width:1001px){.stats .in{padding-right:64px}}
 @media(prefers-reduced-motion:reduce){.pb *{transition:none!important;animation:none!important}}
