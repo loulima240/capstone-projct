@@ -56,7 +56,12 @@ def show_saved():
         return
 
     # Deleting cannot be undone, so the code asks first, with buttons, as the Coach does for goals.
-    if pending := st.session_state.get("results_delete"):
+    pending = st.session_state.get("results_delete")
+    if pending and pending["player"] != who:  # the user picked another player: forget the question
+        del st.session_state.results_delete
+        pending = None
+    if pending:
+        pending = pending["ids"]
         st.warning(f"Delete {len(pending)} result(s) of {who}? This cannot be undone.")
         yes, no = st.columns(2)
         if yes.button("Yes, delete"):
@@ -71,7 +76,7 @@ def show_saved():
         st.rerun()
 
     mine = [r for r in rows if r["player"] == who]
-    columns = ["date", "event", "round", "partner", "opponents", "score"]
+    columns = ["player", "date", "event", "round", "partner", "opponents", "score"]  # player: to rename
     frame = pd.DataFrame([{"delete": False, **{c: r.get(c) or "" for c in columns}, "won": r["won"]}
                           for r in mine])
     table = st.data_editor(frame, hide_index=True, disabled=["won"], key=f"results_saved_{who}",
@@ -98,9 +103,10 @@ def show_saved():
         st.warning(f"Not changed, {problem}.")
     if problems:
         return
-    st.session_state.results_message = f"{changed} result(s) changed."
+    if changed:
+        st.session_state.results_message = f"{changed} result(s) changed."
     if to_delete:
-        st.session_state.results_delete = to_delete
+        st.session_state.results_delete = {"player": who, "ids": to_delete}
     st.rerun()
 
 
