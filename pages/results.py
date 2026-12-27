@@ -29,7 +29,8 @@ page = st.session_state.setdefault("results", {
 results, today = store.make_results(), datetime.date.today()
 rows = results.all_results()
 saved_names = sorted({row["player"] for row in rows})
-players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
+with st.spinner("Reading the games..."):  # only the first time: data.py keeps the tables
+    players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
 if page["who"] not in saved_names:
     page["who"] = st.session_state.get("me") if st.session_state.get("me") in saved_names else None
 
