@@ -131,4 +131,4 @@ def test_list_results_counts_wins_for_one_player():
 
 def test_list_results_names_the_saved_players_when_none_match():
     store.make_results().add_result({"player": "João Air...", "score": "6-3 6-2", "won": True})
-    assert "Saved players: João Air..." in run("list_results", {"player": "João"})["error"]
+    assert "Saved: João Air..." in run("list_results", {"player": "João"})["error"]

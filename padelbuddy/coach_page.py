@@ -7,7 +7,7 @@ with the user's answer, without asking the model (Week 6).
 import json
 import uuid
 
-from padelbuddy import agent, player_summary, tools, tracing
+from padelbuddy import agent, names, player_summary, tools, tracing
 
 # AI Act, art. 50: shown wherever a person can talk to the agent.
 AI_NOTICE = ("You are talking to an AI assistant. "
@@ -48,14 +48,15 @@ def chart(name, arguments, result):
         rows = [p for p in result["partners"] if p["games"] >= player_summary.MIN_GAMES][:5]
         best = player_summary.best_partner(result["partners"])
         title = "points won with each partner"
-        bars = [[p["partner"], p["won_points_pct"], p is best] for p in rows]
+        bars = [[names.name(p["partner"]), p["won_points_pct"], p is best] for p in rows]
     elif name == "player_movement":
         title = "time in each part of the court"
         places = {"net": "at the net", "transition": "in between", "back": "at the back"}
         bars = [[label, result["time_share_pct"][zone], False] for zone, label in places.items()]
     else:
         return None
-    return {"title": f"{arguments['player']}, {title}", "bars": bars} if bars else None
+    player = names.name(names.code(arguments["player"]))
+    return {"title": f"{player}, {title}", "bars": bars} if bars else None
 
 
 def send(chat, prompt):

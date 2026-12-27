@@ -4,6 +4,7 @@ deleting saved ones. Every score is checked here by schemas.check, whatever the 
 """
 import datetime
 
+from padelbuddy import names as players
 from padelbuddy import schemas, store
 
 FIELDS = ["player", "date", "event", "round", "partner", "opponents", "score"]  # what the user can correct
@@ -92,6 +93,7 @@ def correct(result_id, fields):
     if old is None:
         return ["this result is no longer saved"]
     new = {name: str(fields.get(name) or "").strip() for name in FIELDS}
+    new["player"] = players.code(new["player"])  # the page shows the name of a player with a code
     match, problems = checked(new, old.get("name") or old["player"])
     if problem := day_problem(new["date"]):
         problems.append(problem)

@@ -35,7 +35,7 @@ function render(root, data, on) {
     const m = data.metrics[i];
     chips.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
     root.querySelector(".table").innerHTML = m.rows.map((r, place) => `<button class="lead" data-player="${esc(r.player)}"><i>#${place + 1}</i>
-      <b>${esc(r.player)}<small>${r.games} matches</small></b><b>${r.value}${m.unit}</b></button>`).join("");
+      <b>${called(r.player)}<small>${r.games} matches</small></b><b>${r.value}${m.unit}</b></button>`).join("");
     root.querySelectorAll("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
   };
   chips.forEach((b, i) => b.onclick = () => show(i));
