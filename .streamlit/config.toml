@@ -1,0 +1,29 @@
+# The look of the app: colours, letters and corners. What the theme cannot do is in style.css.
+
+[server]
+enableStaticServing = true  # lets the browser read the images in static/
+
+[theme]
+base = "light"
+primaryColor = "#141d2f"  # navy: the selected tab, the open box
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5f8"
+textColor = "#141d2f"
+borderColor = "#e1e5ec"
+font = "Host Grotesk:https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&display=swap, sans-serif"
+headingFontWeights = [500, 500, 500]
+headingFontSizes = ["2.9rem", "1.8rem", "1.4rem"]
+baseRadius = "0.9rem"
+buttonRadius = "full"
+metricValueFontSize = "2.4rem"
+metricValueFontWeight = 500
+
+# The same colours as the charts, so that :blue[...] in a legend matches its bars.
+blueColor = "#257de0"
+blueTextColor = "#257de0"
+orangeColor = "#e8710a"
+orangeTextColor = "#e8710a"
+grayColor = "#9c9c9c"
+grayTextColor = "#9c9c9c"
+greenBackgroundColor = "#f0fac4"  # the light lime of a good result
+greenTextColor = "#3d4a05"

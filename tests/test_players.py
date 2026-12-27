@@ -131,6 +131,6 @@ def test_two_months_without_shots_show_only_the_points():
 def test_without_data_the_page_says_so(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GAMES_FILE", tmp_path / "missing.xlsx")
     app = open_page()
-    assert app.title[0].value == "Players"
+    assert app.title[0].value.startswith("Players")
     assert "could not be read" in app.error[0].value
     assert not app.metric

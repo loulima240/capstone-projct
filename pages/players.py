@@ -32,7 +32,7 @@ def shot_name(shot_type):
     return shot_type.replace("_", " ").capitalize()
 
 
-st.title("Players")
+st.title("Players :blue[and how they play]")
 st.caption("Choose a player to see what they do well, what to practise and who they win with.")
 
 with st.spinner("Reading the games..."):  # only the first time: data.py keeps the tables

@@ -3,7 +3,7 @@ The PadelBuddy web app.
 
 Run with:  uv run streamlit run app.py
 
-This file only sets the page and the navigation. Each page lives in pages/ and
+This file only sets the page, its look and the navigation. Each page lives in pages/ and
 decides nothing on its own: it shows what the layers below return.
 """
 import streamlit as st
@@ -11,6 +11,8 @@ import streamlit as st
 from padelbuddy import config
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":tennis:", layout="centered")
+st.logo("static/logo.svg", size="large")
+st.html(config.ROOT / "style.css")  # the look: colours in .streamlit/config.toml, the rest in style.css
 
 PAGES = [
     st.Page("pages/home.py", title="Home", icon=":material/home:", default=True),
@@ -27,4 +29,4 @@ for key in ("results_date", "results_me", "results_code", "results_name", "resul
     if key in st.session_state:
         st.session_state[key] = st.session_state[key]
 
-st.navigation(PAGES).run()
+st.navigation(PAGES, position="top").run()
