@@ -1,0 +1,54 @@
+// The Coach page: the conversation, the goals and the questions that wait for Yes or No.
+
+// The few things of Markdown the coach writes: paragraphs, lists and bold.
+const prose = (text) => text.split("\n").filter((line) => line.trim()).map((line) => {
+  const item = /^\s*([-*•]|\d+\.)\s+/.test(line);
+  const words = esc(line.replace(/^\s*(#+|[-*•])\s+/, "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  return `<p ${item ? 'class="item"' : ""}>${words}</p>`;
+}).join("");
+
+const chart = (c) => {
+  const top = Math.max(...c.bars.map((b) => b[1])) || 1;
+  return `<div class="chart"><h4>${esc(c.title)}</h4>${c.bars.map(([name, value, strong]) => `<div class="${strong ? "hot" : ""}">
+    <span>${esc(name)}</span><i><u style="width:${value / top * 100}%"></u></i><b>${value.toFixed(1)}%</b></div>`).join("")}</div>`;
+};
+
+const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</div>`
+  : `<div class="it">${prose(m.content)}${(m.charts || []).map(chart).join("")}
+    ${m.tools.length ? `<details><summary>What the coach looked at (${m.tools.length})</summary><ul>${m.tools.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</div>`;
+
+function render(root, data, on) {
+  const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
+  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${data.me}` : ""}. Ask me what a player does well, what to practise or who to play with. I can also keep training goals.` };
+  root.innerHTML = `<div class="pb coach"><section class="talk">
+  <aside>${menu("Coach")}
+    <div class="side"><h1>Ask<br>the coach</h1>
+      <h3>${data.me ? `Goals of ${esc(data.me)}` : "Training goals"}</h3>
+      <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${esc(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
+        || "<p>No goals yet. Ask what to practise, then ask the coach to save it.</p>"}</div></div></aside>
+  <main><div class="log" aria-live="polite">
+    ${[hello, ...data.messages].map(message).join("")}
+    ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
+    ${data.questions.map((q, i) => `<div class="ask1"><b>${esc(q)}</b><p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
+   <div class="write"><div class="hints">${data.hints.map((h) => `<button data-hint="${esc(h)}" ${off}>${esc(h)}</button>`).join("")}</div>
+    <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask about a player, a pair or a goal"><button class="lime" ${off}>Send</button></form>
+    <small>${esc(data.notice)}</small></div></main></section></div>`;
+
+  const all = (q) => [...root.querySelectorAll(q)], input = root.querySelector("#pb-ask"), log = root.querySelector(".log");
+  const ask = (text) => on.act({ do: "ask", text });
+  input.value = draft;
+  all("[data-hint]").forEach((b) => b.onclick = () => ask(b.dataset.hint));
+  all("[data-drop]").forEach((b) => b.onclick = () => on.act({ do: "delete", id: +b.dataset.drop }));
+  all("[data-yes]").forEach((b) => b.onclick = () => on.act({ do: "answer", question: data.questions[b.dataset.yes], yes: true }));
+  all("[data-no]").forEach((b) => b.onclick = () => on.act({ do: "answer", question: data.questions[b.dataset.no], yes: false }));
+  root.querySelector("form").onsubmit = (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || data.busy) return;
+    input.value = "";
+    ask(text);
+  };
+  log.scrollTop = log.scrollHeight;
+  if (typed && !matchMedia("(max-width:1000px)").matches) input.focus({ preventScroll: true });
+  else if (data.messages.length) root.querySelector(".write").scrollIntoView({ block: "end" });
+}
