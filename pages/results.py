@@ -18,6 +18,12 @@ if not config.API_KEY:
     st.stop()
 tracing.setup()
 
+# Streamlit forgets a widget's value when the user opens another page: copying the values into
+# session_state keeps them, so the page is as they left it when they come back.
+for key in ("results_date", "results_me", "results_code", "results_name"):
+    if key in st.session_state:
+        st.session_state[key] = st.session_state[key]
+
 upload = st.file_uploader("Photo or PDF", type=[suffix[1:] for suffix in documents.MEDIA_TYPES])
 if upload and st.button("Read the results"):
     with st.spinner("Reading..."):
@@ -38,16 +44,16 @@ for problem in schemas.check_photo(photo, datetime.date.today()):
     st.warning(problem)
 
 st.subheader(photo.event or "Results")
-date = st.date_input("Date played", photo.date or datetime.date.today())
+date = st.date_input("Date played", photo.date or datetime.date.today(), key="results_date")
 names = sorted({name for match in photo.matches for name in match.team_1 + match.team_2})
-me = st.selectbox("Which name is you?", names, index=None)
+me = st.selectbox("Which name is you?", names, index=None, key="results_me")
 players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
 # Someone with no recorded games is saved under their name, and picks that name next time.
 NEW = "New player: I have no recorded games"
 by_name = sorted({row["player"] for row in store.make_results().all_results()} - set(players))
-code = st.selectbox("Who are you in PadelBuddy?", [NEW, *by_name, *players], index=None)
+code = st.selectbox("Who are you in PadelBuddy?", [NEW, *by_name, *players], index=None, key="results_code")
 if code == NEW:
-    code = st.text_input("Your name, to find your results next time", me or "").strip()
+    code = st.text_input("Your name, to find your results next time", me or "", key="results_name").strip()
     if code in by_name or code in players:
         st.warning(f"{code} is already in the list above: pick it there to add to those results.")
         st.stop()
@@ -91,7 +97,7 @@ if not rows:
     st.stop()
 
 # The AI can misread a name or a score: the user corrects it here, and the code checks it again.
-table = st.data_editor(pd.DataFrame(rows), hide_index=True, key="matches",
+table = st.data_editor(pd.DataFrame(rows), hide_index=True, key="results_matches",
                        column_config={"save": st.column_config.CheckboxColumn("Save")})
 st.caption("Fix any name or score the AI misread. Score: your games first in each set, e.g. 6-4 3-6 10-8.")
 
@@ -109,5 +115,6 @@ if st.button(f"Save {len(ready)} result(s)", type="primary", disabled=not ready)
             "player": code, "name": me, "event": photo.event, "date": str(date), "round": row["round"],
             "partner": row["partner"], "opponents": row["opponents"], "score": row["score"],
             "won": row["won"]})
-    st.session_state.pop("photo")
+    for key in ("photo", "results_date", "results_me", "results_code", "results_name", "results_matches"):
+        st.session_state.pop(key, None)  # a clean page for the next photo
     st.success(f"Saved {len(ready)} result(s). Ask the coach about them on the Coach page.")

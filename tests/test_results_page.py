@@ -58,3 +58,4 @@ def test_a_new_player_is_saved_by_name_and_found_next_time():
     app.session_state["photo"] = PHOTO
     app.run()
     assert "Ana" in app.selectbox[1].options
+

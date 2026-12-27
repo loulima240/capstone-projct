@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from padelbuddy import config, data, features, tools
+from padelbuddy import config, data, features, store, tools
 
 SEATS = ["player1", "player2", "player3", "player4"]
 
@@ -45,6 +45,11 @@ def run(name, arguments, answer=True):
 def test_list_players_counts_the_games():
     players = {p["player"]: p["games"] for p in run("list_players", {})["players"]}
     assert players == {"P1": 2, "P2": 2, "P3": 2, "P4": 2}
+
+
+def test_list_players_names_the_new_players():
+    store.make_results().add_result({"player": "Afonso", "score": "6-4 6-4", "won": True})
+    assert run("list_players", {})["new_players"] == ["Afonso"]
 
 
 def test_player_shots_by_type():
