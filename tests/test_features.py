@@ -51,3 +51,12 @@ def test_the_shot_totals_carry_the_date():
 def test_an_unknown_table_names_the_allowed_ones():
     with pytest.raises(ValueError, match="Allowed: jogos, jogadores, pancadas_por_tipo"):
         features.table("pontos")
+
+
+def test_the_sets_decide_when_the_data_has_them(monkeypatch):
+    tables = {name: frame.copy() for name, frame in data.load().items()}
+    tables["jogos"]["sets_1"], tables["jogos"]["sets_2"] = 1, 2  # team 1 won more points, team 2 the sets
+    monkeypatch.setattr(data, "table", lambda name: tables[name])
+    features.tables.cache_clear()
+    assert features.table("jogos").iloc[0]["vencedor"] == 2
+    assert not features.table("jogadores").set_index("jogador").loc["P1", "ganhou"]

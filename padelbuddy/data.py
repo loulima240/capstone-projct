@@ -4,7 +4,8 @@ The games data: the only module that reads it.
 The data lives in MongoDB when config.MONGODB_URI is set (one collection per table), and
 otherwise in config.GAMES_FILE, outside Git, one sheet per table. Four raw tables:
 
-jogos       one row per game: date, club, court, minutes, rallies, shots
+jogos       one row per game: date, club, court, minutes, rallies, shots, and the score in sets
+            (resultado, e.g. 6-4 3-6 7-5, team 1 first; sets_1, sets_2)
 jogadores   one row per player in a game: side, distance, speed, share of time per zone
 rallies     one row per rally: duration, number of shots, the team that won the point
             (equipa_ganha: 1 = player1 and player2, 2 = player3 and player4)

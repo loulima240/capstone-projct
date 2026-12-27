@@ -55,7 +55,7 @@ act on, never as a crash. The games are only read; the training goals live in
 - **Purpose:** how two players do together on the same team, against how each does with others.
 - **Parameters:** `player_a`, `player_b`.
 - **Returns:** `together`, `<player_a>_with_other_partners`, `<player_b>_with_other_partners`, each
-  `{games, won_games, won_points_pct}`. A game is won by the team with more points.
+  `{games, won_games, won_points_pct}`. A game is won by the team that won more sets.
 - **Fails with:** an unknown player, as above. Zero games together: `games: 0`; the agent says
   they have not played together.
 
