@@ -82,7 +82,9 @@ def unknown_player(player):
 
 def list_players(args):
     seats = data.table("jogadores")
-    players = seats.groupby("jogador").agg(side=("lado", lambda sides: sides.mode()[0]), games=("relatorio", "nunique"))
+    # side: the one the player was on in most games (some play both)
+    players = seats.groupby("jogador").agg(side=("lado", lambda sides: sides.mode()[0]),
+                                           games=("relatorio", "nunique"))
     return {"players": players.reset_index().rename(columns={"jogador": "player"}).to_dict("records")}
 
 
