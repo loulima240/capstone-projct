@@ -70,3 +70,16 @@ def test_the_saved_results_are_shown_without_a_photo():
     app.selectbox[0].select("Ana").run()
     assert not app.exception
     assert "0 won, 1 lost" in app.caption[-1].value
+
+
+def test_a_delete_question_is_dropped_when_another_player_is_picked():
+    for player in ("Bia", "Carl"):
+        store.make_results().add_result({"player": player, "name": player, "date": "2026-12-01",
+                                         "partner": "X", "opponents": "Y, Z", "score": "6-1 6-1",
+                                         "won": True})
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["results_delete"] = {"player": "Bia", "ids": [1]}  # asked for Bia...
+    app.run()
+    app.selectbox[0].select("Carl").run()  # ...then the user picked Carl
+    assert not any("Delete" in w.value for w in app.warning)
+    assert len(store.make_results().all_results()) == 2
