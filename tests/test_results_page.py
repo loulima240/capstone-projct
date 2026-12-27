@@ -38,3 +38,20 @@ def test_only_my_good_matches_are_saved():
     assert len(saved) == 1  # the final is not Ana's, and the group match has a problem
     assert saved[0]["score"] == "3-6 4-6" and saved[0]["won"] is False
     assert saved[0]["partner"] == "Rui" and saved[0]["opponents"] == "Eva, Tom"
+
+
+def test_a_new_player_is_saved_by_name_and_found_next_time():
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["photo"] = PHOTO
+    app.run()
+    app.selectbox[0].select("Ana").run()
+    app.selectbox[1].select("New player: I have no recorded games").run()
+    assert app.text_input[0].value == "Ana"  # the name from the photo, which the user can change
+    app.button[-1].click().run()  # Save
+    assert store.make_results().all_results()[0]["player"] == "Ana"
+    assert tools.list_results(tools.ListResults(player="Ana"))["lost"] == 1
+
+    app = AppTest.from_file(PAGE, default_timeout=30)  # the next photo: Ana is in the list now
+    app.session_state["photo"] = PHOTO
+    app.run()
+    assert "Ana" in app.selectbox[1].options

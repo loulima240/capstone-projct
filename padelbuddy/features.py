@@ -2,7 +2,8 @@
 Columns computed from the tables of data.py: what the tools need and the data does not
 say directly. The data is never changed; these columns exist only in memory.
 
-jogos              + pontos_1, pontos_2: points won by each team; vencedor: 1, 2, or 0 for a tie
+jogos              + pontos_1, pontos_2: points won by each team; vencedor: 1 or 2, the team that
+                     won more sets (by points, 0 for a tie, when the data has no sets)
 jogadores          + data; equipa: 1 or 2; metros_por_minuto: distance per minute of rally;
                      pct_pontos: share of the points the player's team won; ganhou: the team won
 pancadas_por_tipo  + data
@@ -27,6 +28,8 @@ def tables():
     jogos["pontos_2"] = jogos["relatorio"].map(points.get(2)).fillna(0).astype(int)
     one, two = jogos["pontos_1"], jogos["pontos_2"]
     jogos["vencedor"] = np.select([one > two, two > one], [1, 2], default=0)
+    if "sets_1" in jogos:  # the score in sets decides, as in padel: fewer points can still win
+        jogos["vencedor"] = np.where(jogos["sets_1"] > jogos["sets_2"], 1, 2)
 
     jogadores["equipa"] = jogadores["lugar"].map(TEAM)
     jogadores["metros_por_minuto"] = jogadores["distancia"] / jogadores["min_rally"]

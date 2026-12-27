@@ -49,14 +49,20 @@ one, two = game["equipa_1"], game["equipa_2"]
 
 # result
 
+sets = "resultado" in game  # the score in sets, team 1 first, e.g. 6-4 3-6 7-5
 left, right = st.columns(2)
-left.metric(f":blue[■] {one}", f"{game['pontos_1']} points")
-right.metric(f":orange[■] {two}", f"{game['pontos_2']} points")
+left.metric(f":blue[■] {one}", f"{game['sets_1']} sets" if sets else f"{game['pontos_1']} points")
+right.metric(f":orange[■] {two}", f"{game['sets_2']} sets" if sets else f"{game['pontos_2']} points")
 if game["vencedor"] == 0:
     st.info("**A tie**: both teams won the same number of points.")
 else:
-    st.success(f"**{one if game['vencedor'] == 1 else two} won.**")
-st.caption("The winner is the team with more points: the data has no games or sets.")
+    score = f" {game['resultado']}" if sets else ""
+    st.success(f"**{one if game['vencedor'] == 1 else two} won{score}.**")
+if sets:
+    st.caption(f"Points: {game['pontos_1']} to {game['pontos_2']}. "
+               "Padel is won by sets, so a team can win with fewer points.")
+else:
+    st.caption("The winner is the team with more points: the data has no games or sets.")
 facts = {"minutos": "Duration: {:.0f} minutes", "campo": "Court: {}", "rallies": "Rallies: {}"}
 st.caption(" · ".join(text.format(game[column]) for column, text in facts.items() if column in game))
 
