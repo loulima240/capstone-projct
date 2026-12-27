@@ -16,7 +16,7 @@ h1 { letter-spacing: -0.03em; }
 /* every st.metric is a navy card */
 [data-testid="stMetric"] { background: #141d2f; border-radius: 1rem; padding: 1.1rem 1.2rem; }
 [data-testid="stMetric"] * { color: #ffffff; }
-[data-testid="stMetric"] svg { stroke: #ffffff; }  /* the "?" of the help text */
+[data-testid="stMetric"] svg { stroke: #ffffff !important; }  /* the "?" of the help text */
 
 /* Home: st.container(key="hero"), with the court behind the text */
 .st-key-hero {
