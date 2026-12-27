@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from padelbuddy import config, store, tools
+from padelbuddy import config, documents, results_page, store, tools
 from padelbuddy.schemas import Match, ResultsPhoto, SetScore
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "results.py")
@@ -16,6 +16,7 @@ PHOTO = ResultsPhoto(kind="tournament", event="Club Cup", matches=[
     Match(team_1=["Eva", "Tom"], team_2=["Rita", "Joel"], winner="team_1", round="final",
           sets=[SetScore(team_1=6, team_2=1), SetScore(team_1=6, team_2=2)]),
 ])
+DAY = "2026-12-01"
 
 
 @pytest.fixture(autouse=True)
@@ -26,60 +27,96 @@ def offline(tmp_path, monkeypatch):
     monkeypatch.setattr(tools, "run_tool", lambda name, arguments, confirm: {"players": [{"player": "P07"}]})
 
 
-def test_only_my_good_matches_are_saved():
-    app = AppTest.from_file(PAGE, default_timeout=30)
-    app.session_state["photo"] = PHOTO
-    app.run()
-    app.selectbox[0].select("Ana").run()
-    app.selectbox[1].select("P07").run()
-    assert not app.exception
-    # the group match, from Ana's side 6-2 5-6, cannot be saved
-    assert any("5-6) is not a finished padel set" in w.value for w in app.warning)
-    assert app.button[-1].label == "Save 1 result(s)"
-    app.button[-1].click().run()  # Save
-    saved = store.make_results().all_results()
-    assert len(saved) == 1  # the final is not Ana's, and the group match has a problem
-    assert saved[0]["score"] == "3-6 4-6" and saved[0]["won"] is False
-    assert saved[0]["partner"] == "Rui" and saved[0]["opponents"] == "Eva, Tom"
+def saved():
+    return store.make_results().all_results()
 
 
-def test_a_new_player_is_saved_by_name_and_found_next_time():
-    app = AppTest.from_file(PAGE, default_timeout=30)
-    app.session_state["photo"] = PHOTO
-    app.run()
-    app.selectbox[0].select("Ana").run()
-    app.selectbox[1].select("New player: I have no recorded games").run()
-    assert app.text_input[0].value == "Ana"  # the name from the photo, which the user can change
-    app.button[-1].click().run()  # Save
-    assert store.make_results().all_results()[0]["player"] == "Ana"
+def test_only_my_matches_from_my_side():
+    semi_final, group = results_page.my_matches(PHOTO, "Ana")  # the final is not Ana's
+    assert semi_final == {"round": "semi-final", "partner": "Rui", "opponents": "Eva, Tom",
+                          "score": "3-6 4-6"}
+    assert group["score"] == "6-2 5-6"
+
+
+def test_a_match_with_a_problem_is_not_saved():
+    rows = results_page.my_matches(PHOTO, "Ana")
+    problems = results_page.save(PHOTO, "Ana", "P07", DAY, rows)
+    assert len(problems) == 1 and "(5-6) is not a finished padel set" in problems[0]
+    assert saved() == []
+
+
+def test_a_good_match_is_saved_with_who_won():
+    assert results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1]) == []
+    (row,) = saved()
+    assert (row["player"], row["name"], row["event"], row["score"], row["won"]) == (
+        "P07", "Ana", "Club Cup", "3-6 4-6", False)
+
+
+def test_a_new_player_is_saved_by_name_and_found_by_the_coach():
+    rows = results_page.my_matches(PHOTO, "Ana")[:1]
+    assert results_page.save(PHOTO, "Ana", "Ana", DAY, rows, taken=["P07"]) == []
     assert tools.list_results(tools.ListResults(player="Ana"))["lost"] == 1
 
-    app = AppTest.from_file(PAGE, default_timeout=30)  # the next photo: Ana is in the list now
-    app.session_state["photo"] = PHOTO
-    app.run()
-    assert "Ana" in app.selectbox[1].options
+
+@pytest.mark.parametrize("name, problem", [("P07", "already in the list"), ("Ana Silv...", "cut off"),
+                                           (" ", "write your name")])
+def test_a_new_name_must_be_new_and_complete(name, problem):
+    rows = results_page.my_matches(PHOTO, "Ana")[:1]
+    assert problem in results_page.save(PHOTO, "Ana", name, DAY, rows, taken=["P07"])[0]
+    assert saved() == []
 
 
+@pytest.mark.parametrize("day, problem", [("2999-01-01", "future"), ("", "not valid")])
+def test_the_date_is_checked(day, problem):
+    rows = results_page.my_matches(PHOTO, "Ana")[:1]
+    assert problem in results_page.save(PHOTO, "Ana", "P07", day, rows)[0]
 
-def test_the_saved_results_are_shown_without_a_photo():
-    store.make_results().add_result({"player": "Ana", "name": "Ana", "date": "2026-12-01",
-                                     "event": "Club Cup", "round": "", "partner": "Rui",
-                                     "opponents": "Eva, Tom", "score": "3-6 4-6", "won": False})
-    app = AppTest.from_file(PAGE, default_timeout=30)
-    app.run()  # no photo read yet
-    app.selectbox[0].select("Ana").run()
+
+def test_correcting_a_score_changes_who_won():
+    results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1])
+    fields = {name: saved()[0][name] for name in results_page.FIELDS}
+    assert results_page.correct(1, {**fields, "score": "6-3 6-5"})  # a problem: nothing changes
+    assert saved()[0]["score"] == "3-6 4-6"
+    assert results_page.correct(1, {**fields, "score": "6-3 6-4"}) == []
+    assert saved()[0]["won"] is True
+
+
+# the page
+
+def test_the_page_opens_with_and_without_a_photo():
+    app = AppTest.from_file(PAGE, default_timeout=30).run()
     assert not app.exception
-    assert "0 won, 1 lost" in app.caption[-1].value
-
-
-def test_a_delete_question_is_dropped_when_another_player_is_picked():
-    for player in ("Bia", "Carl"):
-        store.make_results().add_result({"player": player, "name": player, "date": "2026-12-01",
-                                         "partner": "X", "opponents": "Y, Z", "score": "6-1 6-1",
-                                         "won": True})
-    app = AppTest.from_file(PAGE, default_timeout=30)
-    app.session_state["results_delete"] = {"player": "Bia", "ids": [1]}  # asked for Bia...
+    app.session_state["results"].update(photo=PHOTO, name="Ana")
     app.run()
-    app.selectbox[0].select("Carl").run()  # ...then the user picked Carl
-    assert not any("Delete" in w.value for w in app.warning)
-    assert len(store.make_results().all_results()) == 2
+    assert not app.exception
+
+
+def test_the_file_is_read_once(monkeypatch):
+    files = []
+    monkeypatch.setattr(documents, "read_results",
+                        lambda content, kind: files.append((content, kind)) or PHOTO)
+    app = AppTest.from_file(PAGE, default_timeout=30).run()
+    file = {"name": "Sheet.PNG", "url": "data:image/png;base64,cGFkZWw="}
+    app.session_state["results"].update(file=file, reading=True)  # what choosing a file does
+    app.run()
+    assert not app.exception
+    assert files == [(b"padel", "image/png")]
+    assert app.session_state["results"]["photo"] == PHOTO
+
+
+def test_a_file_that_cannot_be_read_says_so():
+    app = AppTest.from_file(PAGE, default_timeout=30).run()
+    app.session_state["results"].update(file={"name": "notes.txt", "url": "data:,"}, reading=True)
+    app.run()
+    assert "could not be read" in app.session_state["results"]["problems"][0]
+
+
+def test_the_saved_results_open_on_the_users_player():
+    for player in ("Bia", "Carl"):
+        store.make_results().add_result({"player": player, "name": player, "date": DAY, "partner": "X",
+                                         "opponents": "Y, Z", "score": "6-1 6-1", "won": True})
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["me"] = "Carl"
+    app.run()
+    assert not app.exception
+    assert app.session_state["results"]["who"] == "Carl"

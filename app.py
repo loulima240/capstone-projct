@@ -21,10 +21,4 @@ PAGES = [
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
 ]
 
-# Streamlit forgets a widget's value while another page runs. Copying the Results page's choices
-# into session_state here, on every page, keeps them for when the user comes back.
-for key in ("results_date", "results_me", "results_code", "results_name", "results_who"):
-    if key in st.session_state:
-        st.session_state[key] = st.session_state[key]
-
 st.navigation(PAGES).run()
