@@ -12,6 +12,7 @@ act on, never as a crash. The games are only read; the training goals live in
 | `player_movement` | no | yes | no |
 | `player_partners` | no | yes | no |
 | `pair_results` | no | yes | no |
+| `who_can_play` | no | yes | no |
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
 | `delete_goal` | yes | yes: ids are never reused | yes |
@@ -62,6 +63,18 @@ before the tool runs, and the results bring the name back, for the coach to use.
   `{games, won_games, won_points_pct}`. A game is won by the team that won more sets.
 - **Fails with:** an unknown player, as above. Zero games together: `games: 0`; the agent says
   they have not played together.
+
+## who_can_play
+
+- **Purpose:** who is free to play with a player, and which open games have a seat, from the Club page.
+- **Parameters:** `player`; `day` (`Mon` to `Sun`) and `part` (`morning`, `afternoon`, `evening`), optional.
+  With no day and no part it uses the times the player chose in the Club page.
+- **Returns:** `people`: up to 8 `{player, name, side, plays_other_side, wants, free, won_points_pct,
+  games_together}`, best fit first (other side, more shared times, closest level); `open_games`:
+  `{day, time, host, wants, seats_left}`; and a `note`.
+- **Leaves out on purpose:** the place, the notes and the messages that people write in the Club page. Anyone
+  can write there, and the model would read them as part of its input.
+- **Fails with:** a wrong `day` or `part`: "Invalid day ...". Nobody free: empty lists, and the agent says so.
 
 ## add_goal
 

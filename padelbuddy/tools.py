@@ -15,11 +15,11 @@ results read from photos (data/results.json).
 """
 import datetime
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, ValidationError
 
-from padelbuddy import data, features, names, store, tracing
+from padelbuddy import club_page, data, features, names, store, tracing
 
 # ---------------------------------------------------------------- arguments
 
@@ -61,6 +61,12 @@ class ListGoals(BaseModel):
 
 class ListResults(BaseModel):
     player: Player = Field(description="The player's code, e.g. P07, or the name of a new player")
+
+
+class WhoCanPlay(BaseModel):
+    player: Player = Field(description="The code or full name of the player who looks for a game")
+    day: Literal[club_page.DAYS] | None = Field(default=None, description="Only this day of the week")
+    part: Literal[club_page.PARTS] | None = Field(default=None, description="Only this part of the day")
 
 
 class DeleteGoal(BaseModel):
@@ -209,6 +215,25 @@ def list_results(args):
             "note": "From photos the user uploaded: scores only, not in the games data."}
 
 
+def who_can_play(args):
+    """Only names, times and numbers: the notes and messages people write in the Club page stay out,
+    because the model would read them and anyone can write there."""
+    club = store.make_club()
+    wanted = [f"{day} {part}" for day in club_page.DAYS for part in club_page.PARTS
+              if args.day in (None, day) and args.part in (None, part)]
+    people = club_page.suggestions(args.player, {p["player"]: p for p in club.people()}, wanted, count=8)
+    games = [game for game in club_page.open_games(club) if None in game["seats"]
+             and args.player not in game["seats"] and club_page.slot_of(game) in wanted]
+    return {
+        "people": [{"player": p["player"], "name": names.name(p["player"]), "side": p["side"],
+                    "plays_other_side": p["other_side"], "wants": p["mood"], "free": p["shared"],
+                    "won_points_pct": p["level"], "games_together": p["together"]} for p in people],
+        "open_games": [{"day": game["day"], "time": game["time"], "host": names.name(game["host"]),
+                        "wants": game["mood"], "seats_left": game["seats"].count(None)} for game in games],
+        "note": "Free means what each person said in the Club page. Seats are taken there, not by you.",
+    }
+
+
 def delete_goal(args, confirm):
     goals = store.make_store()
     row = goals.get_goal(args.id)
@@ -252,6 +277,10 @@ TOOLS = {
     "list_results": (ListResults, list_results,
                      "Match results the player saved from photos (their own games and tournaments): "
                      "date, event, partner, opponents, score and whether they won. Scores only."),
+    "who_can_play": (WhoCanPlay, who_can_play,
+                     "Who is free to play with a player, and the open games with a free seat, from the Club "
+                     "page. Use it to find a partner or a game on a day. With no day, it uses the times the "
+                     "player chose there."),
     "add_goal": (AddGoal, add_goal, "Save one training goal for a player."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
     "delete_goal": (DeleteGoal, delete_goal, "Delete one saved training goal, by its id. Cannot be undone."),
