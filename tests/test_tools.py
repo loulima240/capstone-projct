@@ -195,5 +195,5 @@ def test_list_results_names_the_saved_players_when_none_match():
 
 
 def test_a_huge_goal_is_refused_and_a_long_one_is_saved():
-    assert "too long" in run("add_goal", {"player": "P1", "goal": "a" * 1001})["error"]
-    assert "saved" in run("add_goal", {"player": "P1", "goal": "a" * 1000})
+    assert "too long" in run("add_goal", {"player": "P1", "goal": "a" * (config.MAX_TEXT + 1)})["error"]
+    assert "saved" in run("add_goal", {"player": "P1", "goal": "a" * config.MAX_TEXT})

@@ -46,7 +46,7 @@ EFFORT: Literal["low", "medium", "high"] = "medium"  # how much the model thinks
 MAX_TOKENS = 4096  # room for thinking plus the answer
 FILE_MAX_TOKENS = 16000  # the same, to read a file: a draw of 31 matches is a long answer
 MAX_ROUNDS = 8  # tool rounds for one message
-MAX_TEXT = 1000  # letters in one text that a user saves, such as a goal or an event
+MAX_TEXT = 20000  # letters in one text that a user saves, such as a goal or an event
 MAX_RETRIES = 2  # the SDK retries 429 and 5xx errors on its own
 
 # app

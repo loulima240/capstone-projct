@@ -182,7 +182,7 @@ def test_the_saved_results_open_on_the_users_player():
 
 
 def test_a_huge_text_is_not_saved():
-    huge = "a" * 1001
+    huge = "a" * (config.MAX_TEXT + 1)
     rows = [{**results_page.my_matches(PHOTO, "Ana")[0], "round": huge}]
     assert "too long" in results_page.save(PHOTO, "Ana", "P07", DAY, rows)[0]
     assert "too long" in results_page.save_everyone(PHOTO.model_copy(update={"event": huge}), DAY, [])[0]
