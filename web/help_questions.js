@@ -59,10 +59,10 @@ const HELP = {
   ],
   "Results": [
     { "ask": "How do I save a result?", "at": ".up, .dropin h1",
-      "answer": "Choose a photo or a PDF of the score sheet. An AI reads the names and the scores, and you only save after you check them." },
+      "answer": "Choose a photo or a PDF of the score sheet. An AI reads it, you check it, and you save it for everyone on the sheet or for one player." },
     { "ask": "What makes a good photo?", "at": ".paper",
       "answer": "The whole sheet, straight, in good light, with the names and the scores easy to read. If something was read wrong, correct it before you save." },
-    { "ask": "Where are my results?", "at": "#pb-who, .kept h2",
+    { "ask": "Where are the saved results?", "at": "#pb-who, .kept h2",
       "answer": "They stay in this part of the page. Choose a player to see what was saved for them." },
     { "ask": "Do they change my statistics?", "at": ".kept .lead-in",
       "answer": "No. A photo only has the score, so these results stay apart from the shots and the movement on the page of each player." }

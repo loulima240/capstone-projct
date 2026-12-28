@@ -1,6 +1,7 @@
 """
 Results: the user uploads a photo or PDF of padel results, Claude reads it (documents.py), the code
-checks it (schemas.check), and nothing is saved until the user picks their name and clicks Save.
+checks it (schemas.check), and nothing is saved until the user clicks Save: the matches of everyone on it,
+or of one player. The user does not have to be one of them.
 results_page.py does the work, web/results.js draws the photo, the form and the saved results.
 """
 import base64
@@ -22,7 +23,7 @@ tracing.setup()
 page = st.session_state.setdefault("results", {
     "file": None,  # the photo or PDF: its name, media type and content (a data URL)
     "photo": None,  # what was read from it, a schemas.ResultsPhoto
-    "reading": False, "name": None,  # the user's name on the photo
+    "reading": False, "name": None,  # whose matches to save: a name on the photo, or EVERYONE
     "who": None,  # whose saved results are shown
     "editing": None, "deleting": None,  # the id of a saved result
     "note": None, "problems": []})
@@ -38,7 +39,8 @@ photo = page["photo"]
 read = photo and {
     "kind": photo.kind, "event": photo.event, "date": str(photo.date or today),
     "problems": schemas.check_photo(photo, today), "names": results_page.names_on(photo),
-    "matches": results_page.my_matches(photo, page["name"]) if page["name"] else []}
+    "matches": results_page.all_matches(photo) if page["name"] == results_page.EVERYONE
+    else results_page.my_matches(photo, page["name"]) if page["name"] else []}
 draw.full_window()
 result = draw.draw("results", {
     "file": page["file"], "photo": read, "busy": page["reading"], "name": page["name"],
@@ -57,6 +59,11 @@ if action := result.act:
             page.update(file=None, photo=None, name=None)
         case "name":
             page["name"] = action["name"]
+        case "save" if photo and page["name"] == results_page.EVERYONE:
+            page["problems"] = results_page.save_everyone(photo, action["date"], action["rows"])
+            if not page["problems"]:
+                page.update(file=None, photo=None, name=None, who=None,
+                            note=f"Matches saved for everyone: {len(action['rows'])}. Choose a player below.")
         case "save" if photo and page["name"]:
             page["problems"] = results_page.save(
                 photo, page["name"], action["player"], action["date"], action["rows"],
@@ -88,6 +95,7 @@ if page["reading"]:  # the photo is already on the screen: now the AI reads it
         media_type = documents.MEDIA_TYPES[Path(page["file"]["name"]).suffix.lower()]
         content = base64.b64decode(page["file"]["url"].split(",", 1)[1])
         page["photo"] = documents.read_results(content, media_type)
+        page["name"] = results_page.EVERYONE  # until the user chooses only one player
     except Exception as error:  # the page stays up and says what went wrong
         page.update(file=None, problems=["The file could not be read. " + llm.explain(error)])
     st.rerun()

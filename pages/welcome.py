@@ -3,6 +3,7 @@ Welcome: the first page of who has no account, with the form to create one or si
 accounts.py checks what was written, web/welcome.js draws the page. It reads no games, so it opens at once.
 """
 import streamlit as st
+from pymongo.errors import PyMongoError
 
 from padelbuddy import accounts
 from web import draw, visitor
@@ -23,10 +24,12 @@ if action := result.act:
     fields = {key: value for key, value in action.items() if key != "do"}
     try:
         account = accounts.sign_up(fields) if action["do"] == "sign_up" else accounts.sign_in(fields)
+        token = accounts.new_session(account["email"])
     except accounts.Problem as problem:
         st.session_state.welcome_problem = str(problem)
         st.rerun()
-    visitor.enter(account, accounts.new_session(account["email"]))
-    if action["do"] == "sign_up" and came_from != "club":
-        draw.go("profile", "welcome")  # their card, and where to start
+    except PyMongoError:  # no database: the form says it, and the rest of the site can still be tried
+        st.session_state.welcome_problem = "The accounts cannot be reached now. Try again in a minute."
+        st.rerun()
+    visitor.enter(account, token)
     st.rerun()

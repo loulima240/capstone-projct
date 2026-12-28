@@ -74,26 +74,30 @@ def new_session(email):
 # ---------------------------------------------------------------- signing up and in
 
 def name_taken(name):
-    """A name in the games data or already in the club, written in any way: 'ines' and 'Inês'."""
-    taken = [*names.NAMES, *store.make_accounts().players()]
+    """If somebody already has this name, written in any way: 'ines' and 'Inês'. A player of the games data
+    is free until an account has them: who signs up with that name is that player."""
+    taken = store.make_accounts().players()
+    if names.code(name) in names.NAMES:
+        return names.code(name) in taken
     taken += [person["player"] for person in store.make_club().people()]
     return names.simple(name) in [names.simple(names.name(player)) for player in taken]
 
 
 def create(email, name, password):
-    """A new account, whose player is the person's own name: they have no games recorded yet."""
-    account = {"email": email, "name": name, "player": name, "password": password, "wrong": 0}
+    """A new account. Its player is the one of the games data with that name, or else a new one, by name."""
+    player = names.code(name)
+    name = names.name(player)
+    account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0}
     if not store.make_accounts().add(account):
         raise Problem("There is already an account with this email. Sign in instead.")
-    store.make_club().save_person(name, {})
+    store.make_club().save_person(player, {})
     return account
 
 
 def sign_up(fields):
     form = check(SignUp, fields)
     if name_taken(form.name):
-        raise Problem(f"There is already a player called {form.name}. Add a surname. "
-                      "If you are that player, you can say so later in Profile.")
+        raise Problem(f"There is already a player called {form.name}. Add a surname.")
     return create(form.email, form.name, hashed(form.password))
 
 
@@ -152,6 +156,7 @@ def free_players(players):
 def play_as(account, player):
     """The person says which player of the games data they are, or goes back to their own name.
     Each player belongs to one account only: that is what keeps others from writing in their name."""
+    player = names.code(player)  # their own name may be the one of a recorded player
     if player != account["name"] and player not in names.NAMES:
         raise Problem("Choose a player from the list.")
     if not store.make_accounts().change(account["email"], {"player": player}):

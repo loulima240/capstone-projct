@@ -36,7 +36,6 @@ def test_the_password_and_the_token_are_never_saved():
 
 @pytest.mark.parametrize("change, words", [
     ({"name": "An"}, "3 to 40"),
-    ({"name": "afonso lince"}, "already a player"),  # a name of the games data
     ({"email": "ana"}, "email"),
     ({"email": {"$ne": None}}, "email"),  # not a text: a search of MongoDB
     ({"password": "short"}, "8 to 100"),
@@ -52,6 +51,13 @@ def test_no_two_accounts_with_the_same_email_or_name():
         accounts.sign_up({**RUI, "email": "ANA@mail.pt"})
     with pytest.raises(accounts.Problem, match="already a player"):
         accounts.sign_up({**RUI, "name": "ana silva"})
+
+
+def test_who_signs_up_with_the_name_of_a_recorded_player_is_that_player():
+    account = accounts.sign_up({**ANA, "name": "miguel cardoso"})
+    assert (account["player"], account["name"]) == ("P80", "Miguel Cardoso")
+    with pytest.raises(accounts.Problem, match="already a player"):  # only the first one
+        accounts.sign_up({**RUI, "name": "Miguel Cardoso"})
 
 
 def test_the_answer_does_not_say_if_the_email_has_an_account():
@@ -97,8 +103,9 @@ def test_each_player_belongs_to_one_account():
 
 
 def test_google_makes_the_account_once():
-    assert accounts.with_google("Eva@mail.pt", "Afonso Lince")["name"] == "Afonso Lince 2"
-    assert accounts.with_google("eva@mail.pt", "Eva")["name"] == "Afonso Lince 2"
+    accounts.sign_up(ANA)
+    assert accounts.with_google("Eva@mail.pt", "Ana Silva")["name"] == "Ana Silva 2"
+    assert accounts.with_google("eva@mail.pt", "Eva")["name"] == "Ana Silva 2"
     with pytest.raises(accounts.Problem, match="is wrong"):  # it has no password
         accounts.sign_in({"email": "eva@mail.pt", "password": "any password"})
 
