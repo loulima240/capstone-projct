@@ -50,11 +50,15 @@ def loading(text, whole=True):
         screen.empty()
 
 
-@cache  # the files are read once per run of the app
 def component(name):
-    files = ("common.js", "court.js", f"{name}.js")
-    script = "".join((WEB / file).read_text(encoding="utf-8") for file in files)
-    return st.components.v2.component(name, css=(WEB / "style.css").read_text(encoding="utf-8"), js=script)
+    files = [WEB / file for file in ("common.js", "court.js", f"{name}.js", "style.css")]
+    return read(name, *files, changed=max(file.stat().st_mtime for file in files))
+
+
+@cache  # the files are read again only when one of them changed: the site takes new ones without restarting
+def read(name, *files, changed):
+    *scripts, style = [file.read_text(encoding="utf-8") for file in files]
+    return st.components.v2.component(name, css=style, js="".join(scripts))
 
 
 def draw(name, data, key):
