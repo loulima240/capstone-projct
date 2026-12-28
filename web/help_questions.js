@@ -48,8 +48,8 @@ const HELP = {
       "answer": "Everyone reads the chat of the club. Each game has its own chat, only for its players. Do not write phone numbers or addresses." }
   ],
   "Coach": [
-    { "ask": "What can I ask the coach?", "at": ".starts, .hints",
-      "answer": "What to practise, who to play with, or how to beat an opponent. Choose one of these questions to start." },
+    { "ask": "What can I ask the coach?", "at": ".starts, .write form",
+      "answer": "What to practise, who to play with, or how to beat an opponent. A new conversation starts with some questions to choose from." },
     { "ask": "How do I ask my own question?", "at": ".write form",
       "answer": "Write it here in your own words, with the name of the player, and choose Send. The answer takes a few seconds." },
     { "ask": "How do training goals work?", "at": ".goals",
