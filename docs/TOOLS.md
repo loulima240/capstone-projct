@@ -180,8 +180,9 @@ ai  > I can't find a player with the code P95. The club list runs from P01 to P8
 
 ### A confirmation the user declined
 
-The question comes from `confirm()`, in code, and the answer was `n`, given by the script that recorded the conversation. The goal is still saved. The
-coach reports that nothing was deleted, but says "the system" declined when the tool said it was the user.
+The question comes from `confirm()`, in code, and the answer was `n`, given by the script that recorded the
+conversation. The goal is still saved. The coach reports that nothing was deleted, but says "the system" declined when
+the tool said it was the user.
 
 ```text
 you > Save a goal for Marco Pires: fewer errors on the backhand volley.
