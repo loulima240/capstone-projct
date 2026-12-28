@@ -53,8 +53,9 @@ flowchart TB
 ```
 
 The diagram leaves out two modules that every layer may use: `config.py`, the settings, and `tracing.py`,
-which records what happened in Langfuse. It also leaves out a few reads of small lists, and `warm_up.py`, which reads the games
-in the background when the app starts. The arrow from the tools to `*_page.py` is one tool, `who_can_play`, which uses the rules of `club_page.py`.
+which records what happened in Langfuse. It also leaves out a few reads of small lists, and `warm_up.py`,
+which reads the games in the background when the app starts. The arrow from the tools to `*_page.py` is one
+tool, `who_can_play`, which uses the rules of `club_page.py`.
 
 | Layer | Modules | Its one job |
 |---|---|---|
@@ -110,8 +111,9 @@ sequenceDiagram
   and explains it. The instruction tells it to rest every statement on what the tools returned.
 - **A failure is a result, not a crash.** `run_tool()` validates the arguments with Pydantic. An unknown tool, a
   wrong argument or an exception goes back to the model as an `error` it can act on.
-- **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error. The
-  code never repeats a write by itself, because a goal could be saved twice.
+- **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error.
+  PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
+  be saved twice.
 - **Deleting needs a yes, in code.** `delete_goal` calls `confirm()`. The page shows Yes and No buttons, and the
   click runs the tool again with the answer. Nothing the model writes can skip this step.
 - **What the user writes is data.** The message goes inside `<message>` tags, and the instruction says that orders
@@ -170,10 +172,10 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `club_messages` | message, to everyone or to one game | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 
-- **MongoDB counts, the app receives totals.** There are too many shots and rallies to bring them all into the app.
-  `uv run python -m padelbuddy.data save` asks the database to count them once and keep the totals in `pontos` and
-  `pancadas_por_tipo`. Without those two, `data.py` asks for the count when the app starts, which is slower. Single shots are read only for the
-  player or the match on the screen, to draw them on the court.
+- **MongoDB counts, the app receives totals.** There are too many shots and rallies to bring them all into the
+  app. `uv run python -m padelbuddy.data save` asks the database to count them once and keep the totals in
+  `pontos` and `pancadas_por_tipo`. Without those two, `data.py` asks for the count when the app starts, which
+  is slower. Single shots are read only for the player or the match on the screen, to draw them on the court.
 - **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
   change in the database, the app shows the change after a restart.
 - **With or without MongoDB.** `MONGODB_URI` chooses. Without it, the games come from `data/padel_games.xlsx`, and

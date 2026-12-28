@@ -99,6 +99,16 @@ Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes
 Several modules can also be tried alone in the terminal, for example `uv run python -m padelbuddy.agent` to talk to
 the coach. The last lines of each file say how.
 
+## How it works
+
+What happens when somebody writes to the coach:
+
+1. `pages/coach.py` takes the message and `coach_page.py` gives it to the agent.
+2. `agent.py` sends it to the model through `llm.py`, with the instruction and the list of tools.
+3. The model asks for a tool. `tools.py` checks the arguments, runs it and returns numbers computed from the games.
+4. The model asks for more tools, or writes the answer from those numbers.
+5. The page shows the answer, with charts and the tools that were used, and `tracing.py` records what happened.
+
 ## How it is organised
 
 | Path | What it holds |
@@ -129,7 +139,13 @@ The app runs on [Streamlit Community Cloud](https://docs.streamlit.io/deploy/str
    ```toml
    ANTHROPIC_API_KEY = "..."
    MONGODB_URI = "..."
+   LANGFUSE_PUBLIC_KEY = "..."
+   LANGFUSE_SECRET_KEY = "..."
+   LANGFUSE_TRACING_ENVIRONMENT = "production"
+   TRACE_CONTENT = "false"
    ```
+
+   The four Langfuse lines are only needed for tracing.
 
 3. In MongoDB Atlas, under Network Access, allow `0.0.0.0/0`, because Streamlit has no fixed address. The database is
    then protected by its user and password, so use a strong password.
