@@ -7,7 +7,7 @@
 {"id": "improved-P26", "question": "Did P26 make more or fewer errors per shot after 24 June 2026 than before? Say more errors or fewer errors.", "tools": ["player_shots"], "expect": ["fewer errors"], "avoid": ["more errors"]}
 {"id": "declined-P51", "question": "Did P51 make more or fewer errors per shot after 17 June 2026 than before? Say more errors or fewer errors.", "tools": ["player_shots"], "expect": ["more errors"], "avoid": ["fewer errors"]}
 {"id": "partner-P07", "question": "Of the partners P07 has played at least 5 games with, who do they win the highest share of points with?", "tools": ["player_partners"], "expect": ["Tiago Ramos"]}
-{"id": "partner-P41", "question": "Who has P41 played the most games with?", "tools": ["player_partners"], "expect": ["Sílvia Nobre"]}
+{"id": "partner-P41", "question": "Who has P41 played the most games with?", "tools": ["player_partners"], "expect": ["Frederico Nobre"]}
 {"id": "pair-P20-P67", "question": "How many games did P20 and P67 play together, and how many did they win?", "tools": ["pair_results"], "expect": ["26", "19"]}
 {"id": "side-P07", "question": "Which side does P07 usually play on?", "tools": ["list_players"], "expect": ["left"], "avoid": ["only side", "only one side", "<message>"]}
 {"id": "net-P07", "question": "What percentage of the time is P07 at the net? Give one decimal.", "tools": ["player_movement"], "expect": ["34.9"]}
