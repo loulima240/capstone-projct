@@ -29,8 +29,8 @@ from padelbuddy import config, store
 
 RAW_TABLES = ["jogos", "jogadores", "rallies", "pancadas"]
 TABLES = ["jogos", "jogadores", "pontos", "pancadas_por_tipo"]
-# What positions() and game_positions() read of each shot.
-POSITION = ["relatorio", "jogador", "pancada", "zona", "x", "y", "winner", "erro"]
+# What positions() and game_positions() read of each shot. rally and ordem say which one came after which.
+POSITION = ["relatorio", "jogador", "pancada", "zona", "x", "y", "winner", "erro", "rally", "ordem"]
 
 # The same two totals, asked of MongoDB: one $group stage each, run on the database's side.
 POINTS = [{"$group": {"_id": {"relatorio": "$relatorio", "equipa_ganha": "$equipa_ganha"},

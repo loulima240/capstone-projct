@@ -7,7 +7,7 @@ import streamlit as st
 from padelbuddy import player_page, tools
 from web import draw
 
-with st.spinner("Reading the games..."):  # only the first time: data.py keeps the tables
+with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
     listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads: nothing to confirm
 if "error" in listed:
     st.title("Players")
@@ -20,7 +20,7 @@ if chosen not in names:
     chosen = max(listed["players"], key=lambda row: row["games"])["player"]  # the one with most games
 
 draw.full_window()
-with st.spinner("Reading the shots..."):  # only the first time for each player
+with draw.loading("Reading the shots..."):  # only the first time for each player
     player = player_page.page_data(chosen)
 result = draw.draw("players", {"names": names, "player": player}, key="players")
 if result.player and result.player != chosen:

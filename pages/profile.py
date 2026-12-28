@@ -7,7 +7,7 @@ import streamlit as st
 from padelbuddy import profile_page, tools
 from web import draw
 
-with st.spinner("Reading the games..."):  # only the first time: data.py keeps the tables
+with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
     listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads: nothing to confirm
 if "error" in listed:
     st.title("Profile")

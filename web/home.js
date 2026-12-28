@@ -1,34 +1,61 @@
 // The Home page, in two parts: the top needs no data, the season needs the games.
 
+// The rallies played at the top of the page, only to show the game: [figure, shot, x, z] in metres.
+const SHOW = [
+  { winner: true, shots: [[0, "serve", 1.6, 7.6], [2, "backhand", -2.6, -8.2], [1, "forehand_volley", -1.8, 2.8], [3, "forehand", 2.8, -8.6], [0, "forehand_lob", 2.4, 8.4], [2, "overhead", -2.2, -4.4], [1, "backhand", -3.4, 8.2], [3, "backhand_volley", 2.2, -2.6], [0, "forehand", 3.2, 8.8], [2, "forehand_lob", -2.8, -7.6], [0, "smash", 1.6, 3.8]] },
+  { winner: true, shots: [[3, "serve", 2.4, -7.6], [1, "forehand", -2.8, 8.2], [3, "backhand_volley", 1.8, -2.6], [0, "backhand_lob", 3, 8.6], [2, "backhand", -3, -8.4], [0, "forehand_volley", 2, 2.4], [3, "backhand_lob", 3.2, -8.8], [1, "overhead", -1.4, 4.2], [2, "forehand", -2, -8], [1, "backhand_volley", -2.4, 1.8]] },
+];
+
 const topPart = () => `<section class="hero home">${menu("Home")}
-  <h1 class="name">See how<br>you play</h1>
-  <div class="who"><p>Where you hit the ball, what goes wrong and who you win with.</p></div>
+  <div class="front"><h1>See how<br>you play</h1>
+    <p>Where you hit the ball, what goes wrong and who you win with.</p>
+    <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button></div></div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>`;
 
 const ARROW = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M7 27 26 8M11 7h16v16"/></svg>';
+
+// one picture for each page of the site; the heat and the score are of the newest match
+const pictures = (m) => ({
+  Players: `<canvas id="pb-heat"></canvas>`,
+  Matches: `<div class="mini">${[0, 1].map((t) => `<div class="team ${m.winner === t + 1 ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${(m.sets.length ? m.sets : [m.points]).map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}</div>`,
+  Coach: `<div class="mini said"><p class="me">What should I practise?</p><p class="wait"><i></i><i></i><i></i></p></div>`,
+  Results: `<svg viewBox="0 0 420 270" aria-hidden="true"><g transform="rotate(-5 210 135)"><rect x="70" y="46" width="280" height="260" fill="#fff"/><g font-family="Archivo,sans-serif" font-weight="800" fill="#07142e" font-size="22"><text x="96" y="92">Final</text><text x="324" y="92" text-anchor="end">7-5 6-4</text><text x="96" y="166">Semi-final</text><text x="324" y="166" text-anchor="end">6-3 6-2</text></g><path d="M96 112h120M96 186h90" stroke="#1456c4" stroke-width="8" stroke-linecap="round" opacity=".3"/><path d="M96 134H324M96 208H324" stroke="#07142e" stroke-width="2"/></g></svg>`,
+});
 const WHAT = [
-  ["Players", "Where a player hits each shot, what they do well and what to practise"],
-  ["Matches", "Who won, what separated the two teams and what each player did"],
-  ["Coach", "Ask about a player or a pair, and keep training goals"],
-  ["Results", "Turn a photo of a score sheet into saved results"],
+  ["Players", "Where a player hits each shot, what they do well and what to practise."],
+  ["Matches", "The score, what separated the two teams and the longest rallies, played again."],
+  ["Coach", "Ask about a player or a pair, and keep training goals."],
+  ["Results", "Turn a photo of a score sheet into saved results."],
 ];
 
-const seasonPart = (d) => `<section class="lines"><div class="in"><h2>The season on one court.</h2>
+const seasonPart = (d) => `<section class="lines"><div class="in" data-in><h2>The season on one court.</h2>
     <div class="plan">${[["players", "players"], ["matches", "matches"], ["points", "points played"], ["shots", "shots recorded"]]
-      .map(([key, name]) => `<div><b>${d.totals[key].toLocaleString("en")}</b><span>${name}</span></div>`).join("")}</div></div></section>
-  <section class="top"><div class="in"><h2>Who leads the season?</h2>
+      .map(([key, name]) => `<div><b data-count="${d.totals[key]}">${d.totals[key].toLocaleString("en")}</b><span>${name}</span></div>`).join("")}</div></div></section>
+  <section class="top"><div class="in" data-in><h2>Who leads the season?</h2>
     <div class="chips" role="group" aria-label="Order by">${d.metrics.map((m, i) => `<button data-metric="${i}" aria-pressed="${!i}">${esc(m.title)}</button>`).join("")}</div>
     <div class="table"></div><p class="note">Players with at least ${d.min_games} matches. Choose one to open their page.</p></div></section>
-  <section class="what"><div class="in"><h2 style="margin-bottom:48px">What you can see here.</h2>
-    ${WHAT.map(([page, text]) => `<button data-page="${page}"><strong>${page}</strong><span>${text}</span>${ARROW}</button>`).join("")}</div></section>`;
+  <section class="what"><div class="in"><h2>What you can see here.</h2>
+    <div class="tiles">${WHAT.map(([page, text]) => `<button class="tile ${page.toLowerCase()}" data-page="${page}" data-in><span class="art">${pictures(d.newest)[page]}</span><strong>${page}${ARROW}</strong><span class="txt">${text}</span></button>`).join("")}</div></div></section>${footer()}`;
+
+// The numbers of the season count up when they are first seen.
+function countUp(root) {
+  if (calm) return;
+  const watch = new IntersectionObserver((seen) => seen.filter((e) => e.isIntersecting).forEach(({ target }) => {
+    watch.unobserve(target);
+    const end = +target.dataset.count, from = performance.now();
+    const step = (now) => { const k = Math.min(1, (now - from) / 1300); target.textContent = Math.round(end * (1 - (1 - k) ** 4)).toLocaleString("en"); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }));
+  root.querySelectorAll("[data-count]").forEach((b) => watch.observe(b));
+}
 
 function render(root, data, on) {
   root.innerHTML = `<div class="pb">${data.part === "top" ? topPart() : seasonPart(data)}</div>`;
   if (data.part === "top") {
-    const fit = turnable(root.querySelector(".hero"));
-    const watch = new ResizeObserver(fit);
+    const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
     watch.observe(root);
-    return () => watch.disconnect();
+    const leave = onCourt(hero, { wide: { turn: 34, tilt: 27, away: 36, x: .2, y: .01 }, phone: { turn: 32, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(SHOW));
+    return () => { watch.disconnect(); leave(); };
   }
   const chips = [...root.querySelectorAll("[data-metric]")];
   const show = (i) => {
@@ -36,8 +63,13 @@ function render(root, data, on) {
     chips.forEach((b, j) => b.setAttribute("aria-pressed", i === j));
     root.querySelector(".table").innerHTML = m.rows.map((r, place) => `<button class="lead" data-player="${esc(r.player)}"><i>#${place + 1}</i>
       <b>${called(r.player)}<small>${r.games} matches</small></b><b>${r.value}${m.unit}</b></button>`).join("");
-    root.querySelectorAll("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
+    root.querySelectorAll(".lead").forEach((b, place) => {
+      b.onclick = () => on.player(b.dataset.player);
+      if (!calm) b.animate([{ opacity: 0, transform: "translateX(-24px)" }, {}], { duration: 420, delay: place * 35, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    });
   };
   chips.forEach((b, i) => b.onclick = () => show(i));
   show(0);
+  heat(root.querySelector("#pb-heat"), data.newest.squares);
+  countUp(root);
 }

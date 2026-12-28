@@ -7,6 +7,9 @@ const prose = (text) => text.split("\n").filter((line) => line.trim()).map((line
   return `<p ${item ? 'class="item"' : ""}>${words}</p>`;
 }).join("");
 
+const BESIDE = { turn: 38, tilt: 34, away: 58, x: .08, y: -.1 };  // the view of the court next to the conversation
+const COACH = [{ winner: true, shots: [[0, "serve", 1.6, 7.6], [2, "backhand", -2.6, -8.2], [1, "forehand_volley", -1.8, 2.8], [3, "forehand", 2.8, -8.6], [0, "forehand_lob", 2.4, 8.4], [2, "overhead", -2.2, -4.4], [1, "backhand_lob", -3.4, 8.2], [3, "backhand", 3, -8.4], [0, "forehand_volley", 2.2, 2.4], [2, "forehand_lob", -2.8, -7.6], [0, "smash", 1.6, 3.8]] }];
+
 const chart = (c) => {
   const top = Math.max(...c.bars.map((b) => b[1])) || 1;
   return `<div class="chart"><h4>${esc(c.title)}</h4>${c.bars.map(([name, value, strong]) => `<div class="${strong ? "hot" : ""}">
@@ -20,20 +23,24 @@ const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</d
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
   const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. Ask me what a player does well, what to practise or who to play with. I can also keep training goals.` };
-  root.innerHTML = `<div class="pb coach"><section class="talk">
-  <aside>${menu("Coach")}
+  const fresh = !data.messages.length && !data.questions.length;
+  root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
+  <aside>
     <div class="side"><h1>Ask<br>the coach</h1>
       <h3>${data.me ? `Goals of ${called(data.me)}` : "Training goals"}</h3>
       <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
         || "<p>No goals yet. Ask what to practise, then ask the coach to save it.</p>"}</div></div></aside>
-  <main><div class="log" aria-live="polite">
+  <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
     ${[hello, ...data.messages].map(message).join("")}
+    ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
     ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
     ${data.questions.map((q, i) => `<div class="ask1"><b>${esc(q)}</b><p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
-   <div class="write"><div class="hints">${data.hints.map((h) => `<button data-hint="${esc(h)}" ${off}>${esc(h)}</button>`).join("")}</div>
+   <div class="write"><div class="hints" ${fresh ? "hidden" : ""}>${data.hints.map((h) => `<button data-hint="${esc(h)}" ${off}>${esc(h)}</button>`).join("")}</div>
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask about a player, a pair or a goal"><button class="lime" ${off}>Send</button></form>
     <small>${esc(data.notice)}</small></div></main></section></div>`;
 
+  // two pairs play while the user thinks of a question
+  const leave = matchMedia("(max-width:1000px)").matches ? null : onCourt(root.querySelector("aside"), { wide: BESIDE, phone: BESIDE }, (c) => { if (!c.playing(COACH)) c.play(COACH); });
   const all = (q) => [...root.querySelectorAll(q)], input = root.querySelector("#pb-ask"), log = root.querySelector(".log");
   const ask = (text) => on.act({ do: "ask", text });
   input.value = draft;
@@ -54,4 +61,5 @@ function render(root, data, on) {
   else if (last && phone) last.scrollIntoView({ block: "start" });
   else if (last) log.scrollTop = last.offsetTop - log.offsetTop - 20;
   if (typed && !phone) input.focus({ preventScroll: true });
+  return leave;
 }

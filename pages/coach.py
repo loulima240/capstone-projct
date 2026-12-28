@@ -4,8 +4,10 @@ coach_page.py talks to the agent, web/coach.js draws the conversation and the go
 """
 import streamlit as st
 
-from padelbuddy import coach_page, config, llm, names, store, tools, tracing
 from web import draw
+
+with draw.loading("Calling the coach..."):  # the first time, the libraries of the agent take a while
+    from padelbuddy import coach_page, config, llm, names, store, tools, tracing
 
 if not config.API_KEY:
     st.title("Coach")

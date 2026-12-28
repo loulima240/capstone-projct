@@ -32,6 +32,24 @@ def dots(game):
             for name, column in {"errors": "erro", "winners": "winner"}.items()}
 
 
+def rallies(game, count=8):
+    """The longest rallies that ended in a winner or an error, in the order they were played, for the page
+    to replay. Each shot is [seat, type, x, y]: seats 0 and 1 are team 1, and x and y are as in dots()."""
+    order = features.table("jogadores").query("relatorio == @game").sort_values("lugar")["jogador"].tolist()
+    chosen = []
+    for _, shots in data.game_positions(game).dropna(subset="rally").groupby("rally", sort=False):
+        shots = shots.sort_values("ordem")
+        last = shots.iloc[-1]
+        complete = shots[["x", "y"]].notna().all(axis=None) and shots["jogador"].isin(order).all()
+        serve_first = not shots["pancada"].iloc[1:].eq("serve").any()
+        if len(shots) >= 3 and complete and serve_first and (last["winner"] or last["erro"]):
+            chosen.append({"winner": bool(last["winner"]), "shots": [
+                [order.index(shot["jogador"]), shot["pancada"], round(shot["x"], 2), round(shot["y"], 2)]
+                for shot in shots.to_dict("records")]})
+    longest = sorted(chosen, key=lambda rally: len(rally["shots"]), reverse=True)[:count]
+    return [rally for rally in chosen if rally in longest][:count]
+
+
 def page_data(game):
     row = match_summary.match_list().set_index("relatorio").loc[game]
     types = {name: match_summary.match_shot_types(game, column)
@@ -54,6 +72,7 @@ def page_data(game):
                      "shots": int(p["pancadas"]), "errors": int(p["erros"]), "winners": int(p["winners"])}
                     for p in totals.to_dict("records")],
         "dots": dots(game),
+        "replay": rallies(game),
     }
 
 
