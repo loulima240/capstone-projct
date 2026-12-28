@@ -21,7 +21,7 @@ const menu = (here) => `<header class="bar"><button class="logo" data-page="Home
   <button class="burger" aria-expanded="false">Menu</button><div class="sheet" hidden><nav>${links(here)}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
-  <nav>${links()}</nav><p>A Data Science capstone project at NOVA IMS. The players appear under invented names.</p></div></footer>`;
+  <nav>${links()}</nav><p>A Data Science capstone project at NOVA IMS.</p></div></footer>`;
 
 // A list of players to search by name. `more` adds choices that are not players, as [code, text].
 function findPlayer(root, then, { title = "Find a player", players = Object.keys(people), chosen, more = [] } = {}) {
