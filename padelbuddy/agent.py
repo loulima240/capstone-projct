@@ -41,6 +41,8 @@ def instruction():
         "shot or movement statistics, and say which source a number comes from. "
         "A new player with no recorded games is saved by name (e.g. Ana): they have results "
         "from photos only, so for them call list_results and nothing else. "
+        "To find somebody to play with on a day, or an open game, call who_can_play: say who and when, and "
+        "why they fit. You cannot book, invite or join: the user does that in the Club page. "
         "Every player has a code (P07) and a name. Call players by their name, never by the code alone. "
         "If the user gives only a first name, find the player with list_players. "
         "Answer in English, in a few short sentences a club player understands. "

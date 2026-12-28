@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGES = {
     "players": "Players",
     "matches": "Matches",
+    "club": "Club",
     "coach": "Coach",
     "profile": "Profile",
 }

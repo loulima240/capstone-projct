@@ -67,7 +67,9 @@ def draw(name, data, key):
 def follow(name, key):
     """Goes to what the user chose: a player's page, a match or another page of the menu. Streamlit calls it
     before it runs the page again, so the page that the user is leaving is not worked out once more."""
-    result = st.session_state[key]
+    result = st.session_state.get(key)
+    if result is None:  # the click came while this page was being changed for another: it opens again
+        return
     if result.player:
         st.session_state.players_name = result.player
         go("players", name)
@@ -78,6 +80,17 @@ def follow(name, key):
         go("matches", name)
     if result.page:
         go(result.page.lower(), name)
+
+
+def become(me, recorded):
+    """The user says which player they are (None: nobody), and the other pages open on that player.
+    recorded=False: a new player, without games to show."""
+    st.session_state.me = me
+    st.session_state.matches_player = me if recorded else None
+    if recorded:
+        st.session_state.players_name = me
+    if "results" in st.session_state:
+        st.session_state.results["who"] = None  # it opens on the user again
 
 
 def go(page, here):
