@@ -29,7 +29,3 @@ if result.only is not None:  # an empty text: the matches of all players
     st.session_state.matches_player = result.only or None
     st.session_state.matches_match = None
     st.rerun()
-if result.match:
-    st.session_state.matches_match = result.match
-    st.rerun()
-draw.follow(result, "Matches")

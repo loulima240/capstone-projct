@@ -30,4 +30,3 @@ if action := result.act:
     if "results" in st.session_state:
         st.session_state.results["who"] = None  # it opens on the user again
     st.rerun()
-draw.follow(result, "Profile")

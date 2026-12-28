@@ -81,7 +81,6 @@ if action := result.act:
                 page["note"] = "The result was deleted."
             page["deleting"] = None
     st.rerun()
-draw.follow(result, "Results")
 
 if page["reading"]:  # the photo is already on the screen: now the AI reads it
     page["reading"] = False  # first: a second run must not read it again

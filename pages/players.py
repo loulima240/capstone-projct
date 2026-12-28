@@ -22,9 +22,4 @@ if chosen not in names:
 draw.full_window()
 with draw.loading("Reading the shots..."):  # only the first time for each player
     player = player_page.page_data(chosen)
-result = draw.draw("players", {"names": names, "player": player}, key="players")
-if result.player and result.player != chosen:
-    st.session_state.players_name = result.player
-    st.rerun()
-if result.match or result.page:
-    draw.follow(result, "Players")
+draw.draw("players", {"names": names, "player": player}, key="players")

@@ -8,9 +8,10 @@ decides nothing on its own: it shows what the layers below return.
 """
 import streamlit as st
 
-from padelbuddy import config
+from padelbuddy import config, warm_up
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":tennis:", layout="centered")
+warm_up.start()
 
 PAGES = [
     st.Page("pages/home.py", title="Home", icon=":material/home:", default=True),

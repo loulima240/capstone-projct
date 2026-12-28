@@ -43,7 +43,6 @@ if action := result.act:
     elif action["do"] == "answer":
         coach_page.answer(chat, action["question"], action["yes"])
     st.rerun()
-draw.follow(result, "Coach")
 
 if chat["waiting"] is not None:  # the message is already on the screen: now the agent answers it
     prompt, chat["waiting"] = chat["waiting"], None  # taken first: a second run must not send it again
