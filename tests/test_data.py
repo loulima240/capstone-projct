@@ -72,8 +72,10 @@ class Collection:
 @pytest.fixture
 def database(monkeypatch):
     points = {"relatorio": "G001", "equipa_ganha": 1, "pontos": 2}
-    collections = {"jogos": Collection([{"relatorio": "G001"}]), "jogadores": Collection([{"jogador": "P01"}]),
-                   "rallies": Collection(counted=[points]), "pancadas": Collection(counted=[{"pancadas": 3}]),
+    collections = {"jogos": Collection([{"relatorio": "G001"}]),
+                   "jogadores": Collection([{"jogador": "P01"}]),
+                   "rallies": Collection(counted=[points]),
+                   "pancadas": Collection(counted=[{"pancadas": 3}]),
                    "pontos": Collection([points]), "pancadas_por_tipo": Collection()}
     monkeypatch.setattr(data.store, "database", lambda: collections)
     return collections

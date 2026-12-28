@@ -16,6 +16,7 @@ until their step.
 3. Copy `.env.example` to `.env` and paste your Anthropic key into `ANTHROPIC_API_KEY`.
 4. The games data is in MongoDB (set `MONGODB_URI` in `.env`). Without MongoDB, copy
    `padel_games.xlsx` into `data/` instead. It stays out of Git.
+   When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the shots again.
 5. `uv run python check_setup.py` until every line says OK.
 
 ## Running
