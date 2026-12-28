@@ -77,10 +77,19 @@ def test_the_date_is_checked(day, problem):
 def test_correcting_a_score_changes_who_won():
     results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1])
     fields = {name: saved()[0][name] for name in results_page.FIELDS}
-    assert results_page.correct(1, {**fields, "score": "6-3 6-5"})  # a problem: nothing changes
+    assert results_page.correct(1, {**fields, "score": "6-3 6-5"}, "P07")  # a problem: nothing changes
     assert saved()[0]["score"] == "3-6 4-6"
-    assert results_page.correct(1, {**fields, "score": "6-3 6-4"}) == []
+    assert results_page.correct(1, {**fields, "score": "6-3 6-4"}, "P07") == []
     assert saved()[0]["won"] is True
+
+
+@pytest.mark.parametrize("owner", [None, "P07"])
+def test_nobody_else_can_correct_a_result_or_take_it(owner):
+    results_page.save(PHOTO, "Ana", "Ana", DAY, results_page.my_matches(PHOTO, "Ana")[:1])
+    before = saved()
+    fields = {name: before[0][name] for name in results_page.FIELDS}
+    assert "only Ana, signed in" in results_page.correct(1, {**fields, "player": "P07"}, owner)[0]
+    assert saved() == before
 
 
 def test_a_sheet_is_saved_for_everyone_on_it_and_only_once():
@@ -111,7 +120,7 @@ def test_a_correction_reaches_the_four_players_of_the_match_and_no_other():
     ana = next(row for row in saved() if row["player"] == "Ana")
     fields = {**{name: ana[name] for name in results_page.FIELDS}, "score": "6-3 6-4", "date": "2026-12-02",
               "partner": "Marco Pires", "opponents": "Tom, Eva"}  # Rui's name was read wrong
-    assert results_page.correct(ana["id"], fields) == []
+    assert results_page.correct(ana["id"], fields, "Ana") == []
     match = {row["player"]: row for row in saved() if row["round"] == "semi-final"}
     assert set(match) == {"Ana", "P07", "Eva", "Tom"}
     for player, score, won in [("Ana", "6-3 6-4", True), ("P07", "6-3 6-4", True),
@@ -122,7 +131,7 @@ def test_a_correction_reaches_the_four_players_of_the_match_and_no_other():
     assert {row["date"] for row in match.values()} == {"2026-12-02"}
     assert [row for row in saved() if row["round"] == "final"] == final
     tom = {**{name: match["Tom"][name] for name in results_page.FIELDS}, "score": "6-0 6-0"}
-    assert results_page.correct(match["Tom"]["id"], tom) == []  # again, from the other side
+    assert results_page.correct(match["Tom"]["id"], tom, "Tom") == []  # again, from the other side
     assert [row["won"] for row in saved() if row["player"] in ("Ana", "P07") and row["round"] != "final"] == [
         False, False]
 
@@ -140,7 +149,7 @@ def test_with_one_problem_nobody_gets_a_result():
 def test_a_result_corrected_by_name_keeps_the_code():
     assert results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1]) == []
     fields = {name: store.make_results().all_results()[0].get(name) for name in results_page.FIELDS}
-    assert results_page.correct(1, {**fields, "player": "Marco Pires"}) == []  # what the page shows
+    assert results_page.correct(1, {**fields, "player": "Marco Pires"}, "P07") == []  # what the page shows
     assert store.make_results().all_results()[0]["player"] == "P07"
 
 

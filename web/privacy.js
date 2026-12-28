@@ -3,7 +3,7 @@
 const KEPT = [
   ["If you create an account", "Your name, your email and which player you are. With a password, we keep only a code made from it, never the password, and we count wrong tries to stop guessing. With Google, we get your name and email from Google. Your browser keeps a key that leaves you signed in for up to 30 days."],
   ["If you write in Club", "Your player's name, when you can play, what you say about yourself, the games you open or join, and your messages. Everyone who opens the site can see them, except the chat of a game, which only its players see."],
-  ["If you save a result or a goal", "The names, the score, the date and the event, or the text of the goal. Everyone who opens the site can see them, correct the results and delete the goals. Only the player of a result, signed in, can delete it."],
+  ["If you save a result or a goal", "The names, the score, the date and the event, or the text of the goal. Everyone who opens the site can see them, and delete the goals. Only the player of a result, signed in, can correct or delete it. A correction reaches the other players of the same match."],
   ["If you upload a photo or PDF", "It is sent to the AI to be read. We do not save the file, only the results that you choose to save."],
   ["If you talk to the coach", "Your messages are sent to the AI. We do not save the conversation, only the goals you ask for. We record the time, the size and the errors of each answer, without the text."],
 ];
@@ -22,7 +22,7 @@ function render(root, data) {
     <p>PadelBuddy is a student project by Afonso Lince and Lourenço Lima, at NOVA IMS. We decide what is kept here and why. We do not sell data, show ads or send emails.</p></div></section>
   <section class="more"><div class="in"><h2>What we keep.</h2><dl>${KEPT.map(([when, what]) => `<div><dt>${when}</dt><dd>${what}</dd></div>`).join("")}</dl>
     <p>You can look around without giving us any of this. We use it only to make the site do what you asked, and to find and fix errors. In the words of the law: to provide what you asked for, and our legitimate interest in keeping the site working.</p>
-    <p><b>Other people's names.</b> Before you save a result with other people in it, make sure they do not mind. If your name is here and you do not want it, ask us to delete it. If you have an account as that player, you can delete it yourself.</p></div></section>
+    <p><b>Other people's names.</b> Before you save a result with other people in it, make sure they do not mind. If your name is here and you do not want it, ask us to delete it. If you have an account as that player, you can correct or delete it yourself.</p></div></section>
   <section class="more"><div class="in"><h2>Who else handles it.</h2><ul>${OTHERS.map(([who, terms, what]) => `<li><a href="${terms}" target="_blank" rel="noopener">${who}</a>: ${what}.</li>`).join("")}</ul>
     <p>Some of these companies are in the United States, or may handle data there. The link on each name says how it protects the data it gets, also outside the European Union. Like any site you open, they can see your internet address.</p></div></section>
   <section class="more"><div class="in"><h2>For how long.</h2>

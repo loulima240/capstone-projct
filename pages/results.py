@@ -86,7 +86,7 @@ if action := result.act:
         case "edit":
             page.update(editing=action["id"] and int(action["id"]), deleting=None)
         case "correct":
-            page["problems"] = results_page.correct(page["editing"], action["fields"])
+            page["problems"] = results_page.correct(page["editing"], action["fields"], owner)
             if not page["problems"]:
                 page.update(editing=None, who=names.code(action["fields"]["player"].strip()),
                             note="The result was changed, for everyone who has this match saved.")

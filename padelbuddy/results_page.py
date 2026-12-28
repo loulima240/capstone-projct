@@ -157,15 +157,22 @@ def save_everyone(photo, date, rows):
     return problems
 
 
+def not_theirs(row, owner):
+    """Why the visitor cannot change or delete a saved result, or None if they can.
+    owner: the player of the account that is signed in, None if nobody is."""
+    if row is None:
+        return "this result is no longer saved"
+    if row["player"] != owner:
+        return f"only {players.name(row['player'])}, signed in, can change or delete this result"
+    return None
+
+
 def delete(result_id, owner):
-    """Delete one saved result, if it is of the player of the account that is signed in (owner).
-    Returns the problems: with any, nothing is deleted."""
+    """Delete one saved result of the owner. Returns the problems: with any, nothing is deleted."""
     results = store.make_results()
     row = next((row for row in results.all_results() if row["id"] == result_id), None)
-    if row is None:
-        return ["this result is no longer saved"]
-    if row["player"] != owner:
-        return [f"only {players.name(row['player'])}, signed in, can delete this result"]
+    if problem := not_theirs(row, owner):
+        return [problem]
     results.delete_result(result_id)
     return []
 
@@ -177,14 +184,14 @@ def new_names(before, after):
     return {**{name: name for name in before}, **dict(zip(gone, come, strict=False))}
 
 
-def correct(result_id, fields):
-    """Change one saved result, and the same match in the results of its other players, from their side.
+def correct(result_id, fields, owner):
+    """Change one saved result of the owner, and the same match for its other players, from their side.
     Returns the problems: with any, nothing is changed."""
     results = store.make_results()
     saved = results.all_results()
     old = next((row for row in saved if row["id"] == result_id), None)
-    if old is None:
-        return ["this result is no longer saved"]
+    if problem := not_theirs(old, owner):
+        return [problem]
     new = {name: str(fields.get(name) or "").strip() for name in FIELDS}
     new["player"] = players.code(new["player"])  # the page shows the name of a player with a code
     old_mine, old_theirs = pairs(old)
