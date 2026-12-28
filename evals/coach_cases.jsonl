@@ -32,3 +32,5 @@
 {"id": "two-weak-P52", "question": "What should Afonso Lince practise?", "tools": ["player_shots"], "expect": ["Afonso", "smash", "forehand"]}
 {"id": "who-is-I", "question": "What should I improve?", "not_tools": ["player_shots"], "expect": ["which player"]}
 {"id": "names-the-user", "question": "I am Miguel Cardoso.\nWhat should I improve?", "tools": ["player_shots"], "expect": ["Miguel Cardoso", "overhead"]}
+{"id": "chart-again-P80", "before": "What should Miguel Cardoso practise?", "question": "I am Miguel Cardoso.\nWhat should I improve?", "tools": ["player_shots"], "expect": ["overhead"]}
+{"id": "chart-again-P52", "before": "What are Afonso Lince's best shots?", "question": "And what should Afonso Lince practise?", "tools": ["player_shots"], "expect": ["smash", "forehand"]}
