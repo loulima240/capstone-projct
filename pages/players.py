@@ -18,7 +18,7 @@ if "error" in listed:
     st.stop()
 
 names = [row["player"] for row in listed["players"]]
-chosen = st.session_state.get("players_name")
+chosen, me = st.session_state.get("players_name"), st.session_state.get("me")
 if chosen not in names:
     chosen = max(listed["players"], key=lambda row: row["games"])["player"]  # the one with most games
 
@@ -26,4 +26,5 @@ draw.full_window()
 with draw.loading("Reading the shots..."):  # only the first time for each player
     player = player_page.page_data(chosen)
     pdf = base64.b64encode(report.make(chosen)).decode()  # as text, to go to the JavaScript with the rest
-draw.draw("players", {"names": names, "player": player, "report": pdf}, key="players")
+draw.draw("players", {"names": names, "player": player, "report": pdf,
+                      "newcomer": bool(me) and me not in names}, key="players")

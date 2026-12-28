@@ -17,7 +17,7 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">
   <section class="hero match">${menu("Matches")}
     ${court3d('<div class="dots"></div>')}
-    <div class="board">
+    <div class="board">${data.newcomer ? newcomer("These are the matches of the other players.") : ""}
       <p>${day(m.date, true)} at ${esc(m.time)}${m.place ? `. ${esc(m.place)}` : ""}${tie ? ". A tie" : ""}</p>
       ${[0, 1].map((t) => `<div class="team ${t === won && !tie ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${sets.map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}
       <div class="finds">${picker("pb-of", data.of ? `Matches of ${called(data.of)}` : "All players")}

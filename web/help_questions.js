@@ -4,7 +4,7 @@
 // Written as JSON (names in quotes, no comma after the last one), so that tests/test_help.py can read it.
 const HELP = {
   "Home": [
-    { "ask": "Where do I find my matches?", "at": ".front .go [data-find]",
+    { "ask": "Where do I find my matches?", "at": ".front .go [data-find], .search",
       "answer": "Choose Find your name and write the first letters. Your page opens with your shots, your season and your partners." },
     { "ask": "What are these numbers?", "at": ".plan",
       "answer": "Everything recorded this season: the players, the matches, the points and each shot. The rest of the site is worked out from them." },

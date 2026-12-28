@@ -15,6 +15,7 @@ if "error" in listed:
     st.stop()
 
 names = [row["player"] for row in listed["players"]]
+me = st.session_state.get("me")
 player = st.session_state.get("matches_player")  # only this player's matches, or None for everyone's
 rows = match_page.match_rows(player)
 codes = [row["id"] for row in rows]
@@ -24,7 +25,8 @@ if st.session_state.get("matches_match") not in codes:
 draw.full_window()
 with draw.loading("Reading the shots..."):  # only the first time for each match
     match = match_page.page_data(st.session_state.matches_match)
-result = draw.draw("matches", {"names": names, "of": player, "match": match, "list": rows}, key="matches")
+result = draw.draw("matches", {"names": names, "of": player, "match": match, "list": rows,
+                               "newcomer": bool(me) and me not in names}, key="matches")
 if result.only is not None:  # an empty text: the matches of all players
     st.session_state.matches_player = result.only or None
     st.session_state.matches_match = None

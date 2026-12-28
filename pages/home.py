@@ -1,5 +1,6 @@
 """
-Home: what the app does, the season in numbers and the leaders. The drawing is in web/home.js.
+Home: what the app does, the season in numbers and the leaders. Who has an account also sees what there is
+to do: the next game, what to practise and the last match (home_page.py). The drawing is in web/home.js.
 The top is drawn first, because reading the games takes a while the first time.
 """
 import streamlit as st
@@ -10,7 +11,19 @@ if not st.session_state.get("account") and not st.session_state.get("welcomed"):
     st.switch_page("pages/welcome.py")  # the first page of who arrives without an account, once per visit
 
 draw.full_window()
-draw.draw("home", {"part": "top"}, key="home_top")
+account = st.session_state.get("account")
+me = account["player"] if account else None
+draw.draw("home", {"part": "top", "me": me}, key="home_top")
+
+if me:
+    try:
+        with draw.loading("Looking at your week...", whole=False):
+            from padelbuddy import home_page
+
+            to_do = home_page.to_do(me)
+        draw.draw("home", {"part": "today", "me": me, **to_do}, key="home_today")
+    except Exception:  # the games cannot be read: what comes next says it
+        pass
 
 try:
     with draw.loading("Reading the season...", whole=False):

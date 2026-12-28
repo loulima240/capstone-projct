@@ -468,3 +468,13 @@
 .lime:disabled{opacity:.6;cursor:default}
 @media(max-width:1320px){.bar .search span{display:none}.bar .search{padding:12px}}
 @media(max-width:1000px){.firsts,.later .in,.sides{grid-template-columns:minmax(0,1fr)}.firsts button{min-height:0}.sides .holder{display:none}.pb .join{margin-left:0;padding:10px 18px}.bar .search{margin-left:auto}}
+/* what there is to do, on Home, and the words for who has no recorded matches */
+.home.mine1{height:clamp(480px,calc(100vh - 280px),720px)}
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.todo button{border:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:280px;padding:clamp(24px,2.4vw,38px) max(20px,2.6vw);background:var(--navy);color:#fff!important;font-size:18px}
+.todo button:first-child{background:var(--ball);color:var(--navy)!important;padding-left:max(5vw,16px)}.todo button:nth-child(2){background:#0c3a8c}
+.todo span{font-weight:700}.pb .todo h2{font-size:clamp(28px,2.7vw,40px)}.todo p{max-width:38ch;overflow-wrap:anywhere}.todo em{margin-top:auto;padding-top:14px;font-style:normal;font-weight:700;text-decoration:underline;text-underline-offset:4px}.todo button:hover em{text-decoration-thickness:3px}
+.todo :focus-visible,.todo button:focus-visible{outline-offset:-6px}.todo button:first-child:focus-visible{outline-color:var(--navy)}
+.newcomer{pointer-events:auto!important}.newcomer .plainb{margin-right:14px;padding:4px 0;color:var(--ball)!important;font-size:inherit}
+.front .newcomer{margin:0 0 26px;max-width:46ch;font-size:19px}
+@media(max-width:1000px){.todo{grid-template-columns:minmax(0,1fr)}.todo button{min-height:0;padding:26px 16px}.home.mine1{height:520px}.home.mine1 .scene{top:36%}.front .newcomer{font-size:16px;margin-bottom:16px}}
