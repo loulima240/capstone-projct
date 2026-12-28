@@ -5,9 +5,11 @@ evals/coach_cases.jsonl holds one case per line, for example:
   {"id": "weak-P07", "question": "What is P07's weak point?",
    "tools": ["player_shots"], "expect": ["forehand volley"], "avoid": ["backhand volley"]}
 
-A case passes when the coach called every tool in "tools", and its answer holds every text in
-"expect" and none in "avoid" (upper or lower case alike). The right answers come from the data,
+A case passes when the coach called every tool in "tools" and none in "not_tools", and its answer holds
+every text in "expect" and none in "avoid" (upper or lower case alike). The right answers come from the data,
 worked out once by hand: a case checks the agent, not the tools, which have their own tests.
+
+A case with "before" asks that question first, in the same conversation, and only the second answer counts.
 
 Each case is a new conversation, traced in Langfuse under the session eval-<id>, so a failure can
 be opened there. Nothing is written: a delete is answered No, and add_goal is not run.
@@ -29,6 +31,7 @@ def load(path=CASES):
 def grade(case, answer, called):
     """What is wrong with one answer: an empty list means the case passed."""
     problems = [f"did not call {name}" for name in case.get("tools", []) if name not in called]
+    problems += [f"called {name}" for name in case.get("not_tools", []) if name in called]
     text = (answer or "").lower()
     if not answer:
         problems.append("no answer")
@@ -41,7 +44,7 @@ def grade(case, answer, called):
 
 def run_case(model, case):
     """Ask one question in a new conversation. Returns the answer and the tools the coach called."""
-    called = []
+    called, previous = [], None
 
     def run_tool(name, arguments, confirm):
         called.append(name)
@@ -49,8 +52,11 @@ def run_case(model, case):
             return {"error": "Not saved: this is an evaluation run."}
         return tools.run_tool(name, arguments, confirm)
 
-    _, answer = agent.ask(model, case["question"], None, confirm=lambda question: False,
-                          log=lambda line: None, run_tool=run_tool, conversation_id=f"eval-{case['id']}")
+    for question in [case["before"], case["question"]] if "before" in case else [case["question"]]:
+        called.clear()  # only the tools of the last question count
+        previous, answer = agent.ask(model, question, previous, confirm=lambda question: False,
+                                     log=lambda line: None, run_tool=run_tool,
+                                     conversation_id=f"eval-{case['id']}")
     return answer, called
 
 

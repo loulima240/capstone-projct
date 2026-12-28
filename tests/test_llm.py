@@ -1,9 +1,12 @@
 """ClaudeModel keeps the conversation and the tool calls by reply id. A fake client: no key, no network."""
 from types import SimpleNamespace
 
+import anthropic
+import httpx2 as httpx  # the HTTP library of the Anthropic SDK
 import pytest
 
-from padelbuddy.llm import NOT_RUN, ClaudeModel, talk
+from padelbuddy import config
+from padelbuddy.llm import NOT_RUN, ClaudeModel, explain, talk
 
 
 def text(words):
@@ -85,3 +88,24 @@ def test_an_open_call_is_answered_before_a_new_message():
     content = model.client.messages.sent[1]["messages"][-1]["content"]
     assert content[0] == {"type": "tool_result", "tool_use_id": "toolu_1", "content": NOT_RUN}
     assert content[1] == {"type": "text", "text": "Never mind."}
+
+
+def failed(status):
+    response = httpx.Response(status, request=httpx.Request("POST", "https://api.anthropic.com"))
+    return anthropic.APIStatusError("failed", response=response, body=None)
+
+
+def test_a_failure_is_explained_by_its_status():
+    assert "Wait a minute" in explain(failed(429))
+    assert "Try again in a moment" in explain(failed(529))
+    for status in (400, 401, 402, 404):
+        assert "Trying again will not help" in explain(failed(status))
+    request = httpx.Request("POST", "https://api.anthropic.com")
+    assert "internet" in explain(anthropic.APIConnectionError(request=request))
+    assert "KeyError" in explain(KeyError("msg_1"))
+
+
+def test_the_effort_in_config_is_sent():
+    model = fake_model()
+    model.send_text("Hello", None, "Be brief.")
+    assert model.client.messages.sent[0]["output_config"] == {"effort": config.EFFORT}
