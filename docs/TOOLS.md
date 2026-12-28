@@ -106,8 +106,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
   games_together}`, best fit first (other side, more shared times, closest level); `open_games`:
   `{day, time, host, wants, seats_left}`; and a `note`.
 - **Leaves out on purpose:** the place, the notes and the messages that people write in the Club page. Anyone
-  can write there, and the model would read them as part of its input.
-- **Fails with:** a wrong `day` or `part`: "Invalid day ...". Nobody free: empty lists, and the agent says so.
+  with an account can write there, and the model would read them as part of its input.
+- **Fails with:** an unknown player, as above. A wrong `day` or `part`: "Invalid day ...". Nobody free: empty lists, and the agent says so.
 
 ## add_goal
 

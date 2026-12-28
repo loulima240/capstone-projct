@@ -1,9 +1,23 @@
 # Results of the evaluations
 
-Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`. The games were only read, and the goals
+Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the next part. The games were only read, and the goals
 of the click test were in temporary files. The traces are in Langfuse, environment `evaluation`.
 
-## The coach: 31 questions, twice at each effort
+## The coach as it is now: 36 questions, twice
+
+On commit `a7a838d`, after the changes to the instruction and the tools that came with the accounts. Effort medium.
+
+| Run 1 | Run 2 |
+|---|---|
+| 36 of 36 | 34 of 36 |
+
+- `no-ranking`: the coach said that it cannot give a national ranking, which is right, but the answer has the words
+  "ranking is", which the case does not allow. The script prints only the start of the answer, so we did not see them
+  in their sentence.
+- `photo-only-player`: the question is about "João", and there are two players with that name among the saved results.
+  In run 1 the coach read the results of both. In run 2 it asked which one, and the case counts that as a failure.
+
+## Before that: 31 questions, twice at each effort
 
 `uv run python -m padelbuddy.evaluate`
 

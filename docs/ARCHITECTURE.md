@@ -226,7 +226,8 @@ or no answer. Failures are marked `ERROR`, also when a tool returns an error suc
 traces of one conversation share a session id.
 
 Tracing is on when both Langfuse keys are set. By default the traces do not include the text of the messages, the
-answers or the tool results. `TRACE_CONTENT=true` adds them.
+answers or the tool results, and an exception leaves only its type, because its message can hold what was read from a
+photo. `TRACE_CONTENT=true` adds the messages, the answers and the results.
 
 We keep the traces only to audit the app, that is, to find what failed and why, and to show them at the
 defence if needed. [`evals/RESULTS.md`](../evals/RESULTS.md) tells one failure, what its trace showed and what
@@ -252,6 +253,8 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 |---|---|---|
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 36 and 34 of our 36 questions right in two runs, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
 | Our own HTML and JavaScript in Streamlit | A court with the shots on it, which the standard components do not offer | More code to maintain, in a second language |
@@ -262,11 +265,11 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Proposal | Now |
 |---|---|
 | SQLite | MongoDB Atlas, for the reasons above |
-| Claude Sonnet | Claude Haiku by default. The `MODEL` setting changes it |
+| Claude Sonnet | Claude Haiku by default, for the reasons above. The `MODEL` setting changes it |
 | Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
 | Personal history | Not built. A conversation with the coach is not kept after the visit |
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
-| Match report | A report of each player in PDF. Matches shows what separated the two teams, without a document |
+| Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
 | Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome and About |
 
