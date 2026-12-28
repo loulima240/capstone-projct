@@ -20,7 +20,7 @@ flowchart TB
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
     subgraph tools [Tools]
-        run["tools.py<br/>run_tool() and the nine tools"]
+        run["tools.py<br/>run_tool() and the twelve tools"]
     end
     subgraph ai [AI access]
         llm["llm.py<br/>conversation"]
@@ -28,7 +28,7 @@ flowchart TB
     end
     subgraph records [Data]
         data["data.py<br/>games, only read"]
-        store["store.py<br/>goals and saved results"]
+        store["store.py<br/>goals, saved results, Club"]
     end
     pages --> page
     pages --> run
@@ -43,6 +43,7 @@ flowchart TB
     agent --> run
     docs --> schemas
     run --> stats
+    run --> page
     run --> store
     stats --> data
     llm --> claude[(Anthropic API)]
@@ -52,7 +53,8 @@ flowchart TB
 ```
 
 The diagram leaves out two modules that every layer may use: `config.py`, the settings, and `tracing.py`,
-which records what happened in Langfuse. It also leaves out a few reads of small lists.
+which records what happened in Langfuse. It also leaves out a few reads of small lists, and `warm_up.py`, which reads the games in the background when the
+app starts. The arrow from the tools to `*_page.py` is one tool, `who_can_play`, which uses the rules of `club_page.py`.
 
 | Layer | Modules | Its one job |
 |---|---|---|
@@ -117,6 +119,9 @@ sequenceDiagram
 - **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again with
   every request. It lasts as long as the browser session.
 
+- **A plan against an opponent.** `head_to_head` returns the record between two players and the best and worst shots of
+  each. The coach writes the plan from those numbers, and must say that it is advice, not something the games proved.
+
 ## Reading a photo or PDF
 
 On the Results page the user uploads a match or a tournament sheet. Here the code decides each step, not an agent:
@@ -130,10 +135,24 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
 Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
 statistics. The coach reads them with `list_results`.
 
+## The Club page
+
+Players open a game with four seats, say when they are free, see who they could play with, and write to each other.
+
+- **The rules are in `club_page.py`, not in the page.** What arrives from the browser is checked with Pydantic. Only the
+  host cancels a game, only the author deletes a message, and only the players of a game read its chat.
+- **Two people, one seat.** On MongoDB, taking a seat is one operation that succeeds only if the seat is still empty, so
+  two people who click at the same time cannot both get it.
+- **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
+  has the closest level (share of points won).
+- **News.** The page asks for news every 5 seconds, so a new message appears without a click.
+- **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the place,
+  the notes and the messages, because anyone can write there and the text could hold orders meant for the model.
+
 ## The data
 
-The games are only read. Each player has a code, such as `P07`, and `names.py` holds the invented name the pages show
-instead. Goals and saved results also keep the code, so changing a name changes nothing in the data.
+The games are only read. Each player has a code, such as `P07`, and `names.py` holds the name the pages show
+instead: invented, except three that we chose, ours and the instructor's. Goals and saved results also keep the code, so changing a name changes nothing in the data.
 
 | Collection | One row per | Written by the app |
 |---|---|---|
@@ -141,17 +160,23 @@ instead. Goals and saved results also keep the code, so changing a name changes 
 | `jogadores` | player in a match: side, distance, speed, time in each zone | no |
 | `rallies` | rally: duration, shots, which team won the point | no |
 | `pancadas` | shot: who, type, position, ball speed, winner or error | no |
+| `pontos` | match and team: the points it won | no, `data save` writes it |
+| `pancadas_por_tipo` | match, player and shot type: shots, errors, winners | no, `data save` writes it |
 | `goals` | training goal | yes |
 | `results` | result read from a photo | yes |
+| `club_people` | player in Club: side, free times, what they look for | yes |
+| `club_games` | open game: day, time, place, four seats | yes |
+| `club_messages` | message, to everyone or to one game | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 
 - **MongoDB counts, the app receives totals.** There are too many shots and rallies to bring them all into the app.
-  `data.py` asks the database to count them per match, player and shot type. Single shots are read only for the
+  `uv run python -m padelbuddy.data save` asks the database to count them once and keep the totals in `pontos` and
+  `pancadas_por_tipo`. Without those two, `data.py` asks for the count when the app starts, which is slower. Single shots are read only for the
   player or the match on the screen, to draw them on the court.
 - **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
   change in the database, the app shows the change after a restart.
 - **With or without MongoDB.** `MONGODB_URI` chooses. Without it, the games come from `data/padel_games.xlsx`, and
-  goals and results go to JSON files in `data/`, so tests and development do not need the database.
+  goals, results and Club go to JSON files in `data/`, so tests and development do not need the database.
 - **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
 
 ## Tracing
@@ -173,7 +198,8 @@ answers or the tool results. `TRACE_CONTENT=true` adds them.
 - The keys and the database address are never in the repository: they are in `.env` on our computers and in the
   Secrets of Streamlit Community Cloud. The games files in `data/` are not in Git either.
 - **There is no login.** Everyone who opens the app shares the same goals and saved results, and can read, change
-  or delete them. This is enough for a demonstration. Real users would need accounts first.
+  or delete them. In Club anyone can say they are any player, so its rules stop mistakes, not a person who pretends to
+  be someone else. The page says so. This is enough for a demonstration. Real users would need accounts first.
 
 ## Why we chose this
 
@@ -193,13 +219,14 @@ answers or the tool results. `TRACE_CONTENT=true` adds them.
 | SQLite | MongoDB Atlas, for the reasons above |
 | Claude Sonnet | Claude Haiku by default. The `MODEL` setting changes it |
 | Google sign-in and personal history | Not built. The Profile page only lets the user say which player they are |
-| Match report and game plan against an opponent | Not built. The coach answers about players and pairs, and saves training goals |
+| Game plan against an opponent | Built in the coach, with `head_to_head` |
+| Match report | Not built as a document. The Matches page shows what separated the two teams |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Coach, Results and Profile |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results and Profile |
 
 ## Testing
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 22 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 28 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.

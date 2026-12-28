@@ -1,9 +1,9 @@
 # Tools
 
-The coach's tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+The coach's twelve tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
 unknown tool, invalid arguments or an exception come back as an `error` result the agent can
-act on, never as a crash. The games are only read; the training goals live in
-`data/goals.json`.
+act on, never as a crash. The games are only read. The training goals and
+the saved results live in MongoDB, or in `data/goals.json` and `data/results.json` without it.
 
 | Tool | Writes | Safe to repeat | Asks the user first |
 |---|---|---|---|
@@ -14,6 +14,7 @@ act on, never as a crash. The games are only read; the training goals live in
 | `player_opponents` | no | yes | no |
 | `head_to_head` | no | yes | no |
 | `pair_results` | no | yes | no |
+| `list_results` | no | yes | no |
 | `who_can_play` | no | yes | no |
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
@@ -85,6 +86,15 @@ before the tool runs, and the results bring the name back, for the coach to use.
   `{games, won_games, won_points_pct}`. A game is won by the team that won more sets.
 - **Fails with:** an unknown player, as above. Zero games together: `games: 0`; the agent says
   they have not played together.
+
+## list_results
+
+- **Purpose:** the match results the user saved from photos in the Results page.
+- **Parameters:** `player`: a code, a full name, or the name of a new player, who has no games recorded.
+- **Returns:** `results`: a list of `{id, player, name, event, date, round, partner, opponents, score, won}`, with `won` and
+  `lost`, the totals, and a `note`: scores only, never mixed with the statistics of the games.
+- **Fails with:** "No saved results for ... Saved: ...": a name can be spelled differently, so the error lists the saved
+  names and the agent calls again with the right one, or says there are none.
 
 ## who_can_play
 

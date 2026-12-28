@@ -17,7 +17,8 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Home | The season in numbers and the leading players |
 | Players | One player: where they hit the ball, strong and weak shots, season, partners |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
-| Coach | A conversation with an AI coach that looks up the statistics and saves training goals |
+| Club | Open games to join, when each player is free, who to play with, and a chat |
+| Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm |
 | Profile | Choose which player you are, and the other pages open on that player |
 
@@ -25,6 +26,8 @@ Questions to try in Coach:
 
 - What should Marco Pires practise?
 - Who does he play best with?
+- How can he beat Rui Prata?
+- Who can he play with on Thursday evening?
 - Save a goal for him: fewer errors on the backhand volley.
 - Delete that goal. (The app asks you to confirm.)
 
@@ -49,7 +52,10 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
    - put the file `padel_games.xlsx` in a folder called `data/`.
 
    Ask the team for one of them. Without the games, the tests and the reading of photos in Results still work, but
-   Home, Players, Matches, Profile and the coach's answers about players do not.
+   Home, Players, Matches, Club, Profile and the coach's answers about players do not.
+
+   When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the points and shots
+   again, and restart the app.
 
 4. Check the setup. It says `ALL GOOD` at the end, or what is missing:
 
@@ -73,7 +79,7 @@ They go in `.env`. Only the first is always needed. `padelbuddy/config.py` expla
 |---|---|
 | `ANTHROPIC_API_KEY` | The key for the model |
 | `MODEL` | Another Claude model. Empty means `claude-haiku-5-5` |
-| `MONGODB_URI` | Games, goals and results in MongoDB. Empty means files in `data/` |
+| `MONGODB_URI` | Games, goals, results and the Club page in MongoDB. Empty means files in `data/` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Both together turn tracing on |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENABLED`, `LANGFUSE_TRACING_ENVIRONMENT` | Where traces go, a switch to turn them off, and a label for them |
 | `TRACE_CONTENT` | `true` also records the text of messages and answers. Off by default |
@@ -85,7 +91,7 @@ Never commit `.env`. Git already ignores it.
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 22 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 28 questions to the real coach; needs the key and the games
 ```
 
 Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.
@@ -97,11 +103,12 @@ the coach. The last lines of each file say how.
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the six pages, and the HTML, CSS and JavaScript that draw them |
-| `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the seven pages, and the HTML, CSS and JavaScript that draw them |
+| `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its instruction, its loop and its tools |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
-| `padelbuddy/data.py`, `store.py`, `names.py` | The games, the saved goals and results, and the players' names |
+| `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, Club), and the players' names |
+| `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
 | `padelbuddy/evaluate.py`, `evals/` | The evaluation of the coach |
 | `tests/` | The tests |
@@ -109,7 +116,7 @@ the coach. The last lines of each file say how.
 More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
-- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's tools does.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's twelve tools does, and three real conversations.
 
 ## How it is deployed
 
@@ -133,6 +140,7 @@ If a page shows an error right after an update, reboot the app from its menu in 
 
 - The coach is an AI and can make mistakes. The app says so on the page.
 - There is no login: everyone who opens the app sees the same goals and saved results, and can change or delete them.
-  Do not save anything private.
+  In Club, anyone can write under any name. Do not save or write anything private.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
-- The project started from the course template and follows the examples from the classes.
+- The project started from the course template and follows the examples from the classes. The court in 3D uses the
+  [three.js](https://threejs.org) library.
