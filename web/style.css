@@ -9,7 +9,7 @@
 .pb .in{width:min(1320px,100% - max(10vw,32px));margin-inline:auto}
 
 /* first screen */
-.hero{position:relative;color:#fff;background:radial-gradient(90% 80% at 68% 45%,#2a74ea 0,#1456c4 38%,#0a2f78 72%,#07142e 100%);height:max(720px,min(100vh,980px));overflow:hidden;isolation:isolate}
+.hero{position:relative;z-index:2;color:#fff;background:radial-gradient(90% 80% at 68% 45%,#2a74ea 0,#1456c4 38%,#0a2f78 72%,#07142e 100%);height:max(720px,min(100vh,980px));overflow:hidden;isolation:isolate}
 .bar{position:fixed;z-index:20;inset:0 0 auto;display:flex;align-items:center;gap:8px;padding:18px max(5vw,16px);color:#fff;transition:background .3s,padding .3s}
 .bar.on{background:#07142ef2;padding-block:11px}
 .logo{background:none;border:0;padding:0;font-stretch:125%!important;font-weight:800!important;font-size:20px!important;letter-spacing:-.03em;display:flex;gap:10px;align-items:center}
@@ -129,7 +129,7 @@
 /* shots + the court from above */
 .shots{padding-block:clamp(56px,7vw,104px)}
 .two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(32px,6vw,96px);margin-top:clamp(36px,5vw,72px);align-items:start}
-.above{position:sticky;top:24px}
+.above{position:sticky;top:104px}
 .flat{position:relative;aspect-ratio:1/1;background:#1a63dc;border-radius:6px;overflow:hidden;box-shadow:0 0 0 12px #0b2f77}
 .cap{margin-top:32px;font-size:17px;max-width:44ch}
 .cap b{font-weight:700}
