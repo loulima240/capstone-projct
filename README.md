@@ -14,13 +14,14 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
 | Page | What it is for |
 |---|---|
+| Welcome | The first page without an account: create one, sign in, or look around first |
 | Home | The season in numbers and the leading players |
 | Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
-| Club | Open games to join, when each player is free, who to play with, and a chat |
+| Club | Open games to join, when each player is free, who to play with, and a chat. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
-| Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm |
-| Profile | Choose which player you are, and the other pages open on that player |
+| Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player |
+| Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours |
 | About | What the app is for, how to start, and who made it |
 
 Questions to try in Coach:
@@ -83,12 +84,29 @@ They go in `.env`. Only the first is always needed. `padelbuddy/config.py` expla
 |---|---|
 | `ANTHROPIC_API_KEY` | The key for the model |
 | `MODEL` | Another Claude model. Empty means `claude-haiku-5-5` |
-| `MONGODB_URI` | Games, goals, results and the Club page in MongoDB. Empty means files in `data/` |
+| `MONGODB_URI` | Games, goals, results, accounts and the Club page in MongoDB. Empty means files in `data/` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Both together turn tracing on |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENABLED`, `LANGFUSE_TRACING_ENVIRONMENT` | Where traces go, a switch to turn them off, and a label for them |
 | `TRACE_CONTENT` | `true` also records the text of messages and answers. Off by default |
 
 Never commit `.env`. Git already ignores it.
+
+### Accounts
+
+Accounts with email and password work without any setup. "Continue with Google" shows only when the secrets of the app
+have the part below, with the id and the secret of an OAuth client made in the Google Cloud Console. On your computer
+the file is `.streamlit/secrets.toml`, which stays out of Git; online, it is the Secrets of Streamlit Cloud.
+`redirect_uri` has to be the address of the app followed by `/oauth2callback`, the same here and in the Google Cloud
+Console.
+
+```toml
+[auth]
+redirect_uri = "https://padelbuddy-nova.streamlit.app/oauth2callback"
+cookie_secret = "a long random text"
+client_id = "..."
+client_secret = "..."
+server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+```
 
 ## Tests and evaluation
 
@@ -121,12 +139,13 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the eight pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the nine pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
-| `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, Club), and the players' names |
+| `padelbuddy/accounts.py`, `web/visitor.py` | Signing up and in, and who is visiting |
+| `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
 | `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
@@ -144,7 +163,8 @@ The app runs on [Streamlit Community Cloud](https://docs.streamlit.io/deploy/str
 `main` branch, with `app.py` and Python 3.12. Each merge to `main` updates it. To deploy a copy:
 
 1. In Streamlit Community Cloud, create an app from the repository, with branch `main`, file `app.py` and Python 3.12.
-2. In the app's Secrets, write the same settings as in `.env`, each value in quotes and with no `[section]` above:
+2. In the app's Secrets, write the same settings as in `.env`, each value in quotes and with no `[section]` above
+   (`[auth]`, for Google, goes after them):
 
    ```toml
    ANTHROPIC_API_KEY = "..."
@@ -165,8 +185,9 @@ If a page shows an error right after an update, reboot the app from its menu in 
 ## Good to know
 
 - The coach is an AI and can make mistakes. The app says so on the page.
-- There is no login: everyone who opens the app sees the same goals and saved results, and can change or delete them.
-  In Club, anyone can write under any name. Do not save or write anything private.
+- Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can change or
+  delete them. Only writing in Club needs an account. Do not save or write anything private.
+- The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
   users, unless `TRACE_CONTENT` is `true`.

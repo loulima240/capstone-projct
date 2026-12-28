@@ -66,9 +66,6 @@ function formWindow(root, title, fields, button, then) {
   return box;
 }
 
-const newcomer = (root, on) => formWindow(root, "Welcome to the club", '<label>Your name<input name="name" required minlength="3" maxlength="40" autocomplete="name"></label>',
-  "Enter", ({ name }) => on.act({ do: "enter", new: true, name }));
-
 // Opening a game. With `other`, a suggested player: at a time that suits both.
 function openForm(root, data, on, me, other) {
   const [name, part] = (other?.shared[0] || "").split(" "), day = new Date(`${data.today}T12:00`);
@@ -89,7 +86,7 @@ function listen(root, on) {
 }
 
 function render(root, data, on) {
-  const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.names, data.problem]);
+  const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.problem]);
   const wait = root.querySelector("dialog[open], .sheet:not([hidden])");
   // nothing new, or the user is filling in a form or using the menu: leave the page as it is
   if (root.querySelector(".pb") && (same === root.seen || wait)) {
@@ -109,12 +106,12 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb club">${data.problem ? `<p class="toast" role="alert">${esc(data.problem)}</p>` : ""}
   <section class="you clubtop">${menu("Club")}<div class="in youin"><div><h1>Find<br>your four</h1>
       <p>Open a game, take a seat and sort out the rest in the chat.</p>
-      <div class="go"><button class="dark" data-open>Open a game</button>${me ? `<button class="next" data-enter>${called(me.player)}</button>` : `<button class="next" data-enter>Say who you are</button>`}</div></div>
+      <div class="go"><button class="dark" data-open>Open a game</button>${me ? `<button class="next" data-page="Profile">${called(me.player)}</button>` : `<button class="next" data-enter>Join the club</button>`}</div></div>
     <div class="nextup">${plan(next, me)}<p>${next ? `<b>${mine[0] ? "Your next game" : "Next with a free seat"}</b>${dayName(next, today)}, ${esc(next.time)}, ${esc(next.place)}` : "<b>No open games yet</b>Take a seat to open the first one."}</p></div></div></section>
   <section class="opens"><div class="in" ${first}><h2>Open games.</h2>
     ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
   <section class="yours"><div class="in" ${first}><div><h2>When can you play?</h2>
-      ${me ? `<p class="lead-in">Choose the times that usually suit you. The numbers say how many others are free.</p>${weekGrid(me, data.free)}` : `<p class="lead-in">Say who you are, and choose the times that suit you.</p><button class="lime" data-enter>Say who you are</button>`}</div>
+      ${me ? `<p class="lead-in">Choose the times that usually suit you. The numbers say how many others are free.</p>${weekGrid(me, data.free)}` : `<p class="lead-in">With an account, you choose the times that suit you and see who else is free.</p><button class="lime" data-enter>Create your account</button>`}</div>
     ${me ? `<div class="card2"><h3>Your side</h3>${chips("side", { left: "Left", right: "Right", both: "Both" }, me.side)}<h3>You want a game that is</h3>${chips("mood", MOODS, me.mood)}
       <h3><label for="pb-about">About you</label></h3><form id="pb-aboutform"><input id="pb-about" maxlength="140" autocomplete="off" placeholder="I play after work, near the river" value="${esc(me.about)}"><button class="next">Save</button></form></div>` : ""}</div></section>
   ${me ? `<section class="mates2"><div class="in" ${first}><h2>Good games for you.</h2>
@@ -123,11 +120,10 @@ function render(root, data, on) {
   <section class="talks" id="pb-chat"><div class="in"><h2>Club chat.</h2><div class="box"><div class="rooms" role="group" aria-label="Chats"></div>
     <div class="talkbox"><div class="log" aria-live="polite" tabindex="0"></div>
       <form id="pb-sayform"><input id="pb-say" maxlength="400" autocomplete="off" aria-label="Your message"><button class="dark">Send</button></form>
-      <small>There are no passwords here: anyone can write under any name. Do not share phone numbers or addresses.</small></div></div></div></section>${footer()}</div>`;
+      <small>${me ? "" : "You need an account to write. "}Everyone can read the club chat: do not share phone numbers or addresses.</small></div></div></div></section>${footer()}</div>`;
 
   const all = (q) => [...root.querySelectorAll(q)], q = (s) => root.querySelector(s), say = q("#pb-say");
-  const enter = () => findPlayer(root, (name) => name === "+" ? newcomer(root, on) : on.act({ do: "enter", name }),
-    { title: "Who are you?", players: data.names, chosen: me?.player, more: [["+", "I am new here"]] });
+  const enter = () => on.page("Welcome");  // to write here, a person needs an account
   const card = (change) => {  // the week and the choices are saved a moment after the last click
     root.edits = { ...root.edits, ...change };
     Object.assign(me, change);

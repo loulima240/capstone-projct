@@ -20,7 +20,8 @@ if "chat" not in st.session_state:  # once per browser tab
     st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
 chat = st.session_state.chat
 me = st.session_state.get("me")  # the player the user chose in Profile
-who = names.name(me or st.session_state.get("players_name") or "P01")
+# the questions to start with are about a player with games: a new one has none yet
+who = names.name(me if me in names.NAMES else st.session_state.get("players_name") or "P01")
 
 draw.full_window()
 result = draw.draw("coach", {

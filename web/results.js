@@ -37,6 +37,7 @@ const field = (id, name, label, value, more = "") => `<label ${more}>${label}<in
 
 function render(root, data, on) {
   const p = data.photo, good = p && p.kind !== "not results" && p.matches, act = (what, more) => on.act({ do: what, ...more });
+  const all4 = data.name === "*", known = [...data.new_players, ...data.players];  // everyone on the photo, or one player
   const wins = data.saved.filter((r) => r.won).length;
   const problems = data.problems.length ? `<ul class="problems" role="alert">${data.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : "";
   const picture = !data.file ? SHEET : data.file.url.startsWith("data:image") ? `<img src="${esc(data.file.url)}" alt="The photo you chose">` : `<div class="pdf">${esc(data.file.name)}</div>`;
@@ -45,18 +46,18 @@ function render(root, data, on) {
   <section class="drop">${menu("Results")}
     <div class="in dropin"><div><h1>${good ? esc(p.event || "Your results") : "From a photo<br>to your history"}</h1>
       ${data.busy ? '<p role="status">Reading the names and the scores. This takes a few seconds.</p>' : good ? `<p>Check what was read before you save. Nothing is saved until you say so.</p><button class="next" data-again>Use another photo</button>`
-        : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of a match or a tournament sheet. An AI reads it, and you check it before it is saved."}</p>
+        : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
       <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf"></label>`}
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}${good ? "" : problems}</div>
     <div class="paper ${data.busy ? "reading" : ""}">${picture}</div></div></section>
 
-  ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Which name is you?</h2>
-    <div class="chips" role="group" aria-label="Your name on the photo">${p.names.map((n) => `<button data-name="${esc(n)}" aria-pressed="${n === data.name}">${esc(n)}</button>`).join("")}</div>
+  ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Whose results do you want to save?</h2>
+    <div class="chips" role="group" aria-label="Whose results"><button data-name="*" aria-pressed="${all4}">Everyone on it</button>${p.names.map((n) => `<button data-name="${esc(n)}" aria-pressed="${n === data.name}">${esc(n)}</button>`).join("")}</div>
     ${p.matches.length ? `<div class="when">${field("pb-date", "date", "Date played", p.date)}
-      <label>Save to<select id="pb-code"><option value="">A new player, by name</option>${options([...data.new_players, ...data.players], data.me)}</select></label>
-      ${field("pb-new", "new", "Your name, to find your results next time", data.name, 'class="new"')}</div>
+      ${all4 ? "" : `<label>Save to<select id="pb-code"><option value="">A new player, by name</option>${options(known, known.find((code) => (people[code] || code) === data.name))}</select></label>
+      ${field("pb-new", "new", "The player's name, to find these results next time", data.name, 'class="new"')}`}</div>
     <div class="edit">${p.matches.map((r, i) => `<fieldset data-row="${i}"><legend>${esc(r.round || `Match ${i + 1}`)}</legend>
-      ${field(`pb-w${i}`, "partner", "With", r.partner)}${field(`pb-a${i}`, "opponents", "Against", r.opponents)}${field(`pb-s${i}`, "score", "Score, your games first", r.score, 'class="sc"')}
+      ${field(`pb-w${i}`, "partner", all4 ? "First pair" : "With", r.partner)}${field(`pb-a${i}`, "opponents", all4 ? "Second pair" : "Against", r.opponents)}${field(`pb-s${i}`, "score", all4 ? "Score, first pair first" : "Score, their games first", r.score, 'class="sc"')}
       <output></output><label class="tick"><input type="checkbox" id="pb-t${i}" checked>Save this match</label></fieldset>`).join("")}</div>
     ${problems}<button class="dark save"></button>` : ""}</div></section>` : ""}
 
@@ -82,7 +83,7 @@ function render(root, data, on) {
 
   const verdict = (box, score) => {
     const { problem, won } = judge(score);
-    box.querySelector("output").textContent = problem || (won ? "Won" : "Lost");
+    box.querySelector("output").textContent = problem || (all4 && !box.classList.contains("change") ? `${won ? "First" : "Second"} pair won` : won ? "Won" : "Lost");
     box.classList.toggle("bad", !!problem);
     return !problem;
   };
@@ -103,13 +104,13 @@ function render(root, data, on) {
   let ready = [];
   const check = () => {
     window.pbDraft = { key, ...Object.fromEntries(inputs.map((i) => [i.id, i.type === "checkbox" ? i.checked : i.value])) };
-    $(".new").hidden = !!$("#pb-code").value;
+    if (!all4) $(".new").hidden = !!$("#pb-code").value;
     ready = all("[data-row]").filter((box) => verdict(box, values(box).score) && box.querySelector("[type=checkbox]").checked)
       .map((box) => ({ round: p.matches[box.dataset.row].round, ...values(box) }));
-    $(".save").textContent = ready.length === 1 ? "Save 1 result" : `Save ${ready.length} results`;
+    $(".save").textContent = ready.length === 1 ? "Save 1 match" : `Save ${ready.length} matches`;
     $(".save").disabled = !ready.length;
   };
   form.oninput = check;
   check();
-  $(".save").onclick = () => act("save", { player: $("#pb-code").value || $("#pb-new").value, is_new: !$("#pb-code").value, date: $("#pb-date").value, rows: ready });
+  $(".save").onclick = () => all4 ? act("save", { date: $("#pb-date").value, rows: ready }) : act("save", { player: $("#pb-code").value || $("#pb-new").value, is_new: !$("#pb-code").value, date: $("#pb-date").value, rows: ready });
 }

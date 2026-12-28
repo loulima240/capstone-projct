@@ -3,8 +3,8 @@ Draws a page of ours inside Streamlit. A page is one file of JavaScript (home.js
 they share (common.js), the help (help.js, with its questions in help_questions.js), the court in 3D
 (court.js) and the look (style.css). `data` goes to the JavaScript, with the players' names; what the user
 chooses there comes back in the result: `player` (a code), `match` (a game), `only` (whose matches), `act`
-(what to do, with its details, such as {"do": "ask", "text": ...}), `page` (a page of the menu) and `news`
-(nothing was chosen: only read again).
+(what to do, with its details, such as {"do": "ask", "text": ...}), `page` (a page of the menu), `news`
+(nothing was chosen: only read again) and `back` (the token of a browser that is still signed in: visitor.py).
 loading() is what shows while the data is read.
 """
 from contextlib import contextmanager
@@ -13,6 +13,7 @@ from functools import cache, partial
 import streamlit as st
 
 from padelbuddy import config, names
+from web import visitor
 
 WEB = config.ROOT / "web"
 
@@ -51,17 +52,24 @@ def loading(text, whole=True):
         screen.empty()
 
 
-@cache  # the files are read once per run of the app
 def component(name):
-    files = ("common.js", "help_questions.js", "help.js", "court.js", f"{name}.js")
-    script = "".join((WEB / file).read_text(encoding="utf-8") for file in files)
-    return st.components.v2.component(name, css=(WEB / "style.css").read_text(encoding="utf-8"), js=script)
+    # style.css is the last one: read() takes the others as JavaScript
+    order = ("common.js", "help_questions.js", "help.js", "court.js", f"{name}.js", "style.css")
+    files = [WEB / file for file in order]
+    return read(name, *files, changed=max(file.stat().st_mtime for file in files))
+
+
+@cache  # the files are read again only when one of them changed: the site takes new ones without restarting
+def read(name, *files, changed):
+    *scripts, style = [file.read_text(encoding="utf-8") for file in files]
+    return st.components.v2.component(name, css=style, js="".join(scripts))
 
 
 def draw(name, data, key):
     """Draws the page called `name`. A click that opens another page goes straight to it, in follow()."""
     leave = partial(follow, name, key)
-    return component(name)(key=key, data={**data, "people": names.NAMES}, on_player_change=leave,
+    return component(name)(key=key, data={**data, "people": names.NAMES, **visitor.for_the_page()},
+                           on_player_change=leave, on_back_change=partial(visitor.back, key),
                            on_match_change=leave, on_page_change=leave,
                            on_only_change=lambda: None, on_act_change=lambda: None,
                            on_news_change=lambda: None)
@@ -82,18 +90,9 @@ def follow(name, key):
         st.session_state.matches_match = result.match
         go("matches", name)
     if result.page:
+        if result.page == "Welcome":
+            st.session_state.came_from = name  # after signing in, the person goes back there
         go(result.page.lower(), name)
-
-
-def become(me, recorded):
-    """The user says which player they are (None: nobody), and the other pages open on that player.
-    recorded=False: a new player, without games to show."""
-    st.session_state.me = me
-    st.session_state.matches_player = me if recorded else None
-    if recorded:
-        st.session_state.players_name = me
-    if "results" in st.session_state:
-        st.session_state.results["who"] = None  # it opens on the user again
 
 
 def go(page, here):

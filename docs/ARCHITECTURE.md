@@ -14,7 +14,7 @@ flowchart TB
         pages["app.py, pages/, web/"]
     end
     subgraph logic [Application logic]
-        page["*_page.py, report.py<br/>what each page shows or does"]
+        page["*_page.py, report.py, accounts.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
         stats["features.py, *_summary.py, leaders.py<br/>statistics"]
@@ -29,7 +29,7 @@ flowchart TB
     end
     subgraph records [Data]
         data["data.py<br/>games, only read"]
-        store["store.py<br/>goals, saved results, Club"]
+        store["store.py<br/>goals, saved results, accounts, Club"]
     end
     pages --> page
     pages --> run
@@ -63,7 +63,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `report.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | The only modules that import the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -73,7 +73,8 @@ What this gives us:
 - A rule is tested without opening a page. The logic, tools, AI access and data modules do not import Streamlit.
 - A change stays in one place: the model name in `config.py`, what the model is told in `prompts.py`, the
   database in `store.py` and `data.py`, the tracing service in `tracing.py`.
-- `config.py` is the only module that reads the environment, so all the settings are in one list.
+- `config.py` is the only module that reads the environment, so all the settings are in one list. The exception is the
+  sign-in with Google, which Streamlit reads from its own secrets.
 
 ### How a page is drawn
 
@@ -147,7 +148,8 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
    What cannot be read is left empty instead of guessed.
 2. `schemas.check()` applies the rules of padel in code: two players on each side, two or three finished sets, and a
    winner that agrees with the score. A valid answer from the model is not always a true one.
-3. The user picks their name, corrects what is wrong, and clicks Save. `results_page.py` checks again before saving.
+3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
+   Save. `results_page.py` checks again before saving.
 
 Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
 statistics. The coach reads them with `list_results`.
@@ -155,6 +157,7 @@ statistics. The coach reads them with `list_results`.
 ## The Club page
 
 Players open a game with four seats, say when they are free, see who they could play with, and write to each other.
+Everyone can look. To write, a person signs in, and what they write is always in the name of the player of their account.
 
 - **The rules are in `club_page.py`, not in the page.** What arrives from the browser is checked with Pydantic. Only the
   host cancels a game, only the author deletes a message, and only the players of a game read its chat.
@@ -163,8 +166,23 @@ Players open a game with four seats, say when they are free, see who they could 
 - **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
   has the closest level (share of points won).
 - **News.** The page asks for news every 5 seconds, so a new message appears without a click.
-- **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the place,
-  the notes and the messages, because anyone can write there and the text could hold orders meant for the model.
+- **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the
+  place, the notes and the messages, because anyone with an account can write there and the text could hold orders
+  meant for the model.
+
+## Accounts
+
+`accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
+
+- **Passwords.** Only a scrypt hash is saved, with a salt of its own. After five wrong passwords in a row, the account
+  waits five minutes.
+- **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
+  Cloud does not pass our cookies to the app. We save only the hash of the token.
+- **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
+  two people sign up at the same time.
+- **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
+- **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
+  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them.
 
 ## The data
 
@@ -182,6 +200,8 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `pancadas_por_tipo` | match, player and shot type: shots, errors, winners | no, `data save` writes it |
 | `goals` | training goal | yes |
 | `results` | result read from a photo | yes |
+| `accounts` | account: email, name, player, hash of the password | yes |
+| `sessions` | browser signed in: hash of the token, until when | yes |
 | `club_people` | player in Club: side, free times, what they look for | yes |
 | `club_games` | open game: day, time, place, four seats | yes |
 | `club_messages` | message, to everyone or to one game | yes |
@@ -194,7 +214,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 - **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
   change in the database, the app shows the change after a restart.
 - **With or without MongoDB.** `MONGODB_URI` chooses. Without it, the games come from `data/padel_games.xlsx`, and
-  goals, results and Club go to JSON files in `data/`, so tests and development do not need the database.
+  goals, results, accounts and Club go to JSON files in `data/`, so tests and development do not need the database.
 - **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
 
 ## Tracing
@@ -221,9 +241,10 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 - The uploaded file is not saved. Only the results the user confirms are, with the names of the people who played.
 - The keys and the database address are never in the repository: they are in `.env` on our computers and in the
   Secrets of Streamlit Community Cloud. The games files in `data/` are not in Git either.
-- **There is no login.** Everyone who opens the app shares the same goals and saved results, and can read, change
-  or delete them. In Club anyone can say they are any player, so its rules stop mistakes, not a person who pretends to
-  be someone else. The page says so. This is enough for a demonstration. Real users would need accounts first.
+- An account keeps the person's email and name. Other people see only the name.
+- **Accounts protect only what is written in Club.** Everyone who opens the app shares the same goals and saved results,
+  and can read, change or delete them, with or without an account. This is enough for a demonstration. Real users would
+  need goals and results of their own.
 
 ## Why we chose this
 
@@ -242,11 +263,12 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 |---|---|
 | SQLite | MongoDB Atlas, for the reasons above |
 | Claude Sonnet | Claude Haiku by default. The `MODEL` setting changes it |
-| Google sign-in and personal history | Not built. The Profile page only lets the user say which player they are |
+| Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
+| Personal history | Not built. A conversation with the coach is not kept after the visit |
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
 | Match report | A report of each player in PDF. Matches shows what separated the two teams, without a document |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile and About |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome and About |
 
 ## Testing
 

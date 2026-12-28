@@ -81,6 +81,27 @@ def test_correcting_a_score_changes_who_won():
     assert saved()[0]["won"] is True
 
 
+def test_a_sheet_is_saved_for_everyone_on_it_and_only_once():
+    rows = [results_page.all_matches(PHOTO)[i] for i in (0, 2)]  # the group match has a wrong set
+    rows[0]["partner"] = "Marco Pires, Rui"  # corrected by the user: a player of the games data
+    for _ in range(2):  # the same photo twice
+        assert results_page.save_everyone(PHOTO, DAY, rows) == []
+    by_player = {row["player"]: row for row in saved() if row["round"] == "semi-final"}
+    assert len(saved()) == 8 and set(by_player) == {"P07", "Rui", "Eva", "Tom"}
+    assert (by_player["P07"]["partner"], by_player["P07"]["score"], by_player["P07"]["won"]) == (
+        "Rui", "3-6 4-6", False)
+    assert (by_player["Eva"]["opponents"], by_player["Eva"]["score"], by_player["Eva"]["won"]) == (
+        "Marco Pires, Rui", "6-3 6-4", True)
+
+
+def test_with_one_problem_nobody_gets_a_result():
+    rows = results_page.all_matches(PHOTO)
+    assert "(6-5) is not a finished padel set" in results_page.save_everyone(PHOTO, DAY, rows)[0]
+    rows = [{**rows[0], "partner": "Ana Silv..., Rui"}]
+    assert "cut off" in results_page.save_everyone(PHOTO, DAY, rows)[0]
+    assert saved() == []
+
+
 # the page
 
 def test_a_result_corrected_by_name_keeps_the_code():

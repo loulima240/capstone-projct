@@ -36,8 +36,8 @@ const HELP = {
       "answer": "Each player has their winners, errors, shots and the distance they ran. Choose one to open their page." }
   ],
   "Club": [
-    { "ask": "How do I say who I am?", "at": ".clubtop [data-enter]",
-      "answer": "Choose this button and find your name, or enter as a new player. After that you can take seats, open games and write in the chat." },
+    { "ask": "Do I need an account?", "at": ".clubtop .next",
+      "answer": "Everyone can look. To take a seat, open a game or write in the chat, you sign in, and nobody else can write in your name." },
     { "ask": "How do I join a game?", "at": ".courts, .opens .dark",
       "answer": "Each court is a game, and a + is a free seat. Choose the side you want to play on. With no games yet, you can open the first one." },
     { "ask": "How do I open a game?", "at": ".clubtop [data-open]",
@@ -59,25 +59,33 @@ const HELP = {
   ],
   "Results": [
     { "ask": "How do I save a result?", "at": ".up, .dropin h1",
-      "answer": "Choose a photo or a PDF of the score sheet. An AI reads the names and the scores, and you only save after you check them." },
+      "answer": "Choose a photo or a PDF of the score sheet. An AI reads it, you check it, and you save it for everyone on the sheet or for one player." },
     { "ask": "What makes a good photo?", "at": ".paper",
       "answer": "The whole sheet, straight, in good light, with the names and the scores easy to read. If something was read wrong, correct it before you save." },
-    { "ask": "Where are my results?", "at": "#pb-who, .kept h2",
+    { "ask": "Where are the saved results?", "at": "#pb-who, .kept h2",
       "answer": "They stay in this part of the page. Choose a player to see what was saved for them." },
     { "ask": "Do they change my statistics?", "at": ".kept .lead-in",
       "answer": "No. A photo only has the score, so these results stay apart from the shots and the movement on the page of each player." }
   ],
   "Profile": [
     { "ask": "How do I choose my player?", "at": "#pb-me",
-      "answer": "Choose this button and find your name. The other pages then open on you, and the coach knows who is asking." },
+      "answer": "Choose this button and find your name. The other pages then open on you. With an account, that player is yours alone." },
     { "ask": "What is on my card?", "at": ".card",
       "answer": "Your place among the players, your side of the court, the points and matches you won, how much you run and your time at the net." },
     { "ask": "Where are my goals and my results?", "at": ".mine, .card",
       "answer": "Under the card, after you choose your player. From there you open the coach, your saved results and your page." }
   ],
+  "Welcome": [
+    { "ask": "What do I get with an account?", "at": ".firsts",
+      "answer": "You can join games and write in the Club, always in your own name, and your goals and results are waiting for you the next time." },
+    { "ask": "Can I look without an account?", "at": ".look",
+      "answer": "Yes. Choose Look around first. Every page is open to read, and you can create the account later with Join, in the menu." },
+    { "ask": "What if I have no recorded matches?", "at": ".later",
+      "answer": "You can still find people to play with, set goals and save your scores. These numbers come when your matches are recorded." }
+  ],
   "About": [
-    { "ask": "Where do I start?", "at": ".path [data-page=Profile]",
-      "answer": "Say who you are first, and the other pages open on you. Each line opens the page it is about." },
+    { "ask": "Where do I start?", "at": ".path button",
+      "answer": "Create your account, or say who you are if you have one. Then the other pages open on you. Each line opens the page it is about." },
     { "ask": "What if I have no matches recorded?", "at": ".know",
       "answer": "You can still find games in Club and save scores in Results. The statistics need recorded matches." },
     { "ask": "Where do the numbers come from?", "at": "#how .trio",
