@@ -211,6 +211,29 @@ class FileClub:
         data["messages"] = [m for m in data["messages"] if (m["id"], m["player"]) != (message_id, player)]
         self.write(data)
 
+    def rename(self, old, new):
+        """All that the player `old` has here is now of `new`."""
+        data = self.read()
+        data["people"] = [p for p in data["people"] if p["player"] != new]
+        for row in data["people"] + data["messages"]:
+            if row["player"] == old:
+                row["player"] = new
+        for game in data["games"]:
+            game["host"] = new if game["host"] == old else game["host"]
+            game["seats"] = [new if player == old else player for player in game["seats"]]
+        self.write(data)
+
+    def remove(self, player):
+        """The player's card, messages and seats, and the games they opened, with their chats."""
+        for game in self.games():
+            self.delete_game(game["id"], player)
+        data = self.read()
+        data["people"] = [p for p in data["people"] if p["player"] != player]
+        data["messages"] = [m for m in data["messages"] if m["player"] != player]
+        for game in data["games"]:
+            game["seats"] = [None if seated == player else seated for seated in game["seats"]]
+        self.write(data)
+
 
 class MongoClub:
     """The same in the collections club_people, club_games and club_messages. Many people use the page at
@@ -254,6 +277,20 @@ class MongoClub:
     def delete_message(self, message_id, player):
         self.db["club_messages"].delete_one({"id": message_id, "player": player})
 
+    def rename(self, old, new):
+        self.db["club_people"].delete_many({"player": new})
+        self.db["club_people"].update_many({"player": old}, {"$set": {"player": new}})
+        self.db["club_messages"].update_many({"player": old}, {"$set": {"player": new}})
+        self.db["club_games"].update_many({"host": old}, {"$set": {"host": new}})
+        self.db["club_games"].update_many({"seats": old}, {"$set": {"seats.$": new}})  # $: the seat found
+
+    def remove(self, player):
+        for game in self.db["club_games"].find({"host": player}):
+            self.delete_game(game["id"], player)
+        self.db["club_people"].delete_many({"player": player})
+        self.db["club_messages"].delete_many({"player": player})
+        self.db["club_games"].update_many({"seats": player}, {"$set": {"seats.$": None}})
+
 
 class FileAccounts:
     """The accounts and who is signed in, in data/accounts.json. No two accounts have the same email or
@@ -280,6 +317,9 @@ class FileAccounts:
 
     def players(self):
         return [a["player"] for a in self.read()["accounts"]]
+
+    def names(self):
+        return [a["name"] for a in self.read()["accounts"]]
 
     def add(self, account):
         data = self.read()
@@ -319,6 +359,13 @@ class FileAccounts:
         data["sessions"] = [s for s in data["sessions"] if s["email"] != email]
         self.write(data)
 
+    def delete(self, email):
+        """The account, and it is signed out everywhere."""
+        self.end_sessions(email)
+        data = self.read()
+        data["accounts"] = [a for a in data["accounts"] if a["email"] != email]
+        self.write(data)
+
 
 class MongoAccounts:
     """The same in the collections accounts and sessions. The unique indexes are what refuses a second
@@ -338,6 +385,9 @@ class MongoAccounts:
 
     def players(self):
         return self.accounts.distinct("player")
+
+    def names(self):
+        return self.accounts.distinct("name")
 
     def add(self, account):
         try:
@@ -367,6 +417,10 @@ class MongoAccounts:
 
     def end_sessions(self, email):
         self.sessions.delete_many({"email": email})
+
+    def delete(self, email):
+        self.accounts.delete_one({"email": email})
+        self.end_sessions(email)
 
 
 @cache  # the indexes are asked for once per program

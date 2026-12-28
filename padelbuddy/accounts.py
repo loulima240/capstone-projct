@@ -76,9 +76,11 @@ def new_session(email):
 def name_taken(name):
     """If somebody already has this name, written in any way: 'ines' and 'Inês'. A player of the games data
     is free until an account has them: who signs up with that name is that player."""
-    taken = store.make_accounts().players()
+    accounts = store.make_accounts()
+    taken = accounts.players()
     if names.code(name) in names.NAMES:
         return names.code(name) in taken
+    taken += accounts.names()  # who is now a recorded player may go back to their own name
     taken += [person["player"] for person in store.make_club().people()]
     return names.simple(name) in [names.simple(names.name(player)) for player in taken]
 
@@ -145,6 +147,18 @@ def sign_out(token):
     store.make_accounts().end_session(token_hash(token))
 
 
+def delete(account):
+    """The account and all that was written with it: who is signed in, the Club, and the goals of a player
+    who exists only here. Goals and results of a recorded player are about the games data, so they stay."""
+    store.make_accounts().delete(account["email"])
+    store.make_club().remove(account["player"])
+    if account["player"] not in names.NAMES:
+        goals = store.make_store()
+        for goal in goals.all_goals():
+            if goal["player"] == account["player"]:
+                goals.delete_goal(goal["id"])
+
+
 # ---------------------------------------------------------------- which player the account is
 
 def free_players(players):
@@ -161,4 +175,6 @@ def play_as(account, player):
         raise Problem("Choose a player from the list.")
     if not store.make_accounts().change(account["email"], {"player": player}):
         raise Problem(f"Another account is already {names.name(player)}.")
+    if player != account["player"]:  # their card, games and messages in the Club go with them
+        store.make_club().rename(account["player"], player)
     return {**account, "player": player}

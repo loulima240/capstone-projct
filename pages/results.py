@@ -19,6 +19,13 @@ if not config.API_KEY:
     st.stop()
 tracing.setup()
 
+
+def saved_note(words):
+    """What the page says after saving: a match that was already there is not saved twice."""
+    added = len(results.all_results()) - len(rows)
+    return words.format(added) if added else "These matches were already saved. Nothing was added."
+
+
 # What the user is doing, kept when they open another page.
 page = st.session_state.setdefault("results", {
     "file": None,  # the photo or PDF: its name, media type and content (a data URL)
@@ -63,14 +70,14 @@ if action := result.act:
             page["problems"] = results_page.save_everyone(photo, action["date"], action["rows"])
             if not page["problems"]:
                 page.update(file=None, photo=None, name=None, who=None,
-                            note=f"Matches saved for everyone: {len(action['rows'])}. Choose a player below.")
+                            note=saved_note("Saved for everyone on the sheet. Choose a player below."))
         case "save" if photo and page["name"]:
             page["problems"] = results_page.save(
                 photo, page["name"], action["player"], action["date"], action["rows"],
                 taken=players + list(names.NAMES.values()) + saved_names if action["is_new"] else None)
             if not page["problems"]:
                 page.update(file=None, photo=None, name=None, who=action["player"].strip(),
-                            note=f"{len(action['rows'])} saved. The coach can see them too.")
+                            note=saved_note("{} saved. The coach can see them too."))
         case "who":
             page.update(who=action["who"], editing=None, deleting=None)
         case "edit":
@@ -79,7 +86,7 @@ if action := result.act:
             page["problems"] = results_page.correct(page["editing"], action["fields"])
             if not page["problems"]:
                 page.update(editing=None, who=names.code(action["fields"]["player"].strip()),
-                            note="The result was changed.")
+                            note="The result was changed, for everyone who has this match saved.")
         case "delete":  # deleting cannot be undone, so the page asks first
             page.update(deleting=action["id"], editing=None)
         case "answer":

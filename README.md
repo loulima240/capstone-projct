@@ -26,6 +26,7 @@ in `data/accounts.json` without it. "Continue with Google" shows only when the s
 below, with the id and the secret of an OAuth client made in the Google Cloud Console. On your computer it is
 `.streamlit/secrets.toml`, which stays out of Git; online, the Secrets of Streamlit Cloud. `redirect_uri` has
 to be the address of the app followed by `/oauth2callback`, the same here and in the Google Cloud Console.
+Who has an account can delete it in Profile: the email, the password hash and what they wrote in the Club go.
 
 ```toml
 [auth]
