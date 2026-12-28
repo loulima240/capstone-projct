@@ -22,7 +22,7 @@ const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</d
 
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
-  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. Ask me what a player does well, what to practise or who to play with. I can also keep training goals.` };
+  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. Ask me what a player does well, what to practise, who to play with or how to beat an opponent. I can also keep training goals.` };
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
   <aside>

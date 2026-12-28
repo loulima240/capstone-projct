@@ -19,7 +19,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field, ValidationError
 
-from padelbuddy import data, features, names, store, tracing
+from padelbuddy import data, features, names, player_summary, store, tracing
 
 # ---------------------------------------------------------------- arguments
 
@@ -43,6 +43,15 @@ class PlayerMovement(BaseModel):
 
 class PlayerPartners(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
+
+
+class PlayerOpponents(BaseModel):
+    player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
+
+
+class HeadToHead(BaseModel):
+    player: Player = Field(description="The code, such as P07, or full name of who wants the advice")
+    opponent: Player = Field(description="The code, such as P12, or full name of who is on the other team")
 
 
 class PairResults(BaseModel):
@@ -166,6 +175,64 @@ def player_partners(args):
             "partners": named(rows, "partner")}
 
 
+def games_against(player):
+    """The player's games, with one row for each opponent: two rows per game."""
+    games = features.table("jogadores")
+    mine = games[games["jogador"] == player]
+    both = mine.merge(games[["relatorio", "equipa", "jogador"]], on="relatorio", suffixes=("", "_opponent"))
+    return both[both["equipa"] != both["equipa_opponent"]]
+
+
+def player_opponents(args):
+    if error := unknown_player(args.player):
+        return error
+    games = features.table("jogadores")
+    level = games.groupby("jogador")["pct_pontos"].mean().round(1)  # how strong each player is in general
+    rows = []
+    for opponent, against in games_against(args.player).groupby("jogador_opponent"):
+        rows.append({"opponent": opponent, **summary(against), "opponent_level_pct": level[opponent]})
+    rows.sort(key=lambda row: -row["games"])
+    return {"player": names.name(args.player), "overall": summary(games[games["jogador"] == args.player]),
+            "opponents": named(rows, "opponent")}
+
+
+def best_and_worst_shots(player):
+    """What a plan needs to know of a player, from the shots they play often."""
+    shots = player_shots(PlayerShots(player=player))["shots"]
+    shots = [s for s in shots if s["shots"] >= player_summary.MIN_PLAN_SHOTS]
+    strong, weak = player_summary.strong_and_weak(shots)
+    for s in shots:
+        s["winners_vs_average"] = round(s["winner_pct"] / s["all_players_winner_pct"], 2)
+    winners = [s for s in shots if s["winners_vs_average"] > 1]  # only better than the average player
+    winners = sorted(winners, key=lambda s: -s["winners_vs_average"])[:2]
+    return {"fewest_errors": strong, "most_errors": weak, "most_winners": winners}
+
+
+def head_to_head(args):
+    for player in (args.player, args.opponent):
+        if error := unknown_player(player):
+            return error
+    if args.player == args.opponent:
+        return {"error": "player and opponent are the same person. Ask the user who the opponent is."}
+    seats = features.table("jogadores")
+    against = games_against(args.player)
+    against = against[against["jogador_opponent"] == args.opponent].sort_values("data", ascending=False)
+    games = []
+    for game in against.to_dict("records"):
+        team = seats[(seats["relatorio"] == game["relatorio"]) & (seats["equipa"] == game["equipa"])]
+        partner = [names.name(p) for p in team["jogador"] if p != args.player]
+        games.append({"date": game["data"].date(), "won": bool(game["ganhou"]),
+                      "won_points_pct": round(game["pct_pontos"], 1), "partner": partner})
+    return {
+        "player": names.name(args.player),
+        "opponent": names.name(args.opponent),
+        "record": summary(against),  # what the player won, not the opponent
+        "games": games,
+        "player_shots": best_and_worst_shots(args.player),
+        "opponent_shots": best_and_worst_shots(args.opponent),
+    }
+
+
 def pair_results(args):
     for player in (args.player_a, args.player_b):
         if error := unknown_player(player):
@@ -246,6 +313,14 @@ TOOLS = {
                         "Every partner one player has had on the same team: games together, games won "
                         "and share of points won, most games first, and the player's overall record. "
                         "Use it to find who a player plays best with."),
+    "player_opponents": (PlayerOpponents, player_opponents,
+                         "Every opponent one player has faced: games against them, games won and share of "
+                         "points won by the player, most games first, and each opponent's level. "
+                         "Use it to find who a player does well or badly against, or who to play against."),
+    "head_to_head": (HeadToHead, head_to_head,
+                     "One player against one opponent: the record and each game between them, and the shots "
+                     "each one errs most on and wins most with. Use it for how a player does against someone "
+                     "and for the best strategy against them, even if they have never met."),
     "pair_results": (PairResults, pair_results,
                      "Games and points two players won together on the same team, and what each won "
                      "with other partners."),
@@ -303,5 +378,7 @@ if __name__ == "__main__":
     print(run_tool("player_shots", {"player": "P01"}, ask)["shots"][:2])
     print(run_tool("player_movement", {"player": "P01"}, ask))
     print(run_tool("player_partners", {"player": "P01"}, ask)["partners"][:3])
+    print(run_tool("player_opponents", {"player": "P01"}, ask)["opponents"][:3])
+    print(run_tool("head_to_head", {"player": "P01", "opponent": "P52"}, ask)["record"])
     print(run_tool("pair_results", {"player_a": "P01", "player_b": "P02"}, ask))
     print(run_tool("player_shots", {"player": "P99"}, ask))

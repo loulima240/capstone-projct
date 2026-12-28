@@ -11,6 +11,8 @@ act on, never as a crash. The games are only read; the training goals live in
 | `player_shots` | no | yes | no |
 | `player_movement` | no | yes | no |
 | `player_partners` | no | yes | no |
+| `player_opponents` | no | yes | no |
+| `head_to_head` | no | yes | no |
 | `pair_results` | no | yes | no |
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
@@ -53,6 +55,26 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Returns:** `games`, `overall` (the player's own record) and `partners`: per partner
   `{partner, name, games, won_games, won_points_pct}`, most games first.
 - **Fails with:** an unknown player, as above.
+
+## player_opponents
+
+- **Purpose:** who a player does well or badly against, and who to play against, in one call.
+- **Parameters:** `player`.
+- **Returns:** `overall` (the player's own record) and `opponents`: per opponent
+  `{opponent, name, games, won_games, won_points_pct, opponent_level_pct}`, most games first. The level is the
+  share of points the opponent wins in all their games.
+- **Fails with:** an unknown player, as above.
+
+## head_to_head
+
+- **Purpose:** how a player does against one opponent, and how to beat them.
+- **Parameters:** `player`, `opponent`.
+- **Returns:** `record` (what the player won), `games` (date, won or lost, share of points, partner), and
+  `player_shots` and `opponent_shots`: the shots each one makes the fewest and the most errors on, and the most
+  winners with. They come from all the games of each player, and only shots played at least 300 times count.
+  The tool gives the numbers; the coach writes the plan.
+- **Fails with:** an unknown player, as above; the same player twice: the agent asks who the opponent is. Two
+  players who never met: `games` is empty, and the agent says so and advises from the shots.
 
 ## pair_results
 
