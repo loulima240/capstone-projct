@@ -139,6 +139,9 @@ if config.MONGODB_URI:
         check("MongoDB connection", False, type(e).__name__ + ": " + str(e)[:120])
 else:
     print("[--  ] MongoDB not set: the games and goals are read from data/")
+    found = config.GAMES_FILE.exists()
+    if not check("games data in data/", found, "" if found else f"no {config.GAMES_FILE.name}"):
+        print("       set MONGODB_URI in .env, or copy the file into data/ (ask the team for one of them)")
 
 print("=" * 60)
 print("ALL GOOD" if ok else "SOMETHING IS MISSING - see the FAIL lines above")
