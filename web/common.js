@@ -122,7 +122,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
     if (what === "page" || (what === "player" && !root.querySelector("#pb-player"))) page.classList.add("leaving");
     setTriggerValue(what, value);
   };
-  const on = { player: tell("player"), page: tell("page"), match: tell("match"), only: tell("only"), act: tell("act") };
+  const on = { player: tell("player"), page: tell("page"), match: tell("match"), only: tell("only"), act: tell("act"), news: () => setTriggerValue("news", true) };
   people = data.people;
   const stop = render(root, data, on), rest = reveal(root);
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
