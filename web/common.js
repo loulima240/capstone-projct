@@ -11,17 +11,18 @@ const nice = (t) => t.replaceAll("_", " ");
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" });
 const PAGES = ["Home", "Players", "Matches", "Club", "Coach", "Results", "Profile"];
+const ALL = [...PAGES, "About"];  // the row at the top has no room for About: it is in the phone menu and at the end
 
 const LENS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>';
-const links = (here) => PAGES.map((p) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p}</button>`).join("");
+const links = (here, pages = PAGES) => pages.map((p) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p}</button>`).join("");
 
 // The menu stays at the top while the page scrolls. On a phone the pages are behind the Menu button.
 const menu = (here) => `<header class="bar"><button class="logo" data-page="Home"><i></i>PadelBuddy</button>
   <nav>${links(here)}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
-  <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here)}</nav></div></header>`;
+  <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here, ALL)}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
-  <nav>${links()}</nav><p>A Data Science capstone project at NOVA IMS.</p></div></footer>`;
+  <nav>${links("", ALL)}</nav><p>A Data Science capstone project at NOVA IMS.</p></div></footer>`;
 
 // A list of players to search by name. `more` adds choices that are not players, as [code, text].
 function findPlayer(root, then, { title = "Find a player", players = Object.keys(people), chosen, more = [] } = {}) {

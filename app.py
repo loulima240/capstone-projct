@@ -21,6 +21,7 @@ PAGES = [
     st.Page("pages/coach.py", title="Coach", icon=":material/chat:"),
     st.Page("pages/results.py", title="Results", icon=":material/photo_camera:"),
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
+    st.Page("pages/about.py", title="About", icon=":material/info:"),
 ]
 
 st.navigation(PAGES).run()

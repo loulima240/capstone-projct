@@ -43,6 +43,12 @@ def test_page_renders(page, title):
     assert app.title[0].value == title
 
 
+def test_about_opens_without_the_games():
+    app = AppTest.from_file(str(ROOT / "pages" / "about.py"), default_timeout=30).run()
+    assert not app.exception
+    assert not app.error
+
+
 def test_the_coach_page_shows_the_ai_notice():
     app = AppTest.from_file(str(ROOT / "pages" / "coach.py"), default_timeout=30).run()
     assert app.caption[0].value.startswith("You are talking to an AI assistant.")

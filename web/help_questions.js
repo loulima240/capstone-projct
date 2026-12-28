@@ -74,5 +74,15 @@ const HELP = {
       "answer": "Your place among the players, your side of the court, the points and matches you won, how much you run and your time at the net." },
     { "ask": "Where are my goals and my results?", "at": ".mine, .card",
       "answer": "Under the card, after you choose your player. From there you open the coach, your saved results and your page." }
+  ],
+  "About": [
+    { "ask": "Where do I start?", "at": ".path [data-page=Profile]",
+      "answer": "Say who you are first, and the other pages open on you. Each line opens the page it is about." },
+    { "ask": "What if I have no matches recorded?", "at": ".know",
+      "answer": "You can still find games in Club and save scores in Results. The statistics need recorded matches." },
+    { "ask": "Where do the numbers come from?", "at": "#how .trio",
+      "answer": "Our code works out the statistics from the recorded shots. The coach only looks them up and explains them." },
+    { "ask": "Who made PadelBuddy?", "at": ".duo",
+      "answer": "Two Data Science students at NOVA IMS, both from Cascais, as the final project of their degree." }
   ]
 };
