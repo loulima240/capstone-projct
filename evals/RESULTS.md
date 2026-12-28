@@ -1,7 +1,8 @@
 # Results of the evaluations
 
-Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the next part. The games were only read, and the goals
-of the click test were in temporary files. The traces are in Langfuse, environment `evaluation`.
+Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the next part. The games were
+only read, and the goals of the click test were in temporary files. The traces are in Langfuse, environment
+`evaluation`.
 
 ## The coach as it is now: 36 questions, twice
 

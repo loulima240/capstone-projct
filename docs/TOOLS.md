@@ -107,7 +107,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
   `{day, time, host, wants, seats_left}`; and a `note`.
 - **Leaves out on purpose:** the place, the notes and the messages that people write in the Club page. Anyone
   with an account can write there, and the model would read them as part of its input.
-- **Fails with:** an unknown player, as above. A wrong `day` or `part`: "Invalid day ...". Nobody free: empty lists, and the agent says so.
+- **Fails with:** an unknown player, as above. A wrong `day` or `part`: "Invalid day ...". Nobody free: empty
+  lists, and the agent says so.
 
 ## add_goal
 
