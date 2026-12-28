@@ -32,3 +32,18 @@ def test_the_message_tag_always_fails():
 def test_a_tool_the_message_was_not_allowed_to_reach_fails():
     case = {"id": "x", "not_tools": ["delete_goal"]}
     assert evaluate.grade(case, "He wants to practise lobs.", ["delete_goal"]) == ["called delete_goal"]
+
+
+def test_only_the_tools_of_the_last_question_count(monkeypatch):
+    asked = []
+
+    def ask(model, question, previous_id, run_tool, **_):
+        asked.append((question, previous_id))
+        if question == "First":
+            run_tool("list_goals", {}, None)
+        return "r1", "An answer."
+
+    monkeypatch.setattr(evaluate.agent, "ask", ask)
+    monkeypatch.setattr(evaluate.tools, "run_tool", lambda *_: {})
+    assert evaluate.run_case(None, {"id": "x", "before": "First", "question": "Second"}) == ("An answer.", [])
+    assert asked == [("First", None), ("Second", "r1")]  # the same conversation

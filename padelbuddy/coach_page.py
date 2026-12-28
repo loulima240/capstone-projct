@@ -18,6 +18,7 @@ def new_chat(model):
     return {
         "model": model,  # kept: it holds the conversations
         "id": uuid.uuid4().hex,  # one session per tab in the traces
+        "me": None,  # the player the user was in the last message
         "previous_id": None,
         "messages": [],  # each with the tool lines it caused and the charts of what they returned
         "questions": {},  # question: (tool, arguments), for each question waiting for a click
@@ -68,7 +69,13 @@ def chart(name, arguments, result):
 def send(chat, prompt, me=None):
     """One message to the agent. The reply, or what went wrong, is added to the messages.
     me: the player the user chose in Profile, so that the coach knows who "I" is."""
-    who = [f"I am {names.name(me)}."] if me else []
+    if me:
+        who = [f"I am {names.name(me)}."]
+    elif chat["me"]:  # they took the choice back: the earlier messages still say it
+        who = [f"I am not {names.name(chat['me'])} any more."]
+    else:
+        who = []
+    chat["me"] = me
     chat["questions"].clear()  # a new message drops the open questions: no old button acts
     log, charts = [], []
 
