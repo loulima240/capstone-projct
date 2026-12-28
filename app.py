@@ -9,6 +9,7 @@ decides nothing on its own: it shows what the layers below return.
 import streamlit as st
 
 from padelbuddy import config, warm_up
+from web import visitor
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":tennis:", layout="centered")
 warm_up.start()
@@ -21,6 +22,8 @@ PAGES = [
     st.Page("pages/coach.py", title="Coach", icon=":material/chat:"),
     st.Page("pages/results.py", title="Results", icon=":material/photo_camera:"),
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
+    st.Page("pages/welcome.py", title="Welcome", icon=":material/waving_hand:"),
 ]
 
+visitor.arrive()
 st.navigation(PAGES).run()

@@ -3,6 +3,7 @@
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let people = {};  // code: name, from names.py
+let signedIn = false;  // whether the visitor has an account open
 const called = (player) => esc(people[player] || player);  // a new player is saved by name, not by code
 // the choices of a list of players, from A to Z: it shows the names and answers with the codes
 const options = (players, chosen) => players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))
@@ -18,6 +19,7 @@ const links = (here) => PAGES.map((p) => `<button data-page="${p}" ${p === here 
 // The menu stays at the top while the page scrolls. On a phone the pages are behind the Menu button.
 const menu = (here) => `<header class="bar"><button class="logo" data-page="Home"><i></i>PadelBuddy</button>
   <nav>${links(here)}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
+  ${signedIn || here === "Welcome" ? "" : '<button class="lime join" data-page="Welcome">Join</button>'}
   <button class="burger" aria-expanded="false">Menu</button><div class="sheet" hidden><nav>${links(here)}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
@@ -108,6 +110,14 @@ function turnable(root, turn = -24, tilt = 60) {
   return () => court.style.setProperty("--k", Math.min(1.05, Math.max(.5, root.clientWidth / 1480)));
 }
 
+// The browser keeps the token of who signed in, and gives it back on the next visit. Streamlit Cloud does not
+// let our cookies through, so it is in localStorage. A token from Python is a new one; an empty one: forget it.
+function remember({ token, account }, back) {
+  if (token) localStorage.setItem("padelbuddy", token);
+  else if (token === "") localStorage.removeItem("padelbuddy");
+  else if (!account && localStorage.getItem("padelbuddy")) { back(localStorage.getItem("padelbuddy")); return true; }
+}
+
 export default function ({ data, parentElement, setTriggerValue }) {
   // the letters come from Google Fonts: asked for once, in the page's head
   if (!document.getElementById("pb-font")) document.head.append(Object.assign(document.createElement("link"), {
@@ -124,7 +134,9 @@ export default function ({ data, parentElement, setTriggerValue }) {
   };
   const on = { player: tell("player"), page: tell("page"), match: tell("match"), only: tell("only"), act: tell("act"), news: () => setTriggerValue("news", true) };
   people = data.people;
+  signedIn = data.account;
   const stop = render(root, data, on), rest = reveal(root);
+  if (remember(data, (token) => setTriggerValue("back", token))) root.querySelector(".pb").classList.add("leaving");
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
   root.querySelectorAll("[data-find]").forEach((b) => b.onclick = () => findPlayer(root, on.player));
   const bar = root.querySelector(".bar"), burger = root.querySelector(".burger"), sheet = root.querySelector(".sheet");

@@ -19,6 +19,23 @@ until their step.
    When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the shots again.
 5. `uv run python check_setup.py` until every line says OK.
 
+### Accounts
+
+Accounts with email and password work without any setup: they are kept in MongoDB (`accounts`, `sessions`), or
+in `data/accounts.json` without it. "Continue with Google" shows only when the secrets of the app have the part
+below, with the id and the secret of an OAuth client made in the Google Cloud Console. On your computer it is
+`.streamlit/secrets.toml`, which stays out of Git; online, the Secrets of Streamlit Cloud. `redirect_uri` has
+to be the address of the app followed by `/oauth2callback`, the same here and in the Google Cloud Console.
+
+```toml
+[auth]
+redirect_uri = "https://padelbuddy-nova.streamlit.app/oauth2callback"
+cookie_secret = "a long random text"
+client_id = "..."
+client_secret = "..."
+server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+```
+
 ## Running
 
 ```bash
@@ -42,6 +59,7 @@ uv run ruff check .                # lint
 | `web/` | How the pages look: `draw.py` puts our HTML, CSS and JavaScript inside Streamlit; `court.js` is the court in 3D, with the three.js library |
 | `padelbuddy/*_page.py` | What each page shows or does, without Streamlit, so it can be tested |
 | `padelbuddy/club_page.py` | The Club page: open games, when each player is free, who to play with and the chat |
+| `padelbuddy/accounts.py` | Signing up and in, and which player each account is; `web/visitor.py` keeps it during the visit |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
 | `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
 | `padelbuddy/agent.py` | The coach: its instruction and the loop that calls the tools |

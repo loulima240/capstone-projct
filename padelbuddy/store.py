@@ -6,10 +6,12 @@ module, ids from a counter so they are never reused, and a file store beside the
 database store, chosen by whether MONGODB_URI is set, so the tests and a teammate
 without an account still run offline.
 """
+import datetime
 import json
 from functools import cache
 
 from pymongo import MongoClient, ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 from padelbuddy import config
 
@@ -251,6 +253,131 @@ class MongoClub:
 
     def delete_message(self, message_id, player):
         self.db["club_messages"].delete_one({"id": message_id, "player": player})
+
+
+class FileAccounts:
+    """The accounts and who is signed in, in data/accounts.json. No two accounts have the same email or
+    the same player."""
+
+    def __init__(self, path=None):
+        self.path = path or config.DATA_DIR / "accounts.json"
+
+    def read(self):
+        if not self.path.exists():
+            return {"accounts": [], "sessions": []}
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        for row in data["accounts"] + data["sessions"]:
+            for key in {"wrong_at", "until"} & row.keys():
+                row[key] = datetime.datetime.fromisoformat(row[key])
+        return data
+
+    def write(self, data):
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
+
+    def by_email(self, email):
+        return next((a for a in self.read()["accounts"] if a["email"] == email), None)
+
+    def players(self):
+        return [a["player"] for a in self.read()["accounts"]]
+
+    def add(self, account):
+        data = self.read()
+        if any(account["email"] == a["email"] or account["player"] == a["player"] for a in data["accounts"]):
+            return False
+        data["accounts"].append(account)
+        self.write(data)
+        return True
+
+    def change(self, email, fields):
+        """False if the new player already has another account."""
+        data = self.read()
+        if any(a["player"] == fields.get("player") and a["email"] != email for a in data["accounts"]):
+            return False
+        data["accounts"] = [{**a, **fields} if a["email"] == email else a for a in data["accounts"]]
+        self.write(data)
+        return True
+
+    def count_wrong(self, email, at):
+        self.change(email, {"wrong": self.by_email(email)["wrong"] + 1, "wrong_at": at})
+
+    def add_session(self, session):
+        data = self.read()
+        data["sessions"].append(session)
+        self.write(data)
+
+    def session(self, token):
+        return next((s for s in self.read()["sessions"] if s["token"] == token), None)
+
+    def end_session(self, token):
+        data = self.read()
+        data["sessions"] = [s for s in data["sessions"] if s["token"] != token]
+        self.write(data)
+
+    def end_sessions(self, email):
+        data = self.read()
+        data["sessions"] = [s for s in data["sessions"] if s["email"] != email]
+        self.write(data)
+
+
+class MongoAccounts:
+    """The same in the collections accounts and sessions. The unique indexes are what refuses a second
+    account with the same email or player, even when two people sign up at once."""
+
+    def __init__(self, db):
+        self.accounts, self.sessions = db["accounts"], db["sessions"]
+
+    def prepare(self):
+        self.accounts.create_index("email", unique=True)
+        self.accounts.create_index("player", unique=True)
+        self.sessions.create_index("token", unique=True)
+        self.sessions.create_index("until", expireAfterSeconds=0)  # MongoDB deletes the old ones itself
+
+    def by_email(self, email):
+        return self.accounts.find_one({"email": email}, {"_id": 0})
+
+    def players(self):
+        return self.accounts.distinct("player")
+
+    def add(self, account):
+        try:
+            self.accounts.insert_one(dict(account))
+        except DuplicateKeyError:
+            return False
+        return True
+
+    def change(self, email, fields):
+        try:
+            self.accounts.update_one({"email": email}, {"$set": fields})
+        except DuplicateKeyError:
+            return False
+        return True
+
+    def count_wrong(self, email, at):
+        self.accounts.update_one({"email": email}, {"$inc": {"wrong": 1}, "$set": {"wrong_at": at}})
+
+    def add_session(self, session):
+        self.sessions.insert_one(dict(session))
+
+    def session(self, token):
+        return self.sessions.find_one({"token": token}, {"_id": 0})
+
+    def end_session(self, token):
+        self.sessions.delete_one({"token": token})
+
+    def end_sessions(self, email):
+        self.sessions.delete_many({"email": email})
+
+
+@cache  # the indexes are asked for once per program
+def mongo_accounts():
+    accounts = MongoAccounts(database())
+    accounts.prepare()
+    return accounts
+
+
+def make_accounts():
+    return mongo_accounts() if config.MONGODB_URI else FileAccounts()
 
 
 def make_club():

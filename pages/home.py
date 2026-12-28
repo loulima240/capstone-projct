@@ -6,6 +6,9 @@ import streamlit as st
 
 from web import draw
 
+if not st.session_state.get("account") and not st.session_state.get("welcomed"):
+    st.switch_page("pages/welcome.py")  # the first page of who arrives without an account, once per visit
+
 draw.full_window()
 draw.draw("home", {"part": "top"}, key="home_top")
 
