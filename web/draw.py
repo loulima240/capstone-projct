@@ -1,9 +1,10 @@
 """
 Draws a page of ours inside Streamlit. A page is one file of JavaScript (home.js, players.js) with what
-they share (common.js), the court in 3D (court.js) and the look (style.css). `data` goes to the
-JavaScript, with the players' names; what the user chooses there comes back in the result: `player` (a
-code), `match` (a game), `only` (whose matches), `act` (what to do, with its details, such as {"do":
-"ask", "text": ...}), `page` (a page of the menu) and `news` (nothing was chosen: only read again).
+they share (common.js), the help (help.js, with its questions in help_questions.js), the court in 3D
+(court.js) and the look (style.css). `data` goes to the JavaScript, with the players' names; what the user
+chooses there comes back in the result: `player` (a code), `match` (a game), `only` (whose matches), `act`
+(what to do, with its details, such as {"do": "ask", "text": ...}), `page` (a page of the menu) and `news`
+(nothing was chosen: only read again).
 loading() is what shows while the data is read.
 """
 from contextlib import contextmanager
@@ -52,7 +53,7 @@ def loading(text, whole=True):
 
 @cache  # the files are read once per run of the app
 def component(name):
-    files = ("common.js", "court.js", f"{name}.js")
+    files = ("common.js", "help_questions.js", "help.js", "court.js", f"{name}.js")
     script = "".join((WEB / file).read_text(encoding="utf-8") for file in files)
     return st.components.v2.component(name, css=(WEB / "style.css").read_text(encoding="utf-8"), js=script)
 

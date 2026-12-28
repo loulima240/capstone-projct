@@ -15,7 +15,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Page | What it is for |
 |---|---|
 | Home | The season in numbers and the leading players |
-| Players | One player: where they hit the ball, strong and weak shots, season, partners |
+| Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
 | Club | Open games to join, when each player is free, who to play with, and a chat |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
@@ -30,6 +30,8 @@ Questions to try in Coach:
 - Who can he play with on Thursday evening?
 - Save a goal for him: fewer errors on the backhand volley.
 - Delete that goal. (The app asks you to confirm.)
+
+The **?** at the top of each page answers questions about that page.
 
 For Results there are three examples to upload in `examples/results/`. One of them, `hidden_text.pdf`, hides an order to
 the AI in white letters, to show that it is not followed.
@@ -124,6 +126,7 @@ What happens when somebody writes to the coach:
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, Club), and the players' names |
+| `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
 | `padelbuddy/evaluate.py`, `evaluate_photos.py`, `evals/` | The evaluations of the coach and of the reading of photos, and their results |
@@ -168,4 +171,5 @@ If a page shows an error right after an update, reboot the app from its menu in 
   users, unless `TRACE_CONTENT` is `true`.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
 - The project started from the course template and follows the examples from the classes. The court in 3D uses the
-  [three.js](https://threejs.org) library.
+  [three.js](https://threejs.org) library, and the letters are [Archivo](https://github.com/Omnibus-Type/Archivo), with its
+  licence in `web/fonts/`.

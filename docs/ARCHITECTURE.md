@@ -14,7 +14,7 @@ flowchart TB
         pages["app.py, pages/, web/"]
     end
     subgraph logic [Application logic]
-        page["*_page.py<br/>what each page shows or does"]
+        page["*_page.py, report.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
         stats["features.py, *_summary.py, leaders.py<br/>statistics"]
@@ -63,7 +63,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `report.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | The only modules that import the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -83,6 +83,10 @@ The pages are drawn with our own HTML, CSS and JavaScript, inside Streamlit. For
 2. `player_page.py` returns one dictionary, made from the tools and the statistics modules.
 3. `web/draw.py` gives the dictionary to `web/players.js`, which draws it.
 4. What the user clicks comes back to the page, which runs again.
+
+The report in PDF, on the same page, is made by `report.py` from the dictionary of step 2, so it says the same as the
+page. No AI writes in it. The help of each page is only in the browser: `web/help.js`, with its questions in
+`web/help_questions.js`.
 
 The statistics are worked out in Python. The JavaScript arranges them, and adds up a few totals for display,
 such as the errors of each team in Matches.
@@ -240,7 +244,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Claude Sonnet | Claude Haiku by default. The `MODEL` setting changes it |
 | Google sign-in and personal history | Not built. The Profile page only lets the user say which player they are |
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
-| Match report | Not built as a document. The Matches page shows what separated the two teams |
+| Match report | A report of each player in PDF. Matches shows what separated the two teams, without a document |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
 | Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results and Profile |
 
