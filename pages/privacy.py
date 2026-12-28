@@ -5,7 +5,7 @@ text there has to change too.
 """
 from web import draw
 
-CONTACT = ""  # the email for questions about personal data: the page needs one before it is public
+CONTACT = "20241710@novaims.unl.pt"  # for questions about personal data
 UNTIL = "31 July 2027"  # when everything that people wrote is deleted, at the latest
 
 draw.full_window()
