@@ -104,6 +104,28 @@ def test_a_failed_request_keeps_the_chat_and_the_answers(chat):
     assert chat["answers"]  # sent with the retry
 
 
+def test_the_coach_hears_which_player_the_user_is(chat, monkeypatch):
+    asked = []
+
+    def ask(model, message, previous_id, **_):
+        asked.append(message)
+        return "r1", "Play to their overhead."
+
+    monkeypatch.setattr(coach_page.agent, "ask", ask)
+    coach_page.send(chat, "How do I beat P12?", "P07")
+    coach_page.send(chat, "Who is P12?")
+    assert asked == ["I am Marco Pires.\nHow do I beat P12?", "Who is P12?"]
+
+
+def test_the_chart_of_the_opponents_leaves_out_the_ones_met_few_times():
+    rows = [{"opponent": "P12", "games": 6, "won_points_pct": 44.0},
+            {"opponent": "P20", "games": 8, "won_points_pct": 56.0},
+            {"opponent": "P33", "games": 1, "won_points_pct": 70.0}]
+    chart = coach_page.chart("player_opponents", {"player": "P07"}, {"opponents": rows})
+    assert chart == {"title": "Marco Pires, points won against each opponent",
+                     "bars": [["Guilherme Melo", 56.0, True], ["Fábio Serra", 44.0, False]]}
+
+
 def test_the_charts_show_what_the_tools_returned():
     shot = {"shots": 50, "error_vs_average": 0.8, "error_pct": 4.0}
     shots = [{**shot, "shot_type": "forehand_volley", "error_vs_average": 1.4, "error_pct": 9.0},

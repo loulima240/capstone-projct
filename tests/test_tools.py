@@ -87,6 +87,43 @@ def test_player_partners_in_one_call():
     assert result["overall"]["games"] == 2
 
 
+def test_player_opponents_counts_only_the_other_team():
+    rows = run("player_opponents", {"player": "P1"})["opponents"]
+    # P3 and P4 lost to P1 in G1; P2 and P4 beat P1 in G2.
+    assert {row["opponent"]: (row["games"], row["won_games"]) for row in rows} == {
+        "P2": (1, 0), "P3": (1, 1), "P4": (2, 1)}
+
+
+def test_head_to_head_gives_the_record_and_each_game():
+    result = run("head_to_head", {"player": "P1", "opponent": "P4"})
+    assert (result["record"]["games"], result["record"]["won_games"]) == (2, 1)
+    assert [(g["date"], g["won"], g["partner"]) for g in result["games"]] == [
+        ("2026-09-01", False, ["P3"]), ("2026-03-01", True, ["P2"])]
+
+
+def test_head_to_head_when_the_two_never_met(monkeypatch):
+    nobody = tools.games_against("P1").iloc[:0]
+    monkeypatch.setattr(tools, "games_against", lambda player: nobody)
+    result = run("head_to_head", {"player": "P1", "opponent": "P4"})
+    assert result["games"] == [] and result["record"]["games"] == 0
+
+
+def test_the_plan_leaves_out_the_shots_played_too_few_times(monkeypatch):
+    shot = {"error_pct": 9.0, "error_vs_average": 1.5, "winner_pct": 8.0, "all_players_winner_pct": 4.0}
+    shots = [{**shot, "shot_type": "overhead", "shots": 900}, {**shot, "shot_type": "serve", "shots": 90}]
+    monkeypatch.setattr(tools, "player_shots", lambda args: {"shots": shots})
+    result = tools.best_and_worst_shots("P1")
+    assert [s["shot_type"] for s in result["most_errors"]] == ["overhead"]
+    assert [s["winners_vs_average"] for s in result["most_winners"]] == [2.0]
+    shots[0]["winner_pct"] = 3.0  # fewer winners than the average player: not one to be afraid of
+    assert tools.best_and_worst_shots("P1")["most_winners"] == []
+
+
+def test_head_to_head_needs_two_different_known_players():
+    assert "same person" in run("head_to_head", {"player": "P1", "opponent": "P1"})["error"]
+    assert "Call list_players" in run("head_to_head", {"player": "P1", "opponent": "P99"})["error"]
+
+
 def test_an_unknown_player_says_where_to_look():
     assert "Call list_players" in run("player_movement", {"player": "P99"})["error"]
 
