@@ -246,7 +246,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
 | Match report | A report of each player in PDF. Matches shows what separated the two teams, without a document |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results and Profile |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile and About |
 
 ## Testing
 

@@ -21,6 +21,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm |
 | Profile | Choose which player you are, and the other pages open on that player |
+| About | What the app is for, how to start, and who made it |
 
 Questions to try in Coach:
 
@@ -55,7 +56,7 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
    - put the file `padel_games.xlsx` in a folder called `data/`.
 
    Ask the team for one of them. Without the games, the tests and the reading of photos in Results still work, but
-   Home, Players, Matches, Club, Profile and the coach's answers about players do not.
+   Home, Players, Matches, Club, Profile and the coach's answers about players do not. About always opens.
 
    When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the points and shots
    again, and restart the app.
@@ -120,7 +121,7 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the seven pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the eight pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
