@@ -38,7 +38,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Returns:** `games`, `first_game`, `last_game`, and `shots`: per `shot_type` the count, errors,
   winners, `error_pct`, `winner_pct`, `avg_ball_speed_kmh`, `all_players_error_pct` /
   `all_players_winner_pct` for comparison, and `error_vs_average` (the player's error rate over
-  everyone's; the highest is the shot the player does worst compared with their own others).
+  everyone's). The code also picks `weakest_shot`, the highest `error_vs_average` among the shots hit
+  at least 20 times, as the Players page does, and `most_errors_in_total`, the shot with the most errors.
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
   tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
 
