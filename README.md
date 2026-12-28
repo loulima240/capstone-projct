@@ -42,6 +42,7 @@ uv run ruff check .                # lint
 | `web/` | How the pages look: `draw.py` puts our HTML, CSS and JavaScript inside Streamlit; `court.js` is the court in 3D, with the three.js library |
 | `padelbuddy/*_page.py` | What each page shows or does, without Streamlit, so it can be tested |
 | `padelbuddy/club_page.py` | The Club page: open games, when each player is free, who to play with and the chat |
+| `padelbuddy/report.py` | The player's report in PDF, to download from the Players page; its letters are in `web/fonts/` |
 | `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
 | `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
 | `padelbuddy/agent.py` | The coach: its instruction and the loop that calls the tools |
