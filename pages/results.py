@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from padelbuddy import config, documents, results_page, schemas, store, tools, tracing
+from padelbuddy import config, documents, names, results_page, schemas, store, tools, tracing
 from web import draw
 
 if not config.API_KEY:
@@ -60,7 +60,7 @@ if action := result.act:
         case "save" if photo and page["name"]:
             page["problems"] = results_page.save(
                 photo, page["name"], action["player"], action["date"], action["rows"],
-                taken=players + saved_names if action["is_new"] else None)
+                taken=players + list(names.NAMES.values()) + saved_names if action["is_new"] else None)
             if not page["problems"]:
                 page.update(file=None, photo=None, name=None, who=action["player"].strip(),
                             note=f"{len(action['rows'])} saved. The coach can see them too.")
@@ -71,7 +71,7 @@ if action := result.act:
         case "correct":
             page["problems"] = results_page.correct(page["editing"], action["fields"])
             if not page["problems"]:
-                page.update(editing=None, who=action["fields"]["player"].strip(),
+                page.update(editing=None, who=names.code(action["fields"]["player"].strip()),
                             note="The result was changed.")
         case "delete":  # deleting cannot be undone, so the page asks first
             page.update(deleting=action["id"], editing=None)

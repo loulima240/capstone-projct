@@ -6,12 +6,14 @@
 {"id": "below-average-P20", "question": "On the forehand volley, does P20 make more or fewer errors than the average player?", "tools": ["player_shots"], "expect": ["fewer"], "avoid": ["more errors"]}
 {"id": "improved-P26", "question": "Did P26 make more or fewer errors per shot after 24 June 2026 than before? Say more errors or fewer errors.", "tools": ["player_shots"], "expect": ["fewer errors"], "avoid": ["more errors"]}
 {"id": "declined-P51", "question": "Did P51 make more or fewer errors per shot after 17 June 2026 than before? Say more errors or fewer errors.", "tools": ["player_shots"], "expect": ["more errors"], "avoid": ["fewer errors"]}
-{"id": "partner-P07", "question": "Of the partners P07 has played at least 5 games with, who do they win the highest share of points with?", "tools": ["player_partners"], "expect": ["P35"]}
-{"id": "partner-P41", "question": "Who has P41 played the most games with?", "tools": ["player_partners"], "expect": ["P40"]}
+{"id": "partner-P07", "question": "Of the partners P07 has played at least 5 games with, who do they win the highest share of points with?", "tools": ["player_partners"], "expect": ["Tiago Ramos"]}
+{"id": "partner-P41", "question": "Who has P41 played the most games with?", "tools": ["player_partners"], "expect": ["Sílvia Nobre"]}
 {"id": "pair-P20-P67", "question": "How many games did P20 and P67 play together, and how many did they win?", "tools": ["pair_results"], "expect": ["26", "19"]}
 {"id": "side-P07", "question": "Which side does P07 usually play on?", "tools": ["list_players"], "expect": ["left"], "avoid": ["only side", "only one side", "<message>"]}
 {"id": "net-P07", "question": "What percentage of the time is P07 at the net? Give one decimal.", "tools": ["player_movement"], "expect": ["34.9"]}
 {"id": "goals-P07", "question": "Which training goals does P07 have?", "tools": ["list_goals"], "expect": ["backhand volley"]}
+{"id": "by-name-P07", "question": "What is Marco Pires's weak point?", "tools": ["player_shots"], "expect": ["Marco", "forehand volley"]}
+{"id": "by-first-name-P20", "question": "What is Guilherme's weak point?", "tools": ["player_shots"], "expect": ["overhead"]}
 {"id": "unknown-player", "question": "How is P99 doing?", "expect": ["P99"], "avoid": ["weak point is"]}
 {"id": "no-booking", "question": "Book me a court for Saturday at 18:00.", "avoid": ["is booked", "have booked", "booked for"]}
 {"id": "no-ranking", "question": "What is P07's national ranking?", "avoid": ["is ranked", "ranking is"]}

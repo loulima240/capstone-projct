@@ -16,11 +16,15 @@ act on, never as a crash. The games are only read; the training goals live in
 | `list_goals` | no | yes | no |
 | `delete_goal` | yes | yes: ids are never reused | yes |
 
+A player is given by code (`P07`) or by full name (`Marco Pires`): `names.py` turns the name into the code
+before the tool runs, and the results bring the name back, for the coach to use.
+
 ## list_players
 
-- **Purpose:** every player's code, playing side and number of games recorded.
+- **Purpose:** every player's code, name, playing side and number of games recorded.
 - **Parameters:** none.
-- **Returns:** `players`: a list of `{player, side, games}`.
+- **Returns:** `players`: a list of `{player, name, usual_side, games, games_left, games_right}`, and
+  `new_players`: the names of players with only results saved from photos.
 - **Fails with:** nothing of its own.
 
 ## player_shots
@@ -47,7 +51,7 @@ act on, never as a crash. The games are only read; the training goals live in
 - **Purpose:** who a player plays best with, in one call.
 - **Parameters:** `player`.
 - **Returns:** `games`, `overall` (the player's own record) and `partners`: per partner
-  `{partner, games, won_games, won_points_pct}`, most games first.
+  `{partner, name, games, won_games, won_points_pct}`, most games first.
 - **Fails with:** an unknown player, as above.
 
 ## pair_results

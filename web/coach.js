@@ -19,12 +19,12 @@ const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</d
 
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
-  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${data.me}` : ""}. Ask me what a player does well, what to practise or who to play with. I can also keep training goals.` };
+  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. Ask me what a player does well, what to practise or who to play with. I can also keep training goals.` };
   root.innerHTML = `<div class="pb coach"><section class="talk">
   <aside>${menu("Coach")}
     <div class="side"><h1>Ask<br>the coach</h1>
-      <h3>${data.me ? `Goals of ${esc(data.me)}` : "Training goals"}</h3>
-      <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${esc(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
+      <h3>${data.me ? `Goals of ${called(data.me)}` : "Training goals"}</h3>
+      <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
         || "<p>No goals yet. Ask what to practise, then ask the coach to save it.</p>"}</div></div></aside>
   <main><div class="log" aria-live="polite">
     ${[hello, ...data.messages].map(message).join("")}

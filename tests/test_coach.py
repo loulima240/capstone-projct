@@ -9,7 +9,7 @@ from padelbuddy.llm import Call, Reply
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "coach.py")
 SCRIPT = []  # the replies the fake model gives, in order
-QUESTION = "Delete goal 1 of P07: Lob deeper?"
+QUESTION = "Delete goal 1 of Marco Pires: Lob deeper?"
 # default_timeout=30: the first run imports pandas and anthropic, slow on a cold PC.
 
 
@@ -109,7 +109,7 @@ def test_the_charts_show_what_the_tools_returned():
     shots = [{**shot, "shot_type": "forehand_volley", "error_vs_average": 1.4, "error_pct": 9.0},
              {**shot, "shot_type": "backhand"}, {**shot, "shot_type": "smash", "shots": 3}]  # too few
     chart = coach_page.chart("player_shots", {"player": "P07"}, {"shots": shots})
-    assert chart == {"title": "P07, shots that end in an error",
+    assert chart == {"title": "Marco Pires, shots that end in an error",
                      "bars": [["forehand volley", 9.0, True], ["backhand", 4.0, False]]}
     assert coach_page.chart("player_shots", {"player": "P99"}, {"error": "no player"}) is None
     assert coach_page.chart("list_goals", {}, {"goals": []}) is None

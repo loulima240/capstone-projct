@@ -4,7 +4,7 @@ coach_page.py talks to the agent, web/coach.js draws the conversation and the go
 """
 import streamlit as st
 
-from padelbuddy import coach_page, config, llm, store, tools, tracing
+from padelbuddy import coach_page, config, llm, names, store, tools, tracing
 from web import draw
 
 if not config.API_KEY:
@@ -18,7 +18,7 @@ if "chat" not in st.session_state:  # once per browser tab
     st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
 chat = st.session_state.chat
 me = st.session_state.get("me")  # the player the user chose in Profile
-who = me or st.session_state.get("players_name") or "P01"
+who = names.name(me or st.session_state.get("players_name") or "P01")
 
 draw.full_window()
 result = draw.draw("coach", {
