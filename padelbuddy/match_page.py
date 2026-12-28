@@ -4,6 +4,7 @@ draws it: the totals come from match_summary.py and the positions from data.py.
 """
 import json
 import sys
+from functools import cache
 
 from padelbuddy import data, features, match_summary
 
@@ -15,6 +16,7 @@ def score(game):
     return [[int(games) for games in one_set.split("-")] for one_set in game["resultado"].split()]
 
 
+@cache  # worked out once: the games do not change while the app runs
 def match_rows(player=None):
     """The list of matches, newest first, for everyone or for one player."""
     return [{"id": game["relatorio"], "date": f"{game['data']:%Y-%m-%d}", "sets": score(game),
@@ -36,20 +38,25 @@ def rallies(game, count=8):
     """The longest rallies that ended in a winner or an error, in the order they were played, for the page
     to replay. Each shot is [seat, type, x, y]: seats 0 and 1 are team 1, and x and y are as in dots()."""
     order = features.table("jogadores").query("relatorio == @game").sort_values("lugar")["jogador"].tolist()
+    played = {}  # rally: its shots
+    for shot in data.game_positions(game).dropna(subset="rally").to_dict("records"):
+        played.setdefault(shot["rally"], []).append(shot)
     chosen = []
-    for _, shots in data.game_positions(game).dropna(subset="rally").groupby("rally", sort=False):
-        shots = shots.sort_values("ordem")
-        last = shots.iloc[-1]
-        complete = shots[["x", "y"]].notna().all(axis=None) and shots["jogador"].isin(order).all()
-        serve_first = not shots["pancada"].iloc[1:].eq("serve").any()
+    for shots in played.values():
+        shots.sort(key=lambda shot: shot["ordem"])
+        last = shots[-1]
+        complete = all(shot["jogador"] in order and shot["x"] == shot["x"] and shot["y"] == shot["y"]
+                       for shot in shots)  # a missing place is NaN, which is not equal to itself
+        serve_first = not any(shot["pancada"] == "serve" for shot in shots[1:])
         if len(shots) >= 3 and complete and serve_first and (last["winner"] or last["erro"]):
             chosen.append({"winner": bool(last["winner"]), "shots": [
                 [order.index(shot["jogador"]), shot["pancada"], round(shot["x"], 2), round(shot["y"], 2)]
-                for shot in shots.to_dict("records")]})
+                for shot in shots]})
     longest = sorted(chosen, key=lambda rally: len(rally["shots"]), reverse=True)[:count]
     return [rally for rally in chosen if rally in longest][:count]
 
 
+@cache  # once per match
 def page_data(game):
     row = match_summary.match_list().set_index("relatorio").loc[game]
     types = {name: match_summary.match_shot_types(game, column)

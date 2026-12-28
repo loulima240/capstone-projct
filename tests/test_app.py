@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from padelbuddy import config, data, features
+from padelbuddy import config, data, features, warm_up
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = {
@@ -20,6 +20,7 @@ def no_data(tmp_path, monkeypatch):
     # The pages must open even without the games, and a test never reads the real database.
     monkeypatch.setattr(config, "MONGODB_URI", "")
     monkeypatch.setattr(config, "GAMES_FILE", tmp_path / "missing.xlsx")
+    monkeypatch.setattr(warm_up, "start", lambda: None)
     data.load.cache_clear()
     features.tables.cache_clear()
 

@@ -7,15 +7,14 @@ import streamlit as st
 from web import draw
 
 draw.full_window()
-top = draw.draw("home", {"part": "top"}, key="home_top")
-draw.follow(top, "Home")
+draw.draw("home", {"part": "top"}, key="home_top")
 
 try:
     with draw.loading("Reading the season...", whole=False):
         # here and not at the top: loading these takes seconds the first time, and the page is already open
         from padelbuddy import data, leaders, match_page, player_page
 
-        newest = match_page.match_rows()[0]  # the match in the pictures of the last part
+        newest = dict(match_page.match_rows()[0])  # the match in the pictures of the last part
         newest["squares"] = player_page.squares(data.game_positions(newest["id"]).dropna(subset=["x", "y"]))
         season = {"part": "season", "totals": leaders.season_totals(), "min_games": leaders.MIN_GAMES,
                   "newest": newest,
@@ -24,4 +23,4 @@ try:
 except Exception:  # no file or no database: the page still opens
     st.error("The games data could not be read. Run check_setup.py to see what is missing.")
     st.stop()
-draw.follow(draw.draw("home", season, key="home_season"), "Home")
+draw.draw("home", season, key="home_season")

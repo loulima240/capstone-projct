@@ -49,10 +49,14 @@ def three_games(tmp_path, monkeypatch):
     data.load.cache_clear()
     data.game_positions.cache_clear()
     features.tables.cache_clear()
+    match_page.match_rows.cache_clear()
+    match_page.page_data.cache_clear()
     yield
     data.load.cache_clear()
     data.game_positions.cache_clear()
     features.tables.cache_clear()
+    match_page.match_rows.cache_clear()
+    match_page.page_data.cache_clear()
 
 
 def open_page():

@@ -21,7 +21,9 @@ pancadas_por_tipo  one row per game, player and shot type: shots, errors, winner
 Nothing else in the data reaches the agent. The Players page also draws where one player hits the ball:
 positions() brings that player's shots only.
 """
+from concurrent.futures import ThreadPoolExecutor
 from functools import cache
+from threading import Lock
 
 import pandas as pd
 
@@ -52,12 +54,14 @@ def from_mongodb():
         rows = [{**row.pop("_id"), **row} for row in db[collection].aggregate(pipeline)]
         return pd.DataFrame(rows)
 
-    return {
-        "jogos": pd.DataFrame(list(db["jogos"].find({}, {"_id": 0}))),
-        "jogadores": pd.DataFrame(list(db["jogadores"].find({}, {"_id": 0}))),
-        "pontos": grouped("rallies", POINTS),
-        "pancadas_por_tipo": grouped("pancadas", SHOTS),
-    }
+    def rows(collection):
+        return pd.DataFrame(list(db[collection].find({}, {"_id": 0})))
+
+    with ThreadPoolExecutor() as pool:  # the four at the same time: most of it is waiting for the database
+        tables = {"jogos": pool.submit(rows, "jogos"), "jogadores": pool.submit(rows, "jogadores"),
+                  "pontos": pool.submit(grouped, "rallies", POINTS),
+                  "pancadas_por_tipo": pool.submit(grouped, "pancadas", SHOTS)}
+        return {name: table.result() for name, table in tables.items()}
 
 
 @cache  # reading the file is slow: once per file
@@ -84,11 +88,15 @@ def load():
     return from_mongodb() if config.MONGODB_URI else from_file()
 
 
+reading = Lock()  # two pages that open at the same time wait for one read, instead of reading twice
+
+
 def table(name):
     """One table by name. An unknown name raises, naming the allowed ones."""
     if name not in TABLES:
         raise ValueError(f"Unknown table {name!r}. Allowed: {', '.join(TABLES)}.")
-    return load()[name]
+    with reading:
+        return load()[name]
 
 
 def shots_where(column, value):

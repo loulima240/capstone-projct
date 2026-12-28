@@ -6,6 +6,7 @@ code), `match` (a game), `only` (whose matches), `act` (what to do, with its det
 "ask", "text": ...}) and `page` (a page of the menu). loading() is what shows while the data is read.
 """
 from contextlib import contextmanager
+from functools import cache, partial
 
 import streamlit as st
 
@@ -48,22 +49,37 @@ def loading(text, whole=True):
         screen.empty()
 
 
-def draw(name, data, key):
+@cache  # the files are read once per run of the app
+def component(name):
     files = ("common.js", "court.js", f"{name}.js")
     script = "".join((WEB / file).read_text(encoding="utf-8") for file in files)
-    show = st.components.v2.component(name, css=(WEB / "style.css").read_text(encoding="utf-8"), js=script)
-    return show(key=key, data={**data, "people": names.NAMES}, on_player_change=lambda: None,
-                on_match_change=lambda: None, on_only_change=lambda: None,
-                on_act_change=lambda: None, on_page_change=lambda: None)
+    return st.components.v2.component(name, css=(WEB / "style.css").read_text(encoding="utf-8"), js=script)
 
 
-def follow(result, here):
-    """Goes to what the user chose: a player's page, a match or another page of the menu."""
+def draw(name, data, key):
+    """Draws the page called `name`. A click that opens another page goes straight to it, in follow()."""
+    leave = partial(follow, name, key)
+    return component(name)(key=key, data={**data, "people": names.NAMES}, on_player_change=leave,
+                           on_match_change=leave, on_page_change=leave,
+                           on_only_change=lambda: None, on_act_change=lambda: None)
+
+
+def follow(name, key):
+    """Goes to what the user chose: a player's page, a match or another page of the menu. Streamlit calls it
+    before it runs the page again, so the page that the user is leaving is not worked out once more."""
+    result = st.session_state[key]
     if result.player:
         st.session_state.players_name = result.player
-        st.switch_page("pages/players.py")
+        go("players", name)
     if result.match:
-        st.session_state.matches_player, st.session_state.matches_match = None, result.match
-        st.switch_page("pages/matches.py")
-    if result.page and result.page != here:
-        st.switch_page(f"pages/{result.page.lower()}.py")
+        if name != "matches":
+            st.session_state.matches_player = None  # the match may not be of the player chosen before
+        st.session_state.matches_match = result.match
+        go("matches", name)
+    if result.page:
+        go(result.page.lower(), name)
+
+
+def go(page, here):
+    if page != here:
+        st.switch_page(f"pages/{page}.py")

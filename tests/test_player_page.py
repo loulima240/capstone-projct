@@ -20,6 +20,7 @@ def forget():
     data.load.cache_clear()
     data.positions.cache_clear()
     features.tables.cache_clear()
+    player_page.page_data.cache_clear()
 
 
 @pytest.fixture(autouse=True)

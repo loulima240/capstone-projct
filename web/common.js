@@ -116,7 +116,12 @@ export default function ({ data, parentElement, setTriggerValue }) {
   let root = parentElement.querySelector(".root");
   if (!root) { root = Object.assign(document.createElement("div"), { className: "root" }); parentElement.append(root); }
   // what the user chose goes to Python; a line runs at the top until the page is drawn again
-  const tell = (what) => (value) => { root.querySelector(".pb").classList.add("going"); setTriggerValue(what, value); };
+  const tell = (what) => (value) => {
+    const page = root.querySelector(".pb");
+    page.classList.add("going");
+    if (what === "page" || (what === "player" && !root.querySelector("#pb-player"))) page.classList.add("leaving");
+    setTriggerValue(what, value);
+  };
   const on = { player: tell("player"), page: tell("page"), match: tell("match"), only: tell("only"), act: tell("act") };
   people = data.people;
   const stop = render(root, data, on), rest = reveal(root);

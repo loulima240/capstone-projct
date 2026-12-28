@@ -267,9 +267,14 @@ function buildCourt(T) {
       clock += step;
       if (clock > show.stop) start(now + 1);
       move(clock, step);
-      tags.forEach((tag, i) => {
+      const put = [];
+      tags.map((tag, i) => {
         spot.copy(figures[i].body.position).setY(2.25).project(camera);
-        tag.style.transform = `translate(-50%,-100%) translate(${(spot.x + 1) / 2 * canvas.clientWidth}px,${(1 - spot.y) / 2 * canvas.clientHeight}px)`;
+        return { tag, x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight };
+      }).sort((a, b) => b.y - a.y).forEach((t) => {  // a name goes up when it would cover another one
+        for (const other of put) if (Math.abs(t.x - other.x) < (t.tag.offsetWidth + other.tag.offsetWidth) / 2 && other.y - t.y < t.tag.offsetHeight) t.y = other.y - t.tag.offsetHeight - 2;
+        put.push(t);
+        t.tag.style.transform = `translate(-50%,-100%) translate(${t.x}px,${t.y}px)`;
       });
     }
     renderer.render(scene, camera);
@@ -307,7 +312,9 @@ function buildCourt(T) {
       sized.observe(hero);
       watched.observe(hero);
       size();
-      if (first) { first = false; Object.assign(seen, view, { turn: view.turn + 40, away: view.away * 1.35, tilt: view.tilt + 14 }); }
+      if (hero.clientWidth <= 1000) Object.assign(seen, view);  // on a phone the court starts in its place, below the words
+      else if (first) Object.assign(seen, view, { turn: view.turn + 40, away: view.away * 1.35, tilt: view.tilt + 14 });
+      first = false;
       cancelAnimationFrame(frame);
       before = 0;
       frame = requestAnimationFrame(draw);

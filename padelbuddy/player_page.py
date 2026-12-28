@@ -4,6 +4,7 @@ draws it: the statistics come from the coach's tools, and the choices from playe
 """
 import json
 import sys
+from functools import cache
 
 import numpy as np
 
@@ -93,6 +94,7 @@ def last_games(player, count=5):
     return rows
 
 
+@cache  # once per player: the games do not change while the app runs
 def page_data(player):
     partners = read("player_partners", player=player)
     shots = read("player_shots", player=player)["shots"]

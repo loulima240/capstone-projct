@@ -28,6 +28,8 @@
 .going::before{content:"";position:fixed;z-index:30;inset:0 0 auto;height:4px;background:var(--ball);transform-origin:left;animation:run 6s cubic-bezier(.1,.8,.2,1) both}
 @keyframes run{from{transform:scaleX(0)}to{transform:scaleX(.94)}}
 
+.leaving::after{content:"";position:fixed;z-index:19;inset:0;background:radial-gradient(90% 80% at 50% 45%,#1456c4,#0a2f78 60%,#07142e);animation:pb-in .28s .12s both,pb-in .3s 9s reverse forwards}
+
 /* the first words of a page, over the court */
 .front{position:absolute;z-index:3;left:max(5vw,16px);bottom:64px;width:min(760px,54vw);pointer-events:none;text-shadow:0 2px 24px #07142e66}
 .front>*{pointer-events:auto}.front h1,.front p{pointer-events:none}
