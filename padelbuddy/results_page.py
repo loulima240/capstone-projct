@@ -157,6 +157,19 @@ def save_everyone(photo, date, rows):
     return problems
 
 
+def delete(result_id, owner):
+    """Delete one saved result, if it is of the player of the account that is signed in (owner).
+    Returns the problems: with any, nothing is deleted."""
+    results = store.make_results()
+    row = next((row for row in results.all_results() if row["id"] == result_id), None)
+    if row is None:
+        return ["this result is no longer saved"]
+    if row["player"] != owner:
+        return [f"only {players.name(row['player'])}, signed in, can delete this result"]
+    results.delete_result(result_id)
+    return []
+
+
 def new_names(before, after):
     """{old name: new name} of the players of one match. A name in both lists stays, in any order."""
     gone = [name for name in before if name not in after]

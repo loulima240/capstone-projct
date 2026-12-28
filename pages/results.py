@@ -34,6 +34,8 @@ page = st.session_state.setdefault("results", {
     "who": None,  # whose saved results are shown
     "editing": None, "deleting": None,  # the id of a saved result
     "note": None, "problems": []})
+account = st.session_state.get("account")
+owner = account["player"] if account else None  # not the player chosen in Profile by who has no account
 results, today = store.make_results(), datetime.date.today()
 rows = results.all_results()
 saved_names = sorted({row["player"] for row in rows})
@@ -45,13 +47,14 @@ if page["who"] not in saved_names:
 photo = page["photo"]
 read = photo and {
     "kind": photo.kind, "event": photo.event, "date": str(photo.date or today),
+    "order": photo.order_to_ai,  # a text in the file that gives the AI an order: only shown, never followed
     "problems": schemas.check_photo(photo, today), "names": results_page.names_on(photo),
     "matches": results_page.all_matches(photo) if page["name"] == results_page.EVERYONE
     else results_page.my_matches(photo, page["name"]) if page["name"] else []}
 draw.full_window()
 result = draw.draw("results", {
     "file": page["file"], "photo": read, "busy": page["reading"], "name": page["name"],
-    "me": st.session_state.get("me"), "today": str(today), "players": players,
+    "me": st.session_state.get("me"), "owner": owner, "today": str(today), "players": players,
     "new_players": [name for name in saved_names if name not in players], "saved_names": saved_names,
     "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
     "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
@@ -91,8 +94,8 @@ if action := result.act:
             page.update(deleting=int(action["id"]), editing=None)
         case "answer":
             if action["yes"] and page["deleting"] is not None:
-                results.delete_result(page["deleting"])
-                page["note"] = "The result was deleted."
+                page["problems"] = results_page.delete(page["deleting"], owner)
+                page["note"] = None if page["problems"] else "The result was deleted."
             page["deleting"] = None
     st.rerun()
 

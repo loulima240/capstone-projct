@@ -82,6 +82,13 @@ class DeleteGoal(BaseModel):
     id: int = Field(description="The id of the goal, as returned by list_goals")
 
 
+class DeleteResults(BaseModel):
+    player: Player = Field(description="The player's code, e.g. P07, or the name of a new player")
+    ids: list[int] | None = Field(default=None, min_length=1,
+                                  description="Only these results, by the ids that list_results returns; "
+                                              "leave out for all the results of the player")
+
+
 # ---------------------------------------------------------------- data
 
 def named(rows, column="player"):
@@ -281,15 +288,20 @@ def list_goals(args):
     return {"goals": named(rows)}
 
 
+def no_results(player, saved):
+    """The error when a player has none. A name can be cut or spelled differently: give the saved ones."""
+    players = sorted({r["player"] for r in saved})
+    tracing.tool_failed("not_found")
+    return {"error": f"No saved results for {player}. Saved: {', '.join(players) or 'none'}. "
+                     "If one of them is the player the user means, call again with that exact text."}
+
+
 def list_results(args):
     # Matches the user saved from photos of results: the score only, no shot or movement stats.
     saved = store.make_results().all_results()
     rows = [r for r in saved if r["player"] == args.player]
-    if not rows:  # a name can be cut or spelled differently: give the saved names to pick from
-        players = sorted({r["player"] for r in saved})
-        tracing.tool_failed("not_found")
-        return {"error": f"No saved results for {args.player}. Saved: {', '.join(players) or 'none'}. "
-                         "If one of them is the player the user means, call again with that exact text."}
+    if not rows:
+        return no_results(args.player, saved)
     won = sum(r["won"] for r in rows)
     return {"player": names.name(args.player), "results": rows, "won": won, "lost": len(rows) - won,
             "note": "From photos the user uploaded: scores only, not in the games data."}
@@ -314,6 +326,22 @@ def who_can_play(args):
     }
 
 
+def not_approved(question, confirm, kept):
+    """Ask the user, in code: nothing the model writes can skip this check. None if they said yes,
+    else what the model is told. kept: what stays if they say no."""
+    approved = confirm(question)
+    tracing.confirmation(question, approved)
+    if approved is None:  # the web page asks with buttons: the user has not answered yet
+        return {"deleted": False,
+                "reason": "Nothing went wrong: the user is being asked now, with Yes and No buttons under "
+                          f"your reply. Tell them to click Yes to delete or No to keep the {kept}. "
+                          "Do not say it failed and do not ask again in words."}
+    if not approved:
+        return {"deleted": False, "reason": "The user declined. Nothing was deleted. "
+                                            "Do not ask again unless the user asks you to."}
+    return None
+
+
 def delete_goal(args, confirm):
     goals = store.make_store()
     row = goals.get_goal(args.id)
@@ -321,20 +349,41 @@ def delete_goal(args, confirm):
         tracing.tool_failed("not_found")
         return {"error": f"No goal has id {args.id}. Nothing was deleted. "
                          "Call list_goals to find the right id."}
-    # The user decides, in code: nothing the model writes can skip this check.
     question = f"Delete goal {row['id']} of {names.name(row['player'])}: {row['goal'].rstrip('.')}?"
-    approved = confirm(question)
-    tracing.confirmation(question, approved)
-    if approved is None:  # the web page asks with buttons: the user has not answered yet
-        return {"deleted": False,
-                "reason": "Nothing went wrong: the user is being asked now, with Yes and No buttons under "
-                          "your reply. Tell them to click Yes to delete or No to keep the goal. "
-                          "Do not say it failed and do not ask again in words."}
-    if not approved:
-        return {"deleted": False, "reason": "The user declined. Nothing was deleted. "
-                                            "Do not ask again unless the user asks you to."}
+    if answer := not_approved(question, confirm, "goal"):
+        return answer
     goals.delete_goal(args.id)
     return {"deleted": row}
+
+
+def delete_results(args, confirm, owner):
+    if args.player != owner:  # owner: the player of the account that is signed in, never what the model says
+        tracing.tool_failed("not_allowed")
+        return {"error": f"Nothing was deleted: only {names.name(args.player)}, signed in, can delete these "
+                         "results. " + (f"The user is signed in as {names.name(owner)}." if owner else
+                                        "The user is not signed in: they can do it in Profile.")}
+    results = store.make_results()
+    saved = results.all_results()
+    rows = [r for r in saved if r["player"] == args.player]
+    if not rows:
+        return no_results(args.player, saved)
+    if args.ids is not None:
+        if wrong := set(args.ids) - {r["id"] for r in rows}:
+            tracing.tool_failed("not_found")
+            return {"error": f"{names.name(args.player)} has no saved result with id "
+                             f"{', '.join(map(str, sorted(wrong)))}. Nothing was deleted. "
+                             "Call list_results to find the right ids."}
+        rows = [r for r in rows if r["id"] in args.ids]
+    # Every result is in the question, one per line: the user sees exactly what a yes deletes.
+    many = f"these {len(rows)} saved results" if len(rows) > 1 else "this saved result"
+    question = "\n".join([f"Delete {many} of {names.name(args.player)}?",
+                          *[f"{r['date']}: {r['score']}, against {r['opponents']}" for r in rows]])
+    if answer := not_approved(question, confirm, "results"):
+        return answer
+    for row in rows:
+        results.delete_result(row["id"])
+    return {"deleted": len(rows), "player": names.name(args.player),
+            "note": "Only from this player: the others of the same matches keep theirs."}
 
 
 # name: (argument model, function, description). The declarations are built from it.
@@ -376,11 +425,17 @@ TOOLS = {
     "delete_goal": (DeleteGoal, delete_goal,
                     "Ask the user to delete one saved training goal, by its id. The user answers outside "
                     "this conversation; the result says whether it was deleted."),
+    "delete_results": (DeleteResults, delete_results,
+                       "Ask the user to delete their own results saved from photos: all of them, or only "
+                       "some by id. The user answers outside this conversation; the result says whether they "
+                       "were deleted."),
 }
 
 # Tools that destroy what the user already has. They receive confirm() and must
 # get a yes before acting.
-ASK_FIRST = {"delete_goal"}
+ASK_FIRST = {"delete_goal", "delete_results"}
+# Of those, the ones that act only on what belongs to who is signed in. They receive the owner too.
+OWN_ONLY = {"delete_results"}
 
 DECLARATIONS = [
     {"type": "function", "name": name, "description": description, "parameters": model.model_json_schema()}
@@ -388,8 +443,9 @@ DECLARATIONS = [
 ]
 
 
-def run_tool(name, arguments, confirm):
-    """Run one call the model asked for. Every failure comes back as a result; nothing raises."""
+def run_tool(name, arguments, confirm, owner=None):
+    """Run one call the model asked for. Every failure comes back as a result; nothing raises.
+    owner: the player of the account that is signed in, given by the page; None if nobody is."""
     if name not in TOOLS:
         tracing.tool_failed("unknown_tool")
         return {"error": f"There is no tool called {name}. The tools are: {', '.join(TOOLS)}."}
@@ -402,7 +458,10 @@ def run_tool(name, arguments, confirm):
         field = ".".join(str(part) for part in problem["loc"]) or "arguments"
         return {"error": f"Invalid {field}: {problem['msg']}. Fix it and call again."}
     try:
-        result = function(args, confirm) if name in ASK_FIRST else function(args)
+        if name in OWN_ONLY:
+            result = function(args, confirm, owner)
+        else:
+            result = function(args, confirm) if name in ASK_FIRST else function(args)
     except Exception as error:
         tracing.tool_failed(type(error).__name__)
         # A write that failed half-way may or may not have changed the data. Say

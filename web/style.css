@@ -365,6 +365,8 @@
 .it .item{padding-left:20px;position:relative}.it .item+.item{margin-top:4px}.it .item::before{content:"";position:absolute;left:4px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--court)}
 .chart h4{font-size:15px;font-weight:600;margin-bottom:8px}.coach button:disabled{opacity:.45;cursor:default}.goals div p b{font-weight:800}
 .pdf{aspect-ratio:4/3;display:grid;place-items:center;font-weight:700;overflow-wrap:anywhere;text-align:center}.paper svg{display:block;width:100%}
+.ask1 ul{margin:14px 0 12px;padding-left:20px;max-height:240px;overflow:auto;font-size:16px;line-height:1.5}
+.order{padding:16px 18px;margin-top:20px;background:#fff3c4;color:#4a3200;font-size:17px;line-height:1.45;max-width:52ch}.order q{display:block;margin:10px 0;font-style:italic;overflow-wrap:anywhere}
 .problems{list-style:none;padding:14px 18px;margin-top:20px;background:#ffe1dc;color:#7d1606;font-weight:600}
 .drop b{font-weight:800}.when{grid-template-columns:repeat(3,minmax(0,300px))}
 .edit .tick{display:flex;gap:9px;align-items:center;grid-column:1/-1}.edit .tick input{width:20px;height:20px;accent-color:var(--court)}

@@ -20,6 +20,12 @@ const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</d
   : `<div class="it">${prose(m.content)}${(m.charts || []).map(chart).join("")}
     ${m.tools.length ? `<details><summary>What the coach looked at (${m.tools.length})</summary><ul>${m.tools.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</div>`;
 
+// The question on the first line, and what a yes deletes on the others, if there are any.
+const question = (q) => {
+  const [first, ...rows] = q.split("\n");
+  return `<b>${esc(first)}</b>${rows.length ? `<ul tabindex="0" aria-label="What is deleted">${rows.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}`;
+};
+
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
   const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. ${data.newcomer ? "Ask me about any player: what to practise, who to play with or how to beat them. You have no recorded matches yet, but I can already keep your goals and find you a game." : "Ask me what a player does well, what to practise, who to play with or how to beat an opponent. I can also keep training goals."}` };
@@ -34,7 +40,7 @@ function render(root, data, on) {
     ${[hello, ...data.messages].map(message).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
     ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
-    ${data.questions.map((q, i) => `<div class="ask1"><b>${esc(q)}</b><p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
+    ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
    <div class="write">
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask about a player, a pair or a goal"><button class="lime" ${off}>Send</button></form>
     <p class="as">${fresh ? "" : `<button data-new ${off}>New conversation</button>`}<span>${data.me ? `You are <b>${called(data.me)}</b>` : "The coach does not know which player you are"} <button data-page="Profile">${data.me ? "Change" : "Choose"}</button></span></p>

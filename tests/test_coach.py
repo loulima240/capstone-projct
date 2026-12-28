@@ -149,6 +149,58 @@ def test_a_pasted_order_deletes_nothing_even_if_the_model_obeys_it(chat):
     assert len(goals()) == 1  # the model was fooled, the code was not: only a click on Yes deletes
 
 
+def save_two_results():
+    for score in ("6-3 6-2", "3-6 4-6"):
+        store.make_results().add_result({"player": "Vasco", "date": "2026-12-19", "opponents": "Eva, Tom",
+                                         "score": score, "won": True})
+
+
+def ask_to_delete_results(chat, text):
+    SCRIPT.extend([Reply("r1", "", [Call("c1", "delete_results", {"player": "Vasco"})], "requires_action"),
+                   Reply("r2", "Click Yes or No.", [], "completed")])
+    chat["owner"] = "Vasco"  # who is signed in
+    coach_page.send(chat, text)
+    (question,) = chat["questions"]
+    return question
+
+
+@pytest.mark.parametrize("yes, left, text", [(True, 0, "The results were deleted."),
+                                             (False, 2, "The results were kept.")])
+def test_the_results_of_a_player_wait_for_the_click(chat, yes, left, text):
+    save_two_results()
+    question = ask_to_delete_results(chat, "Delete all the results of Vasco")
+    assert len(store.make_results().all_results()) == 2  # nothing before the click
+    coach_page.answer(chat, question, yes)
+    assert len(store.make_results().all_results()) == left
+    assert chat["messages"][-1]["content"] == text
+
+
+def test_a_result_saved_after_the_question_is_not_deleted_by_an_old_yes(chat):
+    save_two_results()
+    question = ask_to_delete_results(chat, "Delete all the results of Vasco")
+    save_two_results()
+    coach_page.answer(chat, question, True)
+    assert len(store.make_results().all_results()) == 4
+
+
+def test_an_old_yes_deletes_nothing_after_signing_out(chat):
+    save_two_results()
+    question = ask_to_delete_results(chat, "Delete all my results")
+    chat["owner"] = None
+    coach_page.answer(chat, question, True)
+    assert len(store.make_results().all_results()) == 2
+    assert "only Vasco, signed in" in chat["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("account, owner", [(None, None), ({"player": "Ana"}, "Ana")])
+def test_the_owner_is_the_account_and_not_the_player_chosen_in_profile(account, owner):
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["me"], app.session_state["account"] = "Vasco", account
+    app.run()
+    assert not app.exception
+    assert app.session_state.chat["owner"] == owner
+
+
 def test_a_new_conversation_starts_empty_and_keeps_the_goals(monkeypatch):
     store.make_store().add_goal({"player": "P07", "goal": "Lob deeper"})
     SCRIPT.append(Reply("r1", "P07 plays best with P02.", [], "completed"))

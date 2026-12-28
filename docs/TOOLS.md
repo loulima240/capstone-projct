@@ -18,6 +18,7 @@ act on, never as a crash. The games are only read; the training goals live in
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
 | `delete_goal` | yes | yes: ids are never reused | yes |
+| `delete_results` | yes | yes: ids are never reused | yes |
 
 A player is given by code (`P07`) or by full name (`Marco Pires`): `names.py` turns the name into the code
 before the tool runs, and the results bring the name back, for the coach to use.
@@ -124,6 +125,19 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **When the user says no:** `deleted: false` and "Do not ask again unless the user asks you to":
   the agent reports that nothing was deleted.
 - **Fails with:** "No goal has id ... Call list_goals": the agent lists the goals and asks which one.
+
+## delete_results
+
+- **Purpose:** ask the user to delete their own results saved from photos. Cannot be undone.
+- **Parameters:** `player`; `ids`, as returned by `list_results`, optional: without them, all the results of the player.
+- **Only their own:** `run_tool()` receives the player of the account that is signed in from the page, not from the
+  model. Any other player is refused, whatever the user or a text says. With no account, nothing can be deleted.
+- **Asks first:** as `delete_goal`, in code. The question lists every result that a yes deletes.
+- **Returns:** `deleted`: how many, `player` and a `note`: the other players of the same matches keep theirs.
+- **When the user says no:** as `delete_goal`.
+- **Fails with:** somebody else's results, or nobody signed in: the error says who can delete them. An id that is not of that player:
+  nothing is deleted, and the agent calls `list_results`.
+- **Leaves out on purpose:** there is no tool to delete the database, the recorded games, a player or an account.
 
 ## Tool logs
 
