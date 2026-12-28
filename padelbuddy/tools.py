@@ -19,7 +19,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field, ValidationError
 
-from padelbuddy import data, features, names, store, tracing
+from padelbuddy import data, features, names, player_summary, store, tracing
 
 # ---------------------------------------------------------------- arguments
 
@@ -43,6 +43,15 @@ class PlayerMovement(BaseModel):
 
 class PlayerPartners(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
+
+
+class PlayerOpponents(BaseModel):
+    player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
+
+
+class HeadToHead(BaseModel):
+    player: Player = Field(description="The code, such as P07, or full name of who wants the advice")
+    opponent: Player = Field(description="The code, such as P12, or full name of who is on the other team")
 
 
 class PairResults(BaseModel):
@@ -166,6 +175,100 @@ def player_partners(args):
             "partners": named(rows, "partner")}
 
 
+def against(player):
+    """The player's games, one row per opponent in each: two rows a game, with the opponent's code."""
+    games = features.table("jogadores")
+    mine = games[games["jogador"] == player]
+    rows = mine.merge(games[["relatorio", "equipa", "jogador"]], on="relatorio", suffixes=("", "_opponent"))
+    return rows[rows["equipa"] != rows["equipa_opponent"]]
+
+
+def player_opponents(args):
+    if error := unknown_player(args.player):
+        return error
+    games = features.table("jogadores")
+    mine = games[games["jogador"] == args.player]
+    overall = games.groupby("jogador")["pct_pontos"].mean().round(1)
+    rows = [{"opponent": opponent, **summary(rows), "opponent_overall_won_points_pct": overall[opponent]}
+            for opponent, rows in against(args.player).groupby("jogador_opponent")]
+    rows.sort(key=lambda row: (-row["games"], -row["won_points_pct"]))
+    return {"player": names.name(args.player), "games": len(mine), "overall": summary(mine),
+            "opponents": named(rows, "opponent"),
+            "note": f"won_games and won_points_pct are the player's. Under {player_summary.MIN_GAMES} games "
+                    "against someone says little, and the partners in those games count too."}
+
+
+def shot_profile(player):
+    """The shots a player errs least and most on, and wins most points with, compared with everyone, over
+    all their games. Only shots played often: on the rare ones, such as the serve, it is mostly luck."""
+    rows = [s for s in player_shots(PlayerShots(player=player))["shots"]
+            if s["shots"] >= player_summary.MIN_PLAN_SHOTS]
+    strong, weak = player_summary.strong_and_weak(rows)
+    winners = [{**s, "winners_vs_average": round(s["winner_pct"] / s["all_players_winner_pct"], 2)}
+               for s in rows if s["all_players_winner_pct"]]
+    winners = sorted((s for s in winners if s["winners_vs_average"] > 1),
+                     key=lambda s: -s["winners_vs_average"])[:2]
+
+    def short(shots, *columns):
+        return [{column: s[column] for column in ("shot_type", "shots", *columns)} for s in shots]
+
+    return {"fewest_errors_on": short(strong, "error_pct", "error_vs_average"),
+            "most_errors_on": short(weak, "error_pct", "error_vs_average"),
+            "most_winners_with": short(winners, "winner_pct", "winners_vs_average")}
+
+
+def errors_and_winners(player, games):
+    """The share of a player's shots that were errors and winners: in these games, and in all of theirs."""
+    shots = features.table("pancadas_por_tipo")
+    shots = shots[shots["jogador"] == player]
+    result = {}
+    these = shots[shots["relatorio"].isin(games)]
+    for name, rows in {"in_these_games": these, "in_all_games": shots}.items():
+        total = int(rows["pancadas"].sum())
+        result[name] = {"shots": total,
+                        "error_pct": round(rows["erros"].sum() / total * 100, 1) if total else None,
+                        "winner_pct": round(rows["winners"].sum() / total * 100, 1) if total else None}
+    return result
+
+
+def partner_in(game, player):
+    """The name of the player's partner in one game."""
+    seats = features.table("jogadores")
+    seats = seats[seats["relatorio"] == game]
+    team = seats.loc[seats["jogador"] == player, "equipa"].iloc[0]
+    partner = seats.loc[(seats["equipa"] == team) & (seats["jogador"] != player), "jogador"]
+    return names.name(partner.iloc[0]) if len(partner) else None
+
+
+def head_to_head(args):
+    for player in (args.player, args.opponent):
+        if error := unknown_player(player):
+            return error
+    if args.player == args.opponent:
+        return {"error": "player and opponent are the same person. Ask the user who the opponent is."}
+    seats = features.table("jogadores")
+    games = against(args.player)
+    games = games[games["jogador_opponent"] == args.opponent].sort_values("data", ascending=False)
+    people = {"player": args.player, "opponent": args.opponent}
+    return {
+        **{who: names.name(player) for who, player in people.items()},
+        "record_of_the_player": summary(games),
+        "overall": {who: {"usual_side": player_summary.usual_side(player),
+                          **summary(seats[seats["jogador"] == player])} for who, player in people.items()},
+        "games": [{"date": game["data"].date(), "won": bool(game["ganhou"]),
+                   "won_points_pct": round(game["pct_pontos"], 1),
+                   "partner": partner_in(game["relatorio"], args.player),
+                   "opponents_partner": partner_in(game["relatorio"], args.opponent)}
+                  for game in games.to_dict("records")],
+        "errors_and_winners": {who: errors_and_winners(player, games["relatorio"])
+                               for who, player in people.items()},
+        "shots": {who: shot_profile(player) for who, player in people.items()},
+        "note": f"The shots are from all the games of each player, not only these. Under "
+                f"{player_summary.MIN_GAMES} games against each other, the record says little. "
+                "The partners count too.",
+    }
+
+
 def pair_results(args):
     for player in (args.player_a, args.player_b):
         if error := unknown_player(player):
@@ -246,6 +349,14 @@ TOOLS = {
                         "Every partner one player has had on the same team: games together, games won "
                         "and share of points won, most games first, and the player's overall record. "
                         "Use it to find who a player plays best with."),
+    "player_opponents": (PlayerOpponents, player_opponents,
+                         "Every opponent one player has faced: games against them, games won and share of "
+                         "points won by the player, most games first, and each opponent's overall level. "
+                         "Use it to find who a player does well or badly against, or who to play against."),
+    "head_to_head": (HeadToHead, head_to_head,
+                     "One player against one opponent: the record and each game between them, and the shots "
+                     "each one errs most on and wins most with. Use it for how a player does against someone "
+                     "and for the best strategy against them, even if they have never met."),
     "pair_results": (PairResults, pair_results,
                      "Games and points two players won together on the same team, and what each won "
                      "with other partners."),
@@ -303,5 +414,7 @@ if __name__ == "__main__":
     print(run_tool("player_shots", {"player": "P01"}, ask)["shots"][:2])
     print(run_tool("player_movement", {"player": "P01"}, ask))
     print(run_tool("player_partners", {"player": "P01"}, ask)["partners"][:3])
+    print(run_tool("player_opponents", {"player": "P01"}, ask)["opponents"][:3])
+    print(run_tool("head_to_head", {"player": "P01", "opponent": "P52"}, ask))
     print(run_tool("pair_results", {"player_a": "P01", "player_b": "P02"}, ask))
     print(run_tool("player_shots", {"player": "P99"}, ask))

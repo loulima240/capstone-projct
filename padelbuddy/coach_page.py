@@ -49,6 +49,12 @@ def chart(name, arguments, result):
         best = player_summary.best_partner(result["partners"])
         title = "points won with each partner"
         bars = [[names.name(p["partner"]), p["won_points_pct"], p is best] for p in rows]
+    elif name == "player_opponents":
+        rows = [o for o in result["opponents"] if o["games"] >= player_summary.MIN_GAMES]
+        rows.sort(key=lambda o: -o["won_points_pct"])
+        rows = rows if len(rows) <= 6 else rows[:3] + rows[-3:]  # the three best and the three worst
+        title = "points won against each opponent"
+        bars = [[names.name(o["opponent"]), o["won_points_pct"], o is rows[0]] for o in rows]
     elif name == "player_movement":
         title = "time in each part of the court"
         places = {"net": "at the net", "transition": "in between", "back": "at the back"}
@@ -59,8 +65,10 @@ def chart(name, arguments, result):
     return {"title": f"{player}, {title}", "bars": bars} if bars else None
 
 
-def send(chat, prompt):
-    """One message to the agent. The reply, or what went wrong, is added to the messages."""
+def send(chat, prompt, me=None):
+    """One message to the agent. The reply, or what went wrong, is added to the messages.
+    me: the player the user chose in Profile, so that the coach knows who "I" is."""
+    who = [f"I am {names.name(me)}."] if me else []
     chat["questions"].clear()  # a new message drops the open questions: no old button acts
     log, charts = [], []
 
@@ -72,7 +80,7 @@ def send(chat, prompt):
 
     try:
         chat["previous_id"], reply = agent.ask(
-            chat["model"], "\n".join([*chat["answers"], prompt]), chat["previous_id"],
+            chat["model"], "\n".join([*who, *chat["answers"], prompt]), chat["previous_id"],
             log=lambda line: log.append(line.strip()), run_tool=run_tool, conversation_id=chat["id"])
         chat["answers"].clear()  # only now: after a failed request, the retry sends them
     except Exception as error:  # the page stays up and says what went wrong

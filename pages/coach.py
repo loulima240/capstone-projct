@@ -30,6 +30,7 @@ result = draw.draw("coach", {
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
     "hints": [f"What should {who} practise?", f"Who does {who} play best with?",
+              f"Who should {who} play against?",
               f"Did {who} improve during the season?", f"How does {who} move on court?"],
     "notice": coach_page.AI_NOTICE,
 }, key="coach")
@@ -46,5 +47,5 @@ if action := result.act:
 
 if chat["waiting"] is not None:  # the message is already on the screen: now the agent answers it
     prompt, chat["waiting"] = chat["waiting"], None  # taken first: a second run must not send it again
-    coach_page.send(chat, prompt)
+    coach_page.send(chat, prompt, me)
     st.rerun()

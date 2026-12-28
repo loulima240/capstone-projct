@@ -87,6 +87,46 @@ def test_player_partners_in_one_call():
     assert result["overall"]["games"] == 2
 
 
+def test_player_opponents_counts_only_the_other_team():
+    rows = run("player_opponents", {"player": "P1"})["opponents"]
+    # P3 and P4 lost to P1 in G1; P2 and P4 beat P1 in G2.
+    assert {row["opponent"]: (row["games"], row["won_games"]) for row in rows} == {
+        "P2": (1, 0), "P3": (1, 1), "P4": (2, 1)}
+
+
+def test_head_to_head_gives_the_record_and_who_played_with_whom():
+    result = run("head_to_head", {"player": "P1", "opponent": "P4"})
+    assert result["record_of_the_player"]["won_games"] == 1
+    assert [(g["date"], g["won"], g["partner"], g["opponents_partner"]) for g in result["games"]] == [
+        ("2026-09-01", False, "P3", "P2"), ("2026-03-01", True, "P2", "P3")]
+
+
+def test_head_to_head_leaves_out_the_shots_played_too_few_times(monkeypatch):
+    # P1 hit 2 smashes and 1 backhand, and nobody else hit any
+    arguments = {"player": "P1", "opponent": "P4"}
+    assert run("head_to_head", arguments)["shots"]["player"]["most_errors_on"] == []
+    monkeypatch.setattr(tools.player_summary, "MIN_PLAN_SHOTS", 1)
+    monkeypatch.setattr(tools.player_summary, "MIN_SHOTS", 1)
+    monkeypatch.setattr(tools, "player_shots", lambda args: {"shots": [
+        {"shot_type": "smash", "shots": 2, "error_pct": 50.0, "error_vs_average": 2.0,
+         "winner_pct": 50.0, "all_players_winner_pct": 25.0}]})
+    shots = run("head_to_head", arguments)["shots"]["player"]
+    assert shots["most_errors_on"][0]["shot_type"] == "smash"
+    assert shots["most_winners_with"][0]["winners_vs_average"] == 2.0
+
+
+def test_head_to_head_still_answers_when_the_two_never_met(monkeypatch):
+    monkeypatch.setattr(tools, "against", lambda player, real=tools.against: real(player).iloc[:0])
+    result = run("head_to_head", {"player": "P1", "opponent": "P4"})
+    assert result["games"] == [] and result["record_of_the_player"]["games"] == 0
+    assert result["overall"]["opponent"]["games"] == 2  # what is known of the opponent is still there
+
+
+def test_head_to_head_needs_two_different_known_players():
+    assert "same person" in run("head_to_head", {"player": "P1", "opponent": "P1"})["error"]
+    assert "Call list_players" in run("head_to_head", {"player": "P1", "opponent": "P99"})["error"]
+
+
 def test_an_unknown_player_says_where_to_look():
     assert "Call list_players" in run("player_movement", {"player": "P99"})["error"]
 

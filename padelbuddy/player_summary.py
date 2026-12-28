@@ -6,7 +6,8 @@ and the results of the coach's tools, and changes neither.
 from padelbuddy import features
 
 MIN_SHOTS = 20  # a shot played fewer times says too little to judge
-MIN_GAMES = 5  # and so do fewer games with a partner
+MIN_GAMES = 5  # and so do fewer games with a partner, or against an opponent
+MIN_PLAN_SHOTS = 300  # for a plan against an opponent: leaves out rare shots, such as the serve
 
 
 def usual_side(player):
