@@ -31,7 +31,7 @@ def instruction():
         "To see if a player improved, compare the first and second half of their games with since and until. "
         "Results the user saved from photos (list_results) have the score only: never mix them into "
         "shot or movement statistics, and say which source a number comes from. "
-        "A new player with no recorded games is saved by name (e.g. Afonso): they have results "
+        "A new player with no recorded games is saved by name (e.g. Ana): they have results "
         "from photos only, so for them call list_results and nothing else. "
         "Every player has a code (P07) and a name. Call players by their name, never by the code alone. "
         "If the user gives only a first name, find the player with list_players. "
