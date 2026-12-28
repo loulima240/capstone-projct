@@ -115,9 +115,9 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Purpose:** save one training goal for a player.
 - **Parameters:** `player`, `goal` (one short sentence).
 - **Returns:** `saved`: `{id, player, goal, date}`.
-- **Fails with:** an unknown player: nothing saved. A new player with an account counts as known. A failed
-  write: the error says the file may or may not have changed, so the agent calls `list_goals` before trying
-  again.
+- **Fails with:** an unknown player, or a goal of more than 20000 letters: nothing saved. A new player with an
+  account counts as known. A failed write: the error says the file may or may not have changed, so the agent
+  calls `list_goals` before trying again.
 
 ## list_goals
 
