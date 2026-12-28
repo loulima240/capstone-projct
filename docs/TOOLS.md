@@ -60,23 +60,21 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 - **Purpose:** who a player does well or badly against, and who to play against, in one call.
 - **Parameters:** `player`.
-- **Returns:** `games`, `overall` (the player's own record) and `opponents`: per opponent
-  `{opponent, name, games, won_games, won_points_pct, opponent_overall_won_points_pct}`, most games first. The
-  first three numbers are the player's; the last one says how strong the opponent is against everyone.
+- **Returns:** `overall` (the player's own record) and `opponents`: per opponent
+  `{opponent, name, games, won_games, won_points_pct, opponent_level_pct}`, most games first. The level is the
+  share of points the opponent wins in all their games.
 - **Fails with:** an unknown player, as above.
 
 ## head_to_head
 
-- **Purpose:** how one player does against one opponent, and what to do to beat them.
+- **Purpose:** how a player does against one opponent, and how to beat them.
 - **Parameters:** `player`, `opponent`.
-- **Returns:** `record_of_the_player`; `overall` (side and record of each); `games`: per game the date, both
-  partners, who won and the share of points; `errors_and_winners`: of each, in these games and in all of theirs;
-  `shots`: for each, `fewest_errors_on`, `most_errors_on` and `most_winners_with`, compared with all players.
-- **How sure it is:** the record can rest on one or two games, so the number of games always comes with it. The
-  shots come from all the games of each player, and only shots played at least 300 times count: this
-  leaves out the serve and most often the smash, whose rates change by luck. The plan is the model's advice from these numbers.
-- **Fails with:** an unknown player, as above; the same player twice: the agent asks who the opponent is. If the
-  two never met, `games` is empty and the shots are still there: the agent says so and advises from them.
+- **Returns:** `record` (what the player won), `games` (date, won or lost, share of points, partner), and
+  `player_shots` and `opponent_shots`: the shots each one makes the fewest and the most errors on, and the most
+  winners with. They come from all the games of each player, and only shots played at least 300 times count.
+  The tool gives the numbers; the coach writes the plan.
+- **Fails with:** an unknown player, as above; the same player twice: the agent asks who the opponent is. Two
+  players who never met: `games` is empty, and the agent says so and advises from the shots.
 
 ## pair_results
 
