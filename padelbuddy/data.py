@@ -12,15 +12,19 @@ rallies     one row per rally: duration, number of shots, the team that won the 
 pancadas    one row per shot: who hit it, type, zone, ball speed, winner, error
 
 Rallies and shots are close to a million rows, too many to bring into the app. So the
-database counts them on its side and only the totals come back:
+database counts them on its side, save_totals() keeps the totals in two collections, and the app reads
+those. Without them it asks the database to count again, which takes seconds:
 
 pontos             one row per game and team: the points it won
 pancadas_por_tipo  one row per game, player and shot type: shots, errors, winners, and the
                    sum and count of the ball speeds that were measured
 
+If rallies or pancadas change, run save_totals() again:  uv run python -m padelbuddy.data save
+
 Nothing else in the data reaches the agent. The Players page also draws where one player hits the ball:
 positions() brings that player's shots only.
 """
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from threading import Lock
@@ -34,9 +38,11 @@ TABLES = ["jogos", "jogadores", "pontos", "pancadas_por_tipo"]
 # What positions() and game_positions() read of each shot. rally and ordem say which one came after which.
 POSITION = ["relatorio", "jogador", "pancada", "zona", "x", "y", "winner", "erro", "rally", "ordem"]
 
-# The same two totals, asked of MongoDB: one $group stage each, run on the database's side.
+# The same two totals, asked of MongoDB: one $group stage each, run on the database's side. FLAT then puts
+# what is inside _id next to the counts, as in the tables above.
+FLAT = [{"$replaceWith": {"$mergeObjects": ["$_id", "$$ROOT"]}}, {"$unset": "_id"}]
 POINTS = [{"$group": {"_id": {"relatorio": "$relatorio", "equipa_ganha": "$equipa_ganha"},
-                      "pontos": {"$sum": 1}}}]
+                      "pontos": {"$sum": 1}}}, *FLAT]
 SHOTS = [{"$group": {"_id": {"relatorio": "$relatorio", "jogador": "$jogador", "pancada": "$pancada"},
                      "pancadas": {"$sum": 1},
                      "erros": {"$sum": {"$cond": ["$erro", 1, 0]}},
@@ -44,24 +50,31 @@ SHOTS = [{"$group": {"_id": {"relatorio": "$relatorio", "jogador": "$jogador", "
                      # A third of the shots have no ball speed (empty or NaN): sum and count the others.
                      "velocidade_total": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]},
                                                              "$velocidade_bola_kmh", 0]}},
-                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}}}}]
+                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}}}},
+         *FLAT]
+TOTALS = {"pontos": ("rallies", POINTS), "pancadas_por_tipo": ("pancadas", SHOTS)}
+
+
+def save_totals():
+    """Counts the rallies and the shots and keeps the totals in two collections. Each one replaces the one
+    before it only when it is complete ($out), so the site can be open meanwhile."""
+    db = store.database()
+    for name, (collection, pipeline) in TOTALS.items():
+        db[collection].aggregate([*pipeline, {"$out": name}])
 
 
 def from_mongodb():
     db = store.database()
 
-    def grouped(collection, pipeline):
-        rows = [{**row.pop("_id"), **row} for row in db[collection].aggregate(pipeline)]
-        return pd.DataFrame(rows)
-
-    def rows(collection):
-        return pd.DataFrame(list(db[collection].find({}, {"_id": 0})))
+    def rows(name):
+        found = list(db[name].find({}, {"_id": 0}))
+        if not found and name in TOTALS:  # not saved yet: count them now
+            collection, pipeline = TOTALS[name]
+            found = list(db[collection].aggregate(pipeline))
+        return pd.DataFrame(found)
 
     with ThreadPoolExecutor() as pool:  # the four at the same time: most of it is waiting for the database
-        tables = {"jogos": pool.submit(rows, "jogos"), "jogadores": pool.submit(rows, "jogadores"),
-                  "pontos": pool.submit(grouped, "rallies", POINTS),
-                  "pancadas_por_tipo": pool.submit(grouped, "pancadas", SHOTS)}
-        return {name: table.result() for name, table in tables.items()}
+        return dict(zip(TABLES, pool.map(rows, TABLES), strict=True))
 
 
 @cache  # reading the file is slow: once per file
@@ -124,5 +137,7 @@ def game_positions(game):
 
 if __name__ == "__main__":
     # Try it by hand:  uv run python -m padelbuddy.data
+    if sys.argv[1:] == ["save"]:
+        save_totals()
     for name, frame in load().items():
         print(f"{name}: {len(frame)} rows, columns: {', '.join(frame.columns)}")
