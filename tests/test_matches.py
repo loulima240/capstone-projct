@@ -149,7 +149,7 @@ def test_the_page_replays_only_complete_rallies(monkeypatch):
 
     rows = [hit("r0", 2, "P3"), hit("r0", 1, "P1", "serve"), hit("r0", 3, "P2", "smash", winner=True),
             hit("r1", 1, "P1"), hit("r1", 2, "P3"), hit("r1", 3, "P2"),  # nobody hit a winner or an error
-            hit("r2", 1, "P1"), hit("r2", 2, "P3", x=None), hit("r2", 3, "P2", erro=True)]  # a place is missing
+            hit("r2", 1, "P1"), hit("r2", 2, "P3", x=None), hit("r2", 3, "P2", erro=True)]  # no place
     monkeypatch.setattr(data, "shots_where", lambda column, value: pd.DataFrame(rows))
     assert match_page.rallies("G1") == [{"winner": True, "shots": [
         [0, "serve", 1.0, 5.0], [2, "backhand", 1.0, 5.0], [1, "smash", 1.0, 5.0]]}]
