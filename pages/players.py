@@ -1,10 +1,13 @@
 """
 Players: one player's page, drawn by us instead of with Streamlit's own widgets.
 player_page.py works out the numbers, web/players.js draws them.
+report.py makes the same numbers into a PDF to download.
 """
+import base64
+
 import streamlit as st
 
-from padelbuddy import player_page, tools
+from padelbuddy import player_page, report, tools
 from web import draw
 
 with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
@@ -22,4 +25,5 @@ if chosen not in names:
 draw.full_window()
 with draw.loading("Reading the shots..."):  # only the first time for each player
     player = player_page.page_data(chosen)
-draw.draw("players", {"names": names, "player": player}, key="players")
+    pdf = base64.b64encode(report.make(chosen)).decode()  # as text, to go to the JavaScript with the rest
+draw.draw("players", {"names": names, "player": player, "report": pdf}, key="players")

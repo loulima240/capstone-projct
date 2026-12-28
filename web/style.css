@@ -243,7 +243,7 @@
 .dark{background:var(--navy);color:#fff!important;border:0;border-radius:99px;padding:15px 30px;font-weight:700;font-size:18px;margin-top:34px}
 .dark:hover{background:var(--court)}.dark:disabled{opacity:.4;cursor:default}
 .next{border:1.5px solid currentColor;background:none;border-radius:99px;padding:11px 20px;font-weight:600;font-size:16px}
-.next:disabled{opacity:.35;cursor:default}
+.next:disabled{opacity:.35;cursor:default}a.next{color:inherit;text-decoration:none}
 .pb [hidden]{display:none!important}
 
 /* matches */
