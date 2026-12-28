@@ -82,5 +82,15 @@ const HELP = {
       "answer": "Yes. Choose Look around first. Every page is open to read, and you can create the account later with Join, in the menu." },
     { "ask": "What if I have no recorded matches?", "at": ".later",
       "answer": "You can still find people to play with, set goals and save your scores. These numbers come when your matches are recorded." }
+  ],
+  "About": [
+    { "ask": "Where do I start?", "at": ".path button",
+      "answer": "Create your account, or say who you are if you have one. Then the other pages open on you. Each line opens the page it is about." },
+    { "ask": "What if I have no matches recorded?", "at": ".know",
+      "answer": "You can still find games in Club and save scores in Results. The statistics need recorded matches." },
+    { "ask": "Where do the numbers come from?", "at": "#how .trio",
+      "answer": "Our code works out the statistics from the recorded shots. The coach only looks them up and explains them." },
+    { "ask": "Who made PadelBuddy?", "at": ".duo",
+      "answer": "Two Data Science students at NOVA IMS, both from Cascais, as the final project of their degree." }
   ]
 };

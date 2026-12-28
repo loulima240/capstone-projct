@@ -40,7 +40,7 @@ function render(root, data, on) {
   <section class="hero">
     ${menu("Players")}
     <div class="front"><p class="about">${intro}</p><h1>${name.replace(" ", "<br>")}</h1>
-      <div class="go">${picker("pb-player", "Another player")}</div></div>
+      <div class="go">${picker("pb-player", "Another player")}<a class="next" download="PadelBuddy ${name}.pdf" href="data:application/pdf;base64,${data.report}">Download report</a></div></div>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>
     <div class="view seg" role="group" aria-label="Shots on the court">${[["all", "All shots"], ["winners", "Winners"], ["errors", "Errors"]].map(([k, t], i) => `<button data-heat="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
