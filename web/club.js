@@ -1,5 +1,5 @@
 // The Club page: the open games as courts with four seats, the player's week, who to play with and the chat.
-// Python runs this page again every few seconds, to bring what the others did.
+// Every few seconds it asks Python for news, to bring what the others did.
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], PARTS = ["morning", "afternoon", "evening"];
 const HOURS = { morning: "10:00", afternoon: "16:00", evening: "19:30" };
@@ -82,6 +82,12 @@ function openForm(root, data, on, me, other) {
   "Open the game", (written) => on.act({ do: "open", ...written, seat: +written.seat }));
 }
 
+// Asks for news while the page is on the screen, but never with a click or a form waiting.
+function listen(root, on) {
+  const timer = setInterval(() => { if (!document.hidden && !root.querySelector(".going, dialog[open], .sheet:not([hidden])")) on.news(); }, 5000);
+  return () => clearInterval(timer);
+}
+
 function render(root, data, on) {
   const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.names, data.problem]);
   const wait = root.querySelector("dialog[open], .sheet:not([hidden])");
@@ -89,7 +95,7 @@ function render(root, data, on) {
   if (root.querySelector(".pb") && (same === root.seen || wait)) {
     root.querySelector(".pb").classList.remove("going", "leaving");
     root.querySelectorAll("[data-in]").forEach((b) => b.removeAttribute("data-in"));  // it came up already
-    return;
+    return listen(root, on);
   }
   const first = !root.seen ? "data-in" : "", me = data.me && { ...data.me, ...root.edits }, today = data.today;
   if (data.me && Object.entries(root.edits || {}).every(([key, value]) => JSON.stringify(value) === JSON.stringify(data.me[key]))) root.edits = null;  // saved
@@ -175,4 +181,5 @@ function render(root, data, on) {
     say.value = "";
     on.act({ do: "say", room: root.room, text });
   };
+  return listen(root, on);
 }
