@@ -50,7 +50,8 @@ SHOTS = [{"$group": {"_id": {"relatorio": "$relatorio", "jogador": "$jogador", "
                      # A third of the shots have no ball speed (empty or NaN): sum and count the others.
                      "velocidade_total": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]},
                                                              "$velocidade_bola_kmh", 0]}},
-                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}}}}, *FLAT]
+                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}}}},
+         *FLAT]
 TOTALS = {"pontos": ("rallies", POINTS), "pancadas_por_tipo": ("pancadas", SHOTS)}
 
 
