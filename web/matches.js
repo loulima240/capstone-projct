@@ -20,32 +20,52 @@ function render(root, data, on) {
     <div class="board">
       <p>${day(m.date, true)} at ${esc(m.time)}${m.place ? `. ${esc(m.place)}` : ""}${tie ? ". A tie" : ""}</p>
       ${[0, 1].map((t) => `<div class="team ${t === won && !tie ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${sets.map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}
-      <div class="finds"><label class="pick"><select id="pb-of" aria-label="Matches of"><option value="">All players</option>${options(data.names, data.of)}</select></label>
+      <div class="finds">${picker("pb-of", data.of ? `Matches of ${called(data.of)}` : "All players")}
         <button class="next" data-match="${newer ? esc(newer.id) : ""}" ${newer ? "" : "disabled"}>Newer</button><button class="next" data-match="${older ? esc(older.id) : ""}" ${older ? "" : "disabled"}>Older</button></div>
     </div>
-    <div class="view seg" role="group" aria-label="Shots on the court">${[["errors", "Errors"], ["winners", "Winners"]].map(([k, t], i) => `<button data-dots="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
+    <div class="view seg" role="group" aria-label="On the court">${[...(m.replay.length ? [["replay", "Rallies"]] : []), ["errors", "Errors"], ["winners", "Winners"]].map(([k, t], i) => `<button data-dots="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
+    <div class="told" hidden><p aria-live="polite"></p><button class="next" data-step="-1">Previous</button><button class="next" data-step="1">Next rally</button></div>
     <p class="key"><span><i class="a"></i>${name(0)}, near side</span><span><i class="b"></i>${name(1)}, far side</span></p>
     <div class="stats"><div class="in">
       <div class="y"><div><b>${m.points[0]}–${m.points[1]}</b><span>points</span></div></div>
       ${[[m.minutes, "minutes"], [m.rallies, "rallies"], [played, "shots"]].filter(([n]) => n).map(([n, t]) => `<div><div><b>${n}</b><span>${t}</span></div></div>`).join("")}</div></div>
   </section>
 
-  ${played ? `<section class="apart"><div class="in"><h2>${title}</h2>
+  ${played ? `<section class="apart"><div class="in" data-in><h2>${title}</h2>
     ${!tie && m.points[won] < m.points[lost] ? `<p class="lead-in">They won the match with fewer points, ${m.points[won]} to ${m.points[lost]}. Padel is won by sets.</p>` : ""}
     <div class="chips" role="group" aria-label="Compare">${["errors", "winners", "shots"].map((t, i) => `<button data-compare="${t}" aria-pressed="${!i}">${cap(t)}</button>`).join("")}</div>
     <div class="wings"></div></div></section>` : `<section class="apart"><div class="in"><h2>No shots recorded for this match, so there is only the result.</h2></div></section>`}
 
-  <section class="four">${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
+  <section class="four" data-in>${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
     <span>${[[p.winners, "winners"], [p.errors, "errors"], [p.shots, "shots"], [(p.metres / 1000).toFixed(1), "km run"]].map(([v, t]) => `<span><b>${v}</b>${t}</span>`).join("")}</span><em>Open the player's page</em></button>`).join("")}</section>
 
-  <section class="more"><div class="in"><h2>${data.of ? `Matches of ${called(data.of)}.` : "All the matches."}</h2><div class="list"></div><button class="dark">Show more</button></div></section></div>`;
+  <section class="more"><div class="in"><h2>${data.of ? `Matches of ${called(data.of)}.` : "All the matches."}</h2><div class="list"></div><button class="dark">Show more</button></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   const press = (group, el) => all(group).forEach((b) => b.setAttribute("aria-pressed", b === el));
   const fit = turnable($(".hero"), 28, 56);
+  let real = null, open = "errors";  // the court of court.js, when it is ready
+  const mirror = ([team, x, y]) => team === 1 ? [x, y] : [-x, -y];  // each player's position is measured facing the net
+  const inside = (v, most) => Math.min(most, Math.max(-most, v));
+  const people4 = m.players.map((p) => p.name);
+  const tellRally = (what, i) => {
+    const r = m.replay[i], [who, type] = r.shots.at(-1);
+    $(".told p").innerHTML = `<b>Rally of ${r.shots.length} shots, ${i + 1} of ${m.replay.length}</b>${what === "end" ? `${r.winner ? "Winner" : "Error"} by ${called(people4[who])}, ${esc(nice(type))}` : "The ball is drawn between the places where it was hit."}`;
+  };
+  const onReal = () => {
+    const replay = open === "replay";
+    $(".told").hidden = !replay;
+    $(".key").hidden = replay;
+    real.dots(replay ? [] : m.dots[open].map(([team, x, y]) => { const [px, pz] = mirror([team, x, y]); return [inside(px, 4.8), inside(pz, 9.8), team === 1 ? "ball" : "white"]; }));
+    if (!replay) return real.quiet();
+    real.play(m.replay.map((r) => ({ ...r, shots: r.shots.map(([who, type, x, y]) => [who, type, ...mirror([who < 2 ? 1 : 2, x, y])]) })), { names: people4.map((p) => people[p] || p), tell: tellRally });
+  };
   const dots = (key) => {
     press("[data-dots]", all("[data-dots]").find((b) => b.dataset.dots === key));
-    // each player's position is measured facing the net, so the far team is turned around
+    open = key;
+    if (real) onReal();
+    if (key === "replay") return;
+    // the far team is turned around
     $(".dots").innerHTML = m.dots[key].map(([team, x, y]) => {
       const near = team === 1, px = Math.min(98, Math.max(2, 50 + (near ? x : -x) * 10)), py = Math.min(99, Math.max(1, 50 + (near ? y : -y) * 5));
       return `<i class="${near ? "a" : "b"}" style="left:${px}%;top:${py}%"></i>`;
@@ -53,6 +73,14 @@ function render(root, data, on) {
   };
   all("[data-dots]").forEach((b) => b.onclick = () => dots(b.dataset.dots));
   dots("errors");
+  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 90, x: 0, y: .045 } }, (c) => {
+    real = c;
+    real.heat(null);
+    $("[data-dots=replay]")?.removeAttribute("hidden");
+    dots(m.replay.length ? "replay" : "errors");
+  });
+  if ($("[data-dots=replay]")) $("[data-dots=replay]").hidden = true;  // only the court of court.js plays them
+  all("[data-step]").forEach((b) => b.onclick = () => real.step(+b.dataset.step));
 
   const wings = (what) => {
     press("[data-compare]", all("[data-compare]").find((b) => b.dataset.compare === what));
@@ -75,8 +103,8 @@ function render(root, data, on) {
   $(".dark").onclick = more;
   more();
   all("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
-  $("#pb-of").onchange = (ev) => on.only(ev.target.value);
+  $("#pb-of").onclick = () => findPlayer(root, on.only, { title: "Matches of", players: data.names, chosen: data.of || "", more: [["", "All players"]] });
   const watch = new ResizeObserver(fit);
   watch.observe(root);
-  return () => watch.disconnect();
+  return () => { watch.disconnect(); leave(); };
 }

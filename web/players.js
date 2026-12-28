@@ -1,27 +1,5 @@
 // The Players page: draws the dictionary that player_page.py makes for one player.
 
-// The heat of 20 x 20 squares of half a metre: smoothed, then coloured from the court's blue to the ball's yellow.
-function heat(canvas, squares) {
-  const N = 20, S = 160, sigma = 1.15;
-  const kernel = [-3, -2, -1, 0, 1, 2, 3].map((d) => Math.exp(-(d * d) / (2 * sigma * sigma)));
-  const at = (g, x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : g[y * N + x]);
-  const pass = (g, dx, dy) => g.map((_, i) => kernel.reduce((sum, k, j) =>
-    sum + k * at(g, (i % N) + dx * (j - 3), Math.floor(i / N) + dy * (j - 3)), 0));
-  const smooth = pass(pass(squares, 1, 0), 0, 1);
-  const top = Math.max(...smooth) || 1;
-  const stops = [[0, 26, 99, 220, 0], [.18, 40, 130, 240, .35], [.42, 60, 205, 235, .8], [.7, 220, 255, 60, .95], [1, 255, 255, 235, 1]];
-  canvas.width = canvas.height = S;
-  const ctx = canvas.getContext("2d"), image = ctx.createImageData(S, S);
-  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
-    const x = (px / S) * N - .5, y = (py / S) * N - .5, x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-    const v = ((at(smooth, x0, y0) * (1 - fx) + at(smooth, x0 + 1, y0) * fx) * (1 - fy)
-      + (at(smooth, x0, y0 + 1) * (1 - fx) + at(smooth, x0 + 1, y0 + 1) * fx) * fy) / top;
-    const i = Math.max(1, stops.findIndex((s) => s[0] >= v)), a = stops[i - 1], b = stops[i], t = (v - a[0]) / (b[0] - a[0]);
-    for (let c = 0; c < 4; c++) image.data[(py * S + px) * 4 + c] = (a[c + 1] + (b[c + 1] - a[c + 1]) * t) * (c === 3 ? 255 : 1);
-  }
-  ctx.putImageData(image, 0, 0);
-}
-
 // One half of the court from above, net at the top, with the share of shots in each of the nine zones.
 function half(counts) {
   const total = counts.reduce((a, b) => a + b, 0) || 1, best = Math.max(...counts);
@@ -61,9 +39,8 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">
   <section class="hero">
     ${menu("Players")}
-    <div class="who"><p>${intro}</p>
-      <label class="pick"><select id="pb-player" aria-label="Player">${options(data.names, d.name)}</select></label></div>
-    <h1 class="name full">${name.replace(" ", "<br>")}</h1>
+    <div class="front"><p class="about">${intro}</p><h1>${name.replace(" ", "<br>")}</h1>
+      <div class="go">${picker("pb-player", "Another player")}</div></div>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>
     <div class="view seg" role="group" aria-label="Shots on the court">${[["all", "All shots"], ["winners", "Winners"], ["errors", "Errors"]].map(([k, t], i) => `<button data-heat="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
@@ -76,27 +53,27 @@ function render(root, data, on) {
   </section>
 
   <section class="shots"><div class="in">
-    <h2>${strong ? `The ${nice(strong)} beats the average.` : "No shot stands out yet."}${weak ? `<br>The ${nice(weak)} ${worse ? "needs work" : "is next to improve"}.` : ""}</h2>
-    <div class="two"><div class="above"><div class="flat"><canvas></canvas><div class="zones"></div></div><p class="cap"></p></div>
+    <h2 data-in>${strong ? `The ${nice(strong)} beats the average.` : "No shot stands out yet."}${weak ? `<br>The ${nice(weak)} ${worse ? "needs work" : "is next to improve"}.` : ""}</h2>
+    <div class="two" data-in><div class="above"><div class="flat"><canvas></canvas><div class="zones"></div></div><p class="cap"></p></div>
       <div><div class="head"><span>Choose a shot to see where it is hit</span><span>Shots that end in an error</span></div>
       ${d.shots.map((s) => `<button class="row" data-shot="${esc(s.shot_type)}" aria-pressed="false"><span><strong>${esc(cap(nice(s.shot_type)))}</strong><small>${s.shots.toLocaleString("en")} shots, ${s.winner_pct}% winners</small></span>
         ${s.all_players_error_pct ? `<span class="track"><i style="width:${(s.error_pct / worst) * 100}%"></i><u style="left:${(s.all_players_error_pct / worst) * 100}%"></u></span><em>${s.error_pct.toFixed(1)}%</em>` : `<small class="none">No errors recorded for any player</small>`}</button>`).join("")}
       <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players. A bar that stops before it means fewer errors than the others.</p></div></div>
   </div></section>
 
-  <section class="season"><div class="in"><h2>${moved > 1 ? "Winning more points in the second half of the season." : moved < -1 ? "Winning fewer points in the second half of the season." : "A steady season."}</h2>
+  <section class="season"><div class="in" data-in><h2>${moved > 1 ? "Winning more points in the second half of the season." : moved < -1 ? "Winning fewer points in the second half of the season." : "A steady season."}</h2>
     <svg role="img" aria-label="Points won, month by month"></svg>
     ${change ? `<div class="why"><div><b>${moved >= 0 ? "+" : "−"}${Math.abs(moved).toFixed(1)}</b><span>points in every hundred, from the first half of the season to the second</span></div>
       <div>${[["Fewer errors", change.better], ["More errors", change.worse]].filter(([, s]) => s).map(([t, s]) => `<p><strong>${t} on the ${esc(nice(s.shot_type))}</strong> from ${s.before.toFixed(1)}% to ${s.after.toFixed(1)}%</p>`).join("")}</div></div>` : ""}
     <h3>Last ${d.last_games.length} matches: ${d.last_games.filter((g) => g.won).length} won, ${d.last_games.filter((g) => !g.won).length} lost</h3>
     <div class="games">${d.last_games.map((g) => `<button class="game ${g.won ? "won" : ""}" data-match="${esc(g.match)}"><span>${g.won ? "Won" : "Lost"}, ${new Date(g.date + "T12:00").toLocaleString("en", { day: "numeric", month: "short" })}</span><b>${esc(g.score)}</b><span>with ${g.partners.map(called).join(" and ")} against ${g.opponents.map(called).join(" and ")}</span></button>`).join("")}</div></div></section>
 
-  <section class="mates"><div class="in"><h2>${best ? "The best partner so far." : "No regular partner yet."}</h2>
+  <section class="mates"><div class="in" data-in><h2>${best ? "The best partner so far." : "No regular partner yet."}</h2>
     ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Only partners with at least ${d.min_games} matches count.</p>` : ""}
     <div class="bars">${others.slice(0, 4).map((p) => `<div><b>${called(p.partner)}</b><i style="width:${p.won_points_pct}%"></i><span>${p.won_points_pct.toFixed(1)}% in ${p.games} ${p.games === 1 ? "match" : "matches"}</span></div>`).join("")}</div></div></section>
 
   <section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>
-    <div class="in"><h2>What should<br>${name} practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section></div>`;
+    <div class="in"><h2>What should<br>${name} practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   const press = (group, el) => all(group).forEach((b) => b.setAttribute("aria-pressed", b === el));
@@ -104,12 +81,22 @@ function render(root, data, on) {
   // the court in 3D: the buttons choose between the heat of all shots and one dot for each winner or error
   const fit = turnable($(".hero"));
   heat($(".half canvas"), d.court.all.squares);
+  let real = null, open = "all";  // the court of court.js, when it is ready
+  const inside = (v, most) => Math.min(most, Math.max(-most, v));
+  const onReal = () => {
+    real.quiet();
+    real.heat(open === "all" ? $(".half canvas") : null);
+    real.dots((d.dots[open] || []).map(([x, y]) => [inside(x, 4.8), Math.min(9.8, Math.max(.3, y)), open === "errors" ? "white" : "ball"]));
+  };
+  const leave = onCourt($(".hero"), { wide: { turn: -24, tilt: 34, away: 37, x: .2, y: -.01 }, phone: { turn: -20, tilt: 44, away: 72, x: 0, y: -.2 } }, (c) => { real = c; onReal(); });
   const paint = (key) => {
     press("[data-heat]", all("[data-heat]").find((b) => b.dataset.heat === key));
     $(".half canvas").style.opacity = key === "all" ? 1 : 0;
     $(".dots").innerHTML = (d.dots[key] || []).map(([x, y]) => `<i style="left:${Math.min(98, Math.max(2, x * 10 + 50))}%;top:${Math.min(98, Math.max(2, y * 10))}%"></i>`).join("");
-    $(".who p").textContent = key === "all" ? intro
+    $(".about").textContent = key === "all" ? intro
       : `Each dot is one of the ${d.dots[key].length} ${key} of the last ${d.last_games.length} matches. The percentages are from the whole season.`;
+    open = key;
+    if (real) onReal();
     // the share of the balls hit in each third of the court that were a winner or an error
     const part = (zones, i) => zones[i * 3] + zones[i * 3 + 1] + zones[i * 3 + 2];
     $(".bands").innerHTML = key === "all" ? "" : ["At the net", "In between", "At the back"].map((name, i) => {
@@ -131,9 +118,9 @@ function render(root, data, on) {
   show(weak || "all");
 
   all("[data-match]").forEach((b) => b.onclick = () => on.match(b.dataset.match));
-  $("#pb-player").onchange = (e) => on.player(e.target.value);
+  $("#pb-player").onclick = () => findPlayer(root, on.player, { players: data.names, chosen: d.name });
   const watch = new ResizeObserver(() => { fit(); season($(".season svg"), d.months); });
   watch.observe($(".pb"));
-  return () => watch.disconnect();
+  return () => { watch.disconnect(); leave(); };
 }
 

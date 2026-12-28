@@ -7,7 +7,7 @@ import streamlit as st
 from padelbuddy import match_page, tools
 from web import draw
 
-with st.spinner("Reading the games..."):  # only the first time: data.py keeps the tables
+with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
     listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads: nothing to confirm
 if "error" in listed:
     st.title("Matches")
@@ -22,7 +22,7 @@ if st.session_state.get("matches_match") not in codes:
     st.session_state.matches_match = codes[0]  # the newest
 
 draw.full_window()
-with st.spinner("Reading the shots..."):  # only the first time for each match
+with draw.loading("Reading the shots..."):  # only the first time for each match
     match = match_page.page_data(st.session_state.matches_match)
 result = draw.draw("matches", {"names": names, "of": player, "match": match, "list": rows}, key="matches")
 if result.only is not None:  # an empty text: the matches of all players

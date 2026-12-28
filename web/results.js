@@ -63,13 +63,13 @@ function render(root, data, on) {
   <section class="kept"><div class="in">${data.note ? `<p class="done" role="status">${esc(data.note)}</p>` : ""}
     <h2>${!data.saved_names.length ? "Nothing saved yet." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : "Whose results?"}</h2>
     <p class="lead-in">${data.saved_names.length ? "These results have the score only, no shot statistics." : "Your results appear here after you save a photo."}</p>
-    ${data.saved_names.length ? `<label class="pick"><select id="pb-who" aria-label="Whose results">${data.who ? "" : "<option value=''>Choose a player</option>"}${options(data.saved_names, data.who)}</select></label>` : ""}
+    ${data.saved_names.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}
     <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
       <output></output>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
       <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
       ${data.deleting === r.id ? `<div class="sure"><strong>Delete this result? This cannot be undone.</strong><button data-really="1">Yes, delete</button><button data-really="">No, keep it</button></div>`
-        : `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>`}</article>`).join("")}</div></div></section></div>`;
+        : `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>`}</article>`).join("")}</div></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   if ($("#pb-file")) $("#pb-file").onchange = async (e) => { if (e.target.files[0]) act("read", { file: await load(e.target.files[0]) }); };
@@ -78,7 +78,7 @@ function render(root, data, on) {
   all("[data-edit]").forEach((b) => b.onclick = () => act("edit", { id: +b.dataset.edit || null }));
   all("[data-del]").forEach((b) => b.onclick = () => act("delete", { id: +b.dataset.del }));
   all("[data-really]").forEach((b) => b.onclick = () => act("answer", { yes: !!b.dataset.really }));
-  if ($("#pb-who")) $("#pb-who").onchange = (e) => act("who", { who: e.target.value });
+  if ($("#pb-who")) $("#pb-who").onclick = () => findPlayer(root, (who) => act("who", { who }), { title: "Whose results", players: data.saved_names, chosen: data.who });
 
   const verdict = (box, score) => {
     const { problem, won } = judge(score);
