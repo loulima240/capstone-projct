@@ -3,10 +3,10 @@ The player's report: one A4 page in PDF, to download from the Players page.
 
 ## About this file
 
-This report is an extra: it goes beyond what the project asked for. The idea and what it shows are ours, and
-the code of this file was written with AI. We read it and understand its main logic: where the numbers come
-from, how they become sentences and how each block is placed on the page. We asked for that help because of
-the design: we did not think we could reach this look by ourselves.
+This report is an extra: it goes beyond what the project asked for. We chose to add it, and the code of this
+file was written with AI. We read it and understand its main logic: where the numbers come from, how they
+become sentences and how each block is placed on the page. We asked for that help because of the design: we
+did not think we could reach this look by ourselves.
 
 ## How it works
 
