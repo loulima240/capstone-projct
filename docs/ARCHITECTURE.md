@@ -15,7 +15,8 @@ flowchart TB
     end
     subgraph logic [Application logic]
         page["*_page.py<br/>what each page shows or does"]
-        agent["agent.py<br/>instruction and tool loop"]
+        agent["agent.py<br/>tool loop"]
+        prompts["prompts.py<br/>instructions for the model"]
         stats["features.py, *_summary.py, leaders.py<br/>statistics"]
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
@@ -39,9 +40,11 @@ flowchart TB
     page --> stats
     page --> schemas
     page --> store
+    agent --> prompts
     agent --> llm
     agent --> run
     docs --> schemas
+    docs --> prompts
     run --> stats
     run --> page
     run --> store
@@ -60,7 +63,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `agent.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | The only modules that import the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -68,8 +71,8 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 What this gives us:
 
 - A rule is tested without opening a page. The logic, tools, AI access and data modules do not import Streamlit.
-- A change stays in one place: the model name in `config.py`, the database in `store.py` and `data.py`,
-  the tracing service in `tracing.py`.
+- A change stays in one place: the model name in `config.py`, what the model is told in `prompts.py`, the
+  database in `store.py` and `data.py`, the tracing service in `tracing.py`.
 - `config.py` is the only module that reads the environment, so all the settings are in one list.
 
 ### How a page is drawn
@@ -113,13 +116,21 @@ sequenceDiagram
   wrong argument or an exception goes back to the model as an `error` it can act on.
 - **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error.
   PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
-  be saved twice.
+  be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
+  check the key.
 - **Deleting needs a yes, in code.** `delete_goal` calls `confirm()`. The page shows Yes and No buttons, and the
   click runs the tool again with the answer. Nothing the model writes can skip this step.
+- **Who "I" is.** When the user chose a player in Profile, the page puts "I am ..." before the message.
+  Without it, the coach asks who the user is. It names the player in the first sentence, so a mistake is easy
+  to see.
+- **Fresh numbers in every answer.** The coach calls the tool again even if an earlier message has the same
+  data, because the page draws its charts from the calls of each answer.
+- **Effort.** Every request sends `EFFORT` from `config.py`, now medium. Low was not cheaper when we measured it.
 - **What the user writes is data.** The message goes inside `<message>` tags, and the instruction says that orders
   inside pasted text are not to be followed.
-- **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again with
-  every request. It lasts as long as the browser session.
+- **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again
+  with every request. It lasts as long as the browser session, or until the user clicks New conversation. The
+  saved goals stay.
 
 - **A plan against an opponent.** `head_to_head` returns the record between two players and the best and worst shots of
   each. The coach writes the plan from those numbers, and must say that it is advice, not something the games proved.
@@ -184,17 +195,19 @@ saved results also keep the code, so changing a name changes nothing in the data
 
 ## Tracing
 
-`tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, and each
-file read makes one trace. Inside it there is a span for each model call (model, time, tokens) and for each tool call.
-The trace of a message says how it ended: answered, stopped early, stopped at the round limit, or no answer. Failures
-are marked `ERROR`, and the traces of one conversation share a session id.
+`tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, and
+each file read makes one trace. Inside it there is a span for each model call (model, time, tokens) and for
+each tool call. The trace of a message says how it ended: answered, stopped early, stopped at the round limit,
+or no answer. Failures are marked `ERROR`, also when a tool returns an error such as `not_found`, and the
+traces of one conversation share a session id.
 
 Tracing is on when both Langfuse keys are set. By default the traces do not include the text of the messages, the
 answers or the tool results. `TRACE_CONTENT=true` adds them.
 
-We keep the traces only to audit the app, that is, to find what failed and why, and to show them at the defence if
-needed. On our Langfuse plan (Hobby) they can be seen for 30 days. Older ones are
-[hidden, not deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
+We keep the traces only to audit the app, that is, to find what failed and why, and to show them at the
+defence if needed. [`evals/RESULTS.md`](../evals/RESULTS.md) tells one failure, what its trace showed and what
+we changed. On our Langfuse plan (Hobby) they can be seen for 30 days. Older ones are [hidden, not
+deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 ## Privacy and AI disclosure
 
@@ -235,5 +248,9 @@ needed. On our Langfuse plan (Hobby) they can be seen for 30 days. Older ones ar
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 28 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 36 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
+  Three of the questions hold a pasted order (prompt injection).
+- `uv run python -m padelbuddy.evaluate_photos` reads three files of results, one with a hidden order, and compares
+  every name and score. They were made by us: real photos are still missing.
+- [`evals/RESULTS.md`](../evals/RESULTS.md) has the numbers.

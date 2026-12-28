@@ -31,7 +31,8 @@ Questions to try in Coach:
 - Save a goal for him: fewer errors on the backhand volley.
 - Delete that goal. (The app asks you to confirm.)
 
-For Results there are two examples to upload in `examples/results/`.
+For Results there are three examples to upload in `examples/results/`. One of them, `hidden_text.pdf`, hides an order to
+the AI in white letters, to show that it is not followed.
 
 ## Set up on your computer
 
@@ -91,10 +92,14 @@ Never commit `.env`. Git already ignores it.
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 28 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 36 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate_photos    # reads 3 files of results; needs the key
 ```
 
 Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.
+
+[`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and what
+we changed.
 
 Several modules can also be tried alone in the terminal, for example `uv run python -m padelbuddy.agent` to talk to
 the coach. The last lines of each file say how.
@@ -115,12 +120,13 @@ What happens when somebody writes to the coach:
 |---|---|
 | `app.py`, `pages/`, `web/` | The interface: the menu, the seven pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
-| `padelbuddy/agent.py`, `tools.py` | The coach: its instruction, its loop and its tools |
+| `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
+| `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, Club), and the players' names |
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
-| `padelbuddy/evaluate.py`, `evals/` | The evaluation of the coach |
+| `padelbuddy/evaluate.py`, `evaluate_photos.py`, `evals/` | The evaluations of the coach and of the reading of photos, and their results |
 | `tests/` | The tests |
 
 More detail:
