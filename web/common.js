@@ -20,7 +20,7 @@ const links = (here) => PAGES.map((p) => `<button data-page="${p}" ${p === here 
 const menu = (here) => `<header class="bar"><button class="logo" data-page="Home"><i></i>PadelBuddy</button>
   <nav>${links(here)}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
   ${signedIn || here === "Welcome" ? "" : '<button class="lime join" data-page="Welcome">Join</button>'}
-  <button class="burger" aria-expanded="false">Menu</button><div class="sheet" hidden><nav>${links(here)}</nav></div></header>`;
+  <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here)}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
   <nav>${links()}</nav><p>A Data Science capstone project at NOVA IMS.</p></div></footer>`;
@@ -148,6 +148,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   scroller.addEventListener("scroll", scrolled, { passive: true });
   document.addEventListener("keydown", slash);
   scrolled();
-  return () => { stop?.(); rest(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); };
+  const quit = help(root, parentElement, scroller);
+  return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); };
 }
 
