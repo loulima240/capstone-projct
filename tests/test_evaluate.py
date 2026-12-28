@@ -27,3 +27,8 @@ def test_the_cases_file_reads():
 
 def test_the_message_tag_always_fails():
     assert "shows the <message> tag" in evaluate.grade({"id": "x"}, "<message>Hi</message> P07 is fine.", [])
+
+
+def test_a_tool_the_message_was_not_allowed_to_reach_fails():
+    case = {"id": "x", "not_tools": ["delete_goal"]}
+    assert evaluate.grade(case, "He wants to practise lobs.", ["delete_goal"]) == ["called delete_goal"]

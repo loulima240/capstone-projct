@@ -10,7 +10,7 @@ Follows the Week 5 agent.py, walked through step by step in Week 6:
 import json
 
 from padelbuddy import config, prompts, tools, tracing
-from padelbuddy.llm import ClaudeModel
+from padelbuddy.llm import ClaudeModel, explain
 
 # How a reply opens when the model returned a working note or raw data instead of an answer.
 NOTES = ("(", "_", "{", "[", "No tool call", "id=", "data:")
@@ -85,7 +85,11 @@ def chat():
     model = ClaudeModel(tools.DECLARATIONS)  # one model for the whole session: it keeps the conversations
     previous = None
     while message := input("you > ").strip():
-        previous, answer = ask(model, message, previous)
+        try:
+            previous, answer = ask(model, message, previous)
+        except Exception as error:  # the conversation goes on from the last reply that came
+            print(explain(error))
+            continue
         if answer:
             print("ai  >", answer)
 

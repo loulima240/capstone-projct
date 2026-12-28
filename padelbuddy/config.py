@@ -42,7 +42,7 @@ API_KEY = os.getenv("ANTHROPIC_API_KEY")
 #  Stronger: claude-sonnet-5-5.
 MODEL = os.getenv("MODEL") or "claude-haiku-5-5"  # an empty MODEL= line also means the default
 
-EFFORT: Literal["low", "medium", "high"] = "medium"
+EFFORT: Literal["low", "medium", "high"] = "medium"  # how much the model thinks before it answers
 MAX_TOKENS = 4096  # room for thinking plus the answer
 MAX_ROUNDS = 8  # tool rounds for one message
 MAX_RETRIES = 2  # the SDK retries 429 and 5xx errors on its own

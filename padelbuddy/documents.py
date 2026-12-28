@@ -33,6 +33,7 @@ def read_results(data, media_type, client=None):
             reply = client.messages.parse(model=config.MODEL, max_tokens=config.MAX_TOKENS,
                                           system=prompts.photo_instruction(),
                                           output_format=schemas.ResultsPhoto,
+                                          output_config={"effort": config.EFFORT},
                                           messages=[{"role": "user", "content": content}])
             tracing.model_result(generation, reply.model, "", [], reply.usage.input_tokens,
                                  reply.usage.output_tokens)

@@ -5,8 +5,8 @@ evals/coach_cases.jsonl holds one case per line, for example:
   {"id": "weak-P07", "question": "What is P07's weak point?",
    "tools": ["player_shots"], "expect": ["forehand volley"], "avoid": ["backhand volley"]}
 
-A case passes when the coach called every tool in "tools", and its answer holds every text in
-"expect" and none in "avoid" (upper or lower case alike). The right answers come from the data,
+A case passes when the coach called every tool in "tools" and none in "not_tools", and its answer holds
+every text in "expect" and none in "avoid" (upper or lower case alike). The right answers come from the data,
 worked out once by hand: a case checks the agent, not the tools, which have their own tests.
 
 Each case is a new conversation, traced in Langfuse under the session eval-<id>, so a failure can
@@ -29,6 +29,7 @@ def load(path=CASES):
 def grade(case, answer, called):
     """What is wrong with one answer: an empty list means the case passed."""
     problems = [f"did not call {name}" for name in case.get("tools", []) if name not in called]
+    problems += [f"called {name}" for name in case.get("not_tools", []) if name in called]
     text = (answer or "").lower()
     if not answer:
         problems.append("no answer")

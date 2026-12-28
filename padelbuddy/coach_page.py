@@ -7,7 +7,7 @@ with the user's answer, without asking the model (Week 6).
 import json
 import uuid
 
-from padelbuddy import agent, names, player_summary, tools, tracing
+from padelbuddy import agent, llm, names, player_summary, tools, tracing
 
 # AI Act, art. 50: shown wherever a person can talk to the agent.
 AI_NOTICE = ("You are talking to an AI assistant. "
@@ -84,7 +84,7 @@ def send(chat, prompt, me=None):
             log=lambda line: log.append(line.strip()), run_tool=run_tool, conversation_id=chat["id"])
         chat["answers"].clear()  # only now: after a failed request, the retry sends them
     except Exception as error:  # the page stays up and says what went wrong
-        reply = f"Something went wrong ({type(error).__name__}). Try again in a moment."
+        reply = llm.explain(error)
     reply = reply or "No answer this time: the tool calls below are what was done."
     chat["messages"].append({"role": "assistant", "content": reply, "tools": log, "charts": charts[-2:]})
 

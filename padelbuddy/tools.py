@@ -362,7 +362,9 @@ TOOLS = {
                      "player chose there."),
     "add_goal": (AddGoal, add_goal, "Save one training goal for a player."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
-    "delete_goal": (DeleteGoal, delete_goal, "Delete one saved training goal, by its id. Cannot be undone."),
+    "delete_goal": (DeleteGoal, delete_goal,
+                    "Ask the user to delete one saved training goal, by its id. The user answers outside "
+                    "this conversation; the result says whether it was deleted."),
 }
 
 # Tools that destroy what the user already has. They receive confirm() and must
