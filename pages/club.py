@@ -17,7 +17,7 @@ if "club_open" not in st.session_state:  # once per browser tab: the first time,
             club_page.seasons()
     except Exception:  # no file or no database
         st.title("Club")
-        draw.no_games()
+        st.error("The games data could not be read. Run check_setup.py to see what is missing.")
         st.stop()
     st.session_state.club_open = True
 draw.full_window()

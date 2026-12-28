@@ -52,25 +52,6 @@ def loading(text, whole=True):
         screen.empty()
 
 
-def no_games():
-    """What a page says when it could not read the games: on the site, or on a computer without them."""
-    if config.MONGODB_URI:
-        st.error("We cannot reach the games right now. Wait a minute and reload the page.")
-    else:
-        st.error("The games data could not be read. Run check_setup.py to see what is missing.")
-
-
-def sorry():
-    """What the user sees when the database does not answer, over whatever the page had drawn."""
-    st.html("""<div role="alert" style="position: fixed; inset: 0; z-index: 99; display: grid;
-      place-content: center; gap: 14px; padding: 24px; text-align: center; color: #fff; background: #07142e;
-      font: 400 19px/1.4 Archivo, 'Helvetica Neue', Arial, sans-serif">
-      <b style="font-size: 34px; line-height: 1.1">We cannot reach the data right now.</b>
-      <span>Wait a minute and reload the page.
-        If you were saving something, check that it is there.</span>
-      <a href="/" target="_self" style="color: #dcff3c">Open PadelBuddy again</a></div>""")
-
-
 def component(name):
     # style.css is the last one: read() takes the others as JavaScript
     order = ("common.js", "help_questions.js", "help.js", "court.js", f"{name}.js", "style.css")

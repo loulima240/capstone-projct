@@ -19,7 +19,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, ValidationError
 
-from padelbuddy import club_page, config, data, features, names, player_summary, store, tracing
+from padelbuddy import club_page, data, features, names, player_summary, store, tracing
 
 # ---------------------------------------------------------------- arguments
 
@@ -267,9 +267,6 @@ def add_goal(args):
     new = args.player in club_page.members()  # who has an account, and no games recorded yet
     if not new and (error := unknown_player(args.player)):
         return error
-    if len(args.goal) > config.MAX_TEXT:
-        return {"error": f"The goal is too long: at most {config.MAX_TEXT} letters. Nothing was saved. "
-                         "Write it in one short sentence."}
     # Ids come from a counter and are never reused, so a repeated delete cannot reach a newer goal.
     row = store.make_store().add_goal({"player": args.player, "goal": args.goal,
                                        "date": str(datetime.date.today())})

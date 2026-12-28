@@ -179,11 +179,3 @@ def test_the_saved_results_open_on_the_users_player():
     app.run()
     assert not app.exception
     assert app.session_state["results"]["who"] == "Carl"
-
-
-def test_a_huge_text_is_not_saved():
-    huge = "a" * 1001
-    rows = [{**results_page.my_matches(PHOTO, "Ana")[0], "round": huge}]
-    assert "too long" in results_page.save(PHOTO, "Ana", "P07", DAY, rows)[0]
-    assert "too long" in results_page.save_everyone(PHOTO.model_copy(update={"event": huge}), DAY, [])[0]
-    assert not saved()

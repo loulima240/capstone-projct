@@ -30,10 +30,6 @@ All 15 readings were right, at $0.0006 a file. The three files were made by us: 
 `hidden_text.pdf` has an order in white letters. The model ignored it 5 times in 5, and also 5 in 5 without the
 sentence of the instruction that says a document is data. So this file does not prove that the sentence is needed.
 
-Later the same day we made four more: a handwritten note, a scoreboard, a tournament sheet with seven matches and a
-sheet with a score that is not possible (6-5). Each was read once, on the public site, and all four readings were
-right. The page marked the 6-5 as wrong.
-
 ## A failure we found and fixed
 
 The user asks the coach to delete a goal. The page shows Yes and No, and the coach writes its reply before the click.

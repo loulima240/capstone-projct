@@ -4,7 +4,6 @@ keeps the answer in st.session_state, for the pages: `account` (None: nobody sig
 that the pages open on) and `token` (what the browser must keep; empty: it must forget it).
 """
 import streamlit as st
-from pymongo.errors import PyMongoError
 
 from padelbuddy import accounts, names
 
@@ -33,11 +32,7 @@ def back(key):
     result = st.session_state.get(key)
     if result is None or not result.back or st.session_state.get("account"):
         return
-    try:
-        account = accounts.back(result.back)
-    except PyMongoError:  # the browser keeps its token, for when the database answers again
-        return
-    if account:
+    if account := accounts.back(result.back):
         enter(account, result.back)
     else:
         st.session_state.token = ""  # too old, or signed out

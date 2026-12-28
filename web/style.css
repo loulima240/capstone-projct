@@ -482,11 +482,3 @@
 .newcomer{pointer-events:auto!important}.newcomer .plainb{margin-right:14px;padding:4px 0;color:var(--ball)!important;font-size:inherit}
 .front .newcomer{margin:0 0 26px;max-width:46ch;font-size:19px}
 @media(max-width:1000px){.todo{grid-template-columns:minmax(0,1fr)}.todo button{min-height:0;padding:26px 16px}.home.mine1{height:520px}.home.mine1 .scene{top:36%}.front .newcomer{font-size:16px;margin-bottom:16px}}
-
-/* privacy */
-.privacy .intro{min-height:0;padding-top:clamp(130px,16vw,190px)}.pb.privacy h1{font-size:clamp(44px,6vw,92px);font-stretch:125%;font-weight:900;letter-spacing:-.06em;line-height:.95}
-.privacy .more{padding-block:clamp(36px,4vw,60px)}.privacy p,.privacy dd,.privacy li{font-size:19px;line-height:1.5;max-width:68ch}.privacy p{margin-top:20px}
-.privacy dl{margin-top:28px}.privacy dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 40px;border-top:2px solid var(--navy);padding:20px 0}.privacy dt{font-size:20px;font-weight:700}.privacy dd{margin:0}
-.privacy ul{margin-top:20px;padding-left:22px}.privacy li{margin-top:8px}.privacy a{color:inherit;font-weight:700}
-.pb .drop .mind{font-size:15px;margin:22px 0 0}.mind .plainb{padding:0;font-size:inherit}.account .private{padding:0;font-size:inherit;color:inherit}
-@media(max-width:700px){.privacy dl div{grid-template-columns:minmax(0,1fr)}}
