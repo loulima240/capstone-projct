@@ -264,7 +264,8 @@ def pair_results(args):
 
 
 def add_goal(args):
-    if error := unknown_player(args.player):
+    new = args.player in club_page.members()  # who has an account, and no games recorded yet
+    if not new and (error := unknown_player(args.player)):
         return error
     # Ids come from a counter and are never reused, so a repeated delete cannot reach a newer goal.
     row = store.make_store().add_goal({"player": args.player, "goal": args.goal,
