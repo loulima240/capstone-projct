@@ -1,56 +1,138 @@
 # PadelBuddy
 
+A virtual padel coach. It turns match statistics into answers a player can use: what they do well, what to
+practise, and who they play best with.
+
+**Open the app: <https://padelbuddy-nova.streamlit.app>**
+
+If nobody has visited it for a while, the app is asleep: click the button on the page to wake it up, and wait a
+moment.
+
 Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
-A virtual coach for padel. From recorded games it analyses how players and
-pairs perform (technique, tactics, patterns) and answers questions about them,
-grounded in statistics computed from the data. The interface is in English.
+## What it does
 
-**State:** the app starts and shows every page; the pages are placeholders
-until their step.
+| Page | What it is for |
+|---|---|
+| Home | The season in numbers and the leading players |
+| Players | One player: where they hit the ball, strong and weak shots, season, partners |
+| Matches | One match: the score set by set, what separated the two teams, each player's numbers |
+| Coach | A conversation with an AI coach that looks up the statistics and saves training goals |
+| Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm |
+| Profile | Choose which player you are, and the other pages open on that player |
 
-## Setup
+Questions to try in Coach:
 
-1. Install [uv](https://docs.astral.sh/uv/) once.
-2. `uv sync` installs Python 3.12 and the pinned packages.
-3. Copy `.env.example` to `.env` and paste your Anthropic key into `ANTHROPIC_API_KEY`.
-4. The games data is in MongoDB (set `MONGODB_URI` in `.env`). Without MongoDB, copy
-   `padel_games.xlsx` into `data/` instead. It stays out of Git.
-   When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the shots again.
-5. `uv run python check_setup.py` until every line says OK.
+- What should Marco Pires practise?
+- Who does he play best with?
+- Save a goal for him: fewer errors on the backhand volley.
+- Delete that goal. (The app asks you to confirm.)
 
-## Running
+For Results there are two examples to upload in `examples/results/`.
+
+## Set up on your computer
+
+You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and an Anthropic API key.
+
+1. Get the code and the packages:
+
+   ```bash
+   git clone https://github.com/loulima240/capstone-projct.git
+   cd capstone-projct
+   uv sync
+   ```
+
+2. Copy `.env.example` to a new file called `.env`, and paste your key after `ANTHROPIC_API_KEY=`.
+
+3. Give it the games data, which is not in this repository. Either:
+   - paste the address of our MongoDB database after `MONGODB_URI=` in `.env`, or
+   - put the file `padel_games.xlsx` in a folder called `data/`.
+
+   Ask the team for one of them. Without the games, the tests and the reading of photos in Results still work, but
+   Home, Players, Matches, Profile and the coach's answers about players do not.
+
+4. Check the setup. It says `ALL GOOD` at the end, or what is missing:
+
+   ```bash
+   uv run python check_setup.py
+   ```
+
+   It does not check `padel_games.xlsx`. For that, run `uv run python -m padelbuddy.data`, which lists the tables.
+
+5. Start the app:
+
+   ```bash
+   uv run streamlit run app.py
+   ```
+
+### Settings
+
+They go in `.env`. Only the first is always needed. `padelbuddy/config.py` explains each one.
+
+| Variable | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | The key for the model |
+| `MODEL` | Another Claude model. Empty means `claude-haiku-5-5` |
+| `MONGODB_URI` | Games, goals and results in MongoDB. Empty means files in `data/` |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Both together turn tracing on |
+| `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENABLED`, `LANGFUSE_TRACING_ENVIRONMENT` | Where traces go, a switch to turn them off, and a label for them |
+| `TRACE_CONTENT` | `true` also records the text of messages and answers. Off by default |
+
+Never commit `.env`. Git already ignores it.
+
+## Tests and evaluation
 
 ```bash
-uv run python hello_ai.py          # one API call, nothing around it
-uv run python -m padelbuddy.data   # the four tables and their columns
-uv run python -m padelbuddy.features  # the tables with their computed columns
-uv run python -m padelbuddy.tools  # each tool once, on the games data
-uv run python -m padelbuddy.llm    # a two-message conversation through llm.py
-uv run python -m padelbuddy.agent  # chat with the coach in the terminal, with the tools
-uv run streamlit run app.py        # the web app
-uv run pytest                      # tests, no key and no network
-uv run ruff check .                # lint
+uv run ruff check .                     # code style
+uv run pytest                           # tests, with no key and no network
+uv run python -m padelbuddy.evaluate    # 22 questions to the real coach; needs the key and the games
 ```
 
-## Layout
+Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.
+
+Several modules can also be tried alone in the terminal, for example `uv run python -m padelbuddy.agent` to talk to
+the coach. The last lines of each file say how.
+
+## How it is organised
 
 | Path | What it holds |
 |---|---|
-| `app.py` | Streamlit entry: page setup and navigation |
-| `pages/` | One file per page; they show, they decide nothing |
-| `web/` | How the pages look: `draw.py` puts our HTML, CSS and JavaScript inside Streamlit; `court.js` is the court in 3D, with the three.js library |
-| `padelbuddy/*_page.py` | What each page shows or does, without Streamlit, so it can be tested |
-| `padelbuddy/club_page.py` | The Club page: open games, when each player is free, who to play with and the chat |
-| `padelbuddy/config.py` | Model, key, limits. The only module that reads the environment |
-| `padelbuddy/data.py` | The only module that reads the games data (four tables, pandas) |
-| `padelbuddy/agent.py` | The coach: its instruction and the loop that calls the tools |
-| `padelbuddy/features.py` | Columns computed from the tables: points, winners, teams, last shots |
-| `padelbuddy/tools.py` | The coach's tools and `run_tool()`; contracts in `docs/TOOLS.md` |
-| `padelbuddy/llm.py` | The only module that imports the Anthropic SDK; keeps each conversation by reply id |
-| `tests/` | pytest and Streamlit AppTest |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the six pages, and the HTML, CSS and JavaScript that draw them |
+| `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages |
+| `padelbuddy/agent.py`, `tools.py` | The coach: its instruction, its loop and its tools |
+| `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
+| `padelbuddy/data.py`, `store.py`, `names.py` | The games, the saved goals and results, and the players' names |
+| `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
+| `padelbuddy/evaluate.py`, `evals/` | The evaluation of the coach |
+| `tests/` | The tests |
 
-## About the technical choices
+More detail:
 
-The classes use Google Gemini; this project calls the Anthropic API, agreed with
-the instructor. `config.MODEL` is the only place the model id is written.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's tools does.
+
+## How it is deployed
+
+The app runs on [Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud), from the
+`main` branch, with `app.py` and Python 3.12. Each merge to `main` updates it. To deploy a copy:
+
+1. In Streamlit Community Cloud, create an app from the repository, with branch `main`, file `app.py` and Python 3.12.
+2. In the app's Secrets, write the same settings as in `.env`, each value in quotes and with no `[section]` above:
+
+   ```toml
+   ANTHROPIC_API_KEY = "..."
+   MONGODB_URI = "..."
+   ```
+
+3. In MongoDB Atlas, under Network Access, allow `0.0.0.0/0`, because Streamlit has no fixed address. The database is
+   then protected by its user and password, so use a strong password.
+
+If a page shows an error right after an update, reboot the app from its menu in Streamlit.
+
+## Good to know
+
+- The coach is an AI and can make mistakes. The app says so on the page.
+- There is no login: everyone who opens the app sees the same goals and saved results, and can change or delete them.
+  Do not save anything private.
+- The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
+- The project started from the course template and follows the examples from the classes.
