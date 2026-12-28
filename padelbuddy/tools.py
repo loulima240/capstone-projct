@@ -98,6 +98,7 @@ def summary(rows):
 def unknown_player(player):
     """An error result if the code is not a player, else None."""
     if player not in set(data.table("jogadores")["jogador"]):
+        tracing.tool_failed("not_found")
         return {"error": f"There is no player {player}. Nothing was read. "
                          "Call list_players to see the players' codes and names."}
     return None
@@ -219,6 +220,7 @@ def head_to_head(args):
         if error := unknown_player(player):
             return error
     if args.player == args.opponent:
+        tracing.tool_failed("invalid_arguments")
         return {"error": "player and opponent are the same person. Ask the user who the opponent is."}
     seats = features.table("jogadores")
     against = games_against(args.player)
@@ -275,6 +277,7 @@ def list_results(args):
     rows = [r for r in saved if r["player"] == args.player]
     if not rows:  # a name can be cut or spelled differently: give the saved names to pick from
         players = sorted({r["player"] for r in saved})
+        tracing.tool_failed("not_found")
         return {"error": f"No saved results for {args.player}. Saved: {', '.join(players) or 'none'}. "
                          "If one of them is the player the user means, call again with that exact text."}
     won = sum(r["won"] for r in rows)
@@ -305,6 +308,7 @@ def delete_goal(args, confirm):
     goals = store.make_store()
     row = goals.get_goal(args.id)
     if row is None:
+        tracing.tool_failed("not_found")
         return {"error": f"No goal has id {args.id}. Nothing was deleted. "
                          "Call list_goals to find the right id."}
     # The user decides, in code: nothing the model writes can skip this check.
@@ -358,7 +362,9 @@ TOOLS = {
                      "player chose there."),
     "add_goal": (AddGoal, add_goal, "Save one training goal for a player."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
-    "delete_goal": (DeleteGoal, delete_goal, "Delete one saved training goal, by its id. Cannot be undone."),
+    "delete_goal": (DeleteGoal, delete_goal,
+                    "Ask the user to delete one saved training goal, by its id. The user answers outside "
+                    "this conversation; the result says whether it was deleted."),
 }
 
 # Tools that destroy what the user already has. They receive confirm() and must

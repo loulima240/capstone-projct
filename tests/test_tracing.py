@@ -6,7 +6,7 @@ import sys
 import pytest
 from opentelemetry.trace import StatusCode
 
-from padelbuddy import agent, config
+from padelbuddy import agent, config, store
 from padelbuddy.llm import Call, Reply
 
 
@@ -58,6 +58,18 @@ def test_a_message_without_an_answer_is_marked_as_an_error(spans):
     (root,) = spans()
     assert root.status.status_code is StatusCode.ERROR  # Langfuse shows level ERROR
     assert root.status.description == "stopped_early"
+
+
+def test_an_error_a_tool_returns_is_marked_on_the_tool_and_not_on_the_message(monkeypatch, spans, tmp_path):
+    goals = store.FileGoals(tmp_path / "goals.json")  # empty: no goal has id 99
+    monkeypatch.setattr(store, "make_store", lambda: goals)
+    model = ScriptedModel(Reply("r1", "", [Call("c1", "delete_goal", {"id": 99})], "requires_action"),
+                          Reply("r2", "There is no goal with that id.", [], "completed"))
+    agent.ask(model, "Delete goal 99.", None, log=quiet)
+    tool, root = spans()
+    assert tool.status.status_code is StatusCode.ERROR
+    assert tool.status.description == "not_found"
+    assert root.status.status_code is StatusCode.UNSET  # the coach recovered and answered
 
 
 def test_without_langfuse_keys_nothing_is_sent_or_said():

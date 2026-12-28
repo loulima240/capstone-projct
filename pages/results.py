@@ -9,7 +9,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from padelbuddy import config, documents, names, results_page, schemas, store, tools, tracing
+from padelbuddy import config, documents, llm, names, results_page, schemas, store, tools, tracing
 from web import draw
 
 if not config.API_KEY:
@@ -89,6 +89,5 @@ if page["reading"]:  # the photo is already on the screen: now the AI reads it
         content = base64.b64decode(page["file"]["url"].split(",", 1)[1])
         page["photo"] = documents.read_results(content, media_type)
     except Exception as error:  # the page stays up and says what went wrong
-        page.update(file=None, problems=[f"The file could not be read ({type(error).__name__}). "
-                                         "Try again or another photo."])
+        page.update(file=None, problems=["The file could not be read. " + llm.explain(error)])
     st.rerun()
