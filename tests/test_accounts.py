@@ -117,3 +117,50 @@ def test_google_ends_a_password_that_somebody_else_may_have_chosen():
     assert accounts.back(token) is None
     with pytest.raises(accounts.Problem):
         sign_in(ANA)
+
+
+def club_of(ana):
+    """Ana opens a game with a message in it, writes to everyone, and sits in a game of Rui's."""
+    accounts.sign_up(RUI)
+    club, seats = store.make_club(), [None, None, None]
+    club.save_person(ana["player"], {"about": "Evenings"})
+    hers = club.add("games", {"host": ana["player"], "seats": [ana["player"], *seats]})
+    his = club.add("games", {"host": "Rui Sousa", "seats": ["Rui Sousa", ana["player"], None, None]})
+    for room, player in ((hers["id"], "Rui Sousa"), (0, ana["player"]), (0, "Rui Sousa")):
+        club.add("messages", {"room": room, "player": player, "text": "Hello"})
+    return club, his
+
+
+def test_what_is_in_the_club_goes_with_the_account_to_its_new_player():
+    ana = accounts.sign_up(ANA)
+    club, _ = club_of(ana)
+    ana = accounts.play_as(ana, "P07")
+    accounts.play_as(ana, "P07")  # the same again changes nothing
+    assert "Ana Silva" not in str([club.people(), club.games(), club.messages(9)])
+    assert {"player": "P07", "about": "Evenings"} in club.people()
+    assert [game["seats"][:2] for game in club.games()] == [["P07", None], ["Rui Sousa", "P07"]]
+    with pytest.raises(accounts.Problem, match="already a player"):  # her own name stays hers
+        accounts.sign_up({**RUI, "email": "other@mail.pt", "name": "Ana Silva"})
+
+
+def test_deleting_an_account_leaves_nothing_of_that_person_and_keeps_the_others():
+    ana = accounts.sign_up(ANA)
+    club, his = club_of(ana)
+    for player in ("Ana Silva", "Rui Sousa"):
+        store.make_store().add_goal({"player": player, "goal": "Lobs", "date": "2026-12-01"})
+    token = accounts.new_session("ana@mail.pt")
+    accounts.delete(ana)
+    assert accounts.back(token) is None and store.make_accounts().by_email("ana@mail.pt") is None
+    goals = store.make_store().all_goals()
+    assert "Ana Silva" not in str([club.people(), club.games(), club.messages(9), goals])
+    assert [game["id"] for game in club.games()] == [his["id"]]
+    assert [message["player"] for message in club.messages(9)] == ["Rui Sousa"]  # hers went with her game
+    assert len(goals) == 1 and sign_in(RUI)
+    assert accounts.sign_up(ANA)  # the email and the name are free again
+
+
+def test_the_goals_of_a_recorded_player_stay():
+    ana = accounts.sign_up({**ANA, "name": "Marco Pires"})
+    store.make_store().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})
+    accounts.delete(ana)
+    assert len(store.make_store().all_goals()) == 1

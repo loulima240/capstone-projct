@@ -66,7 +66,7 @@ function render(root, data, on) {
     <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? "These results have the score only, no shot statistics." : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
     ${data.saved_names.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}
     <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
-      <output></output>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
+      <output></output><small>The other players of this match get the correction too.</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
       <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
       ${data.deleting === r.id ? `<div class="sure"><strong>Delete this result? This cannot be undone.</strong><button data-really="1">Yes, delete</button><button data-really="">No, keep it</button></div>`

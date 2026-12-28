@@ -94,6 +94,37 @@ def test_a_sheet_is_saved_for_everyone_on_it_and_only_once():
         "Marco Pires, Rui", "6-3 6-4", True)
 
 
+def test_the_same_photo_twice_for_one_player_is_saved_once():
+    rows = results_page.my_matches(PHOTO, "Ana")[:1]
+    for _ in range(2):
+        assert results_page.save(PHOTO, "Ana", "Ana", DAY, rows) == []
+    assert results_page.save_everyone(PHOTO, DAY, results_page.all_matches(PHOTO)[:1]) == []
+    assert sorted(row["player"] for row in saved()) == ["Ana", "Eva", "Rui", "Tom"]  # Ana's is not repeated
+
+
+def test_a_correction_reaches_the_four_players_of_the_match_and_no_other():
+    rows = [results_page.all_matches(PHOTO)[i] for i in (0, 2)]
+    assert results_page.save_everyone(PHOTO, DAY, rows) == []
+    final = [row for row in saved() if row["round"] == "final"]
+    ana = next(row for row in saved() if row["player"] == "Ana")
+    fields = {**{name: ana[name] for name in results_page.FIELDS}, "score": "6-3 6-4", "date": "2026-12-02",
+              "partner": "Marco Pires", "opponents": "Tom, Eva"}  # Rui's name was read wrong
+    assert results_page.correct(ana["id"], fields) == []
+    match = {row["player"]: row for row in saved() if row["round"] == "semi-final"}
+    assert set(match) == {"Ana", "P07", "Eva", "Tom"}
+    for player, score, won in [("Ana", "6-3 6-4", True), ("P07", "6-3 6-4", True),
+                               ("Eva", "3-6 4-6", False), ("Tom", "3-6 4-6", False)]:
+        assert (match[player]["score"], match[player]["won"]) == (score, won)
+    assert (match["Eva"]["partner"], match["Eva"]["opponents"]) == ("Tom", "Ana, Marco Pires")
+    assert (match["P07"]["name"], match["P07"]["partner"]) == ("Marco Pires", "Ana")
+    assert {row["date"] for row in match.values()} == {"2026-12-02"}
+    assert [row for row in saved() if row["round"] == "final"] == final
+    tom = {**{name: match["Tom"][name] for name in results_page.FIELDS}, "score": "6-0 6-0"}
+    assert results_page.correct(match["Tom"]["id"], tom) == []  # again, from the other side
+    assert [row["won"] for row in saved() if row["player"] in ("Ana", "P07") and row["round"] != "final"] == [
+        False, False]
+
+
 def test_with_one_problem_nobody_gets_a_result():
     rows = results_page.all_matches(PHOTO)
     assert "(6-5) is not a finished padel set" in results_page.save_everyone(PHOTO, DAY, rows)[0]

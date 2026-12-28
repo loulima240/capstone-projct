@@ -24,17 +24,22 @@ me = st.session_state.get("me")
 draw.full_window()
 profile = profile_page.page_data(me, recorded=me in players) if account or me in names else None
 result = draw.draw("profile", {"names": names, "me": profile, "email": account and account["email"],
+                               "deleting": st.session_state.get("deleting_account", False),
                                "problem": st.session_state.pop("profile_problem", None)}, key="profile")
 
 if action := result.act:
+    st.session_state.deleting_account = bool(action.get("delete"))  # deleting cannot be undone: ask first
     if action.get("leave"):
         visitor.leave()
-    elif account:
+    elif action.get("really") and account:
+        accounts.delete(account)
+        visitor.leave()
+    elif "me" in action and account:
         try:
             visitor.enter(accounts.play_as(account, action["me"]))
         except accounts.Problem as problem:
             st.session_state.profile_problem = str(problem)
-    else:
+    elif "me" in action:
         me = action["me"] if action["me"] in names else None
         visitor.become(me, recorded=me in players)
     st.rerun()

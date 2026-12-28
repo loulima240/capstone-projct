@@ -343,7 +343,7 @@
 .edit .sc input{font-size:26px;font-weight:800;font-stretch:112%;word-spacing:.2em}.edit output{font-size:26px;font-weight:800;font-stretch:115%;color:var(--court)}.edit .bad{background:#ffe1dc}.edit .bad output{color:#a3200d;font-size:16px;line-height:1.3;font-stretch:100%}
 .kept{background:var(--navy);color:#fff;padding-block:clamp(52px,6vw,92px);min-height:420px}.done{background:var(--ball);color:var(--navy);display:inline-block;border-radius:99px;padding:10px 22px;font-weight:700;margin-bottom:26px!important}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;margin-top:40px}
-.cards .card1{background:#152a56;padding:26px}.cards .won{background:var(--court)}.cards b{display:block;font-size:28px;font-stretch:118%;font-weight:800;letter-spacing:-.04em;word-spacing:.18em;margin:6px 0 16px;line-height:1.1}.cards p{color:#dbe6ff}.cards button{margin-top:12px}.sure strong{display:block;margin-top:16px}.sure button{text-decoration:none!important;padding:9px 16px!important}
+.cards .card1{background:#152a56;padding:26px}.cards .won{background:var(--court)}.cards b{display:block;font-size:28px;font-stretch:118%;font-weight:800;letter-spacing:-.04em;word-spacing:.18em;margin:6px 0 16px;line-height:1.1}.cards p{color:#dbe6ff}.cards button{margin-top:12px}.change small{display:block;margin-top:8px;line-height:1.4}.sure strong{display:block;margin-top:16px}.sure button{text-decoration:none!important;padding:9px 16px!important}
 
 /* profile */
 .you{background:var(--ball);min-height:min(820px,94vh);display:flex;flex-direction:column}

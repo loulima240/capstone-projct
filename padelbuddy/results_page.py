@@ -2,6 +2,7 @@
 What the Results page does: the matches in a photo that was read, saving them for everyone on it or for one
 player, and correcting or deleting saved ones. Who uploads a photo does not have to be on it. Every score is
 checked here by schemas.check, whatever the page sends.
+A match is saved once for each player it belongs to, from their side; same_match() finds the others again.
 """
 import datetime
 
@@ -68,6 +69,34 @@ def day_problem(text):
     return "the date is in the future" if date > datetime.date.today() else None
 
 
+def other_side(score):
+    """'6-4 3-6' -> '4-6 6-3'"""
+    return " ".join("-".join(reversed(games.split("-"))) for games in score.split())
+
+
+def pairs(row):
+    """The two pairs of a saved row: the player's own, with the name on the photo, and the opponents."""
+    return [row.get("name") or row["player"], *names(row["partner"])], names(row["opponents"])
+
+
+def same_match(row, other):
+    """If two saved rows are one match, seen by any two of its players: the same day, pairs and score."""
+    mine, theirs = [sorted(pair) for pair in pairs(row)]
+    first, second = [sorted(pair) for pair in pairs(other)]
+    score = " ".join(other["score"].split())
+    return row["date"] == other["date"] and (" ".join(row["score"].split()), mine, theirs) in [
+        (score, first, second), (other_side(score), second, first)]
+
+
+def add_new(ready):
+    """Save each row, unless its player already has that match: the same photo again adds nothing."""
+    results = store.make_results()
+    saved = results.all_results()
+    for row in ready:
+        if not any(old["player"] == row["player"] and same_match(old, row) for old in saved):
+            saved.append(results.add_result(row))
+
+
 def save(photo, me, player, date, rows, taken=None):
     """Save the user's matches. Returns the problems: with any, nothing is saved.
     taken: for a new player, the names that already exist; None for one of those."""
@@ -84,20 +113,12 @@ def save(photo, me, player, date, rows, taken=None):
         match, found = checked(row, [me, *names(row["partner"])])
         problems += [f"{row['score']}: {problem}" for problem in found]
         if not found:
-            ready.append({**row, "won": schemas.match_winner(match) == "team_1"})
-    if problems:
-        return problems
-    for row in ready:
-        store.make_results().add_result({
-            "player": player, "name": me, "event": photo.event, "date": date, "round": row["round"],
-            "partner": row["partner"], "opponents": row["opponents"], "score": row["score"],
-            "won": row["won"]})
-    return []
-
-
-def other_side(score):
-    """'6-4 3-6' -> '4-6 6-3'"""
-    return " ".join("-".join(reversed(games.split("-"))) for games in score.split())
+            ready.append({"player": player, "name": me, "event": photo.event, "date": date,
+                          "round": row["round"], "partner": row["partner"], "opponents": row["opponents"],
+                          "score": row["score"], "won": schemas.match_winner(match) == "team_1"})
+    if not problems:
+        add_new(ready)
+    return problems
 
 
 def save_everyone(photo, date, rows):
@@ -120,29 +141,50 @@ def save_everyone(photo, date, rows):
                 ready.append({"player": players.code(name), "name": name, "event": photo.event, "date": date,
                               "round": row["round"], "partner": ", ".join(n for n in pair if n != name),
                               "opponents": ", ".join(others), "score": score, "won": pair_won})
-    if problems:
-        return problems
-    results = store.make_results()
-    saved = [{key: row.get(key) for key in ready[0]} for row in results.all_results()] if ready else []
-    for row in ready:
-        if row not in saved:  # the same photo again: nothing twice
-            results.add_result(row)
-    return []
+    if not problems:
+        add_new(ready)
+    return problems
+
+
+def new_names(before, after):
+    """{old name: new name} of the players of one match. A name in both lists stays, in any order."""
+    gone = [name for name in before if name not in after]
+    come = [name for name in after if name not in before]
+    return {**{name: name for name in before}, **dict(zip(gone, come, strict=False))}
 
 
 def correct(result_id, fields):
-    """Change one saved result. Returns the problems: with any, nothing is changed."""
+    """Change one saved result, and the same match in the results of its other players, from their side.
+    Returns the problems: with any, nothing is changed."""
     results = store.make_results()
-    old = next((row for row in results.all_results() if row["id"] == result_id), None)
+    saved = results.all_results()
+    old = next((row for row in saved if row["id"] == result_id), None)
     if old is None:
         return ["this result is no longer saved"]
     new = {name: str(fields.get(name) or "").strip() for name in FIELDS}
     new["player"] = players.code(new["player"])  # the page shows the name of a player with a code
-    match, problems = checked(new, [old.get("name") or old["player"], *names(new["partner"])])
+    old_mine, old_theirs = pairs(old)
+    mine, theirs = [old_mine[0], *names(new["partner"])], names(new["opponents"])
+    match, problems = checked(new, mine)
     if problem := day_problem(new["date"]):
         problems.append(problem)
     if not new["player"]:
         problems.append("the player's name is empty")
-    if not problems:  # who won follows from the score
-        results.update_result(result_id, {**new, "won": schemas.match_winner(match) == "team_1"})
-    return problems
+    if problems:
+        return problems
+    won = schemas.match_winner(match) == "team_1"  # who won follows from the score
+    changes = {**new_names(old_mine, mine), **new_names(old_theirs, theirs)}
+    results.update_result(result_id, {**new, "won": won})
+    for row in saved:
+        if row["id"] == result_id or not same_match(row, old):
+            continue
+        name = pairs(row)[0][0]
+        together, now = name in old_mine, changes[name]  # together: on the side of the corrected row
+        pair, others = (mine, theirs) if together else (theirs, mine)
+        results.update_result(row["id"], {
+            "player": row["player"] if now == name else players.code(now), "name": now,
+            "event": new["event"], "date": new["date"], "round": new["round"],
+            "partner": ", ".join(n for n in pair if n != now), "opponents": ", ".join(others),
+            "score": new["score"] if together else other_side(new["score"]),
+            "won": won if together else not won})
+    return []
