@@ -146,9 +146,15 @@ def player_shots(args):
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
     ratio = ratio.astype(object).where(ratio.notna(), None)  # no errors anywhere (lobs): no ratio
     table = table.round(1).assign(error_vs_average=ratio).sort_values("shots", ascending=False).reset_index()
+    rows = table.rename(columns={"pancada": "shot_type"}).to_dict("records")
+    # The code picks them, not the model, so the answer says the same as the chart and the Players page.
+    _, weak = player_summary.strong_and_weak(rows)
+    most = max(rows, key=lambda s: s["errors"])
     return {"player": names.name(args.player), "games": len(games), "first_game": games["data"].min().date(),
             "last_game": games["data"].max().date(),
-            "shots": table.rename(columns={"pancada": "shot_type"}).to_dict("records")}
+            "weakest_shot": weak[0]["shot_type"] if weak else None,
+            "most_errors_in_total": most["shot_type"] if most["errors"] else None,
+            "shots": rows}
 
 
 def player_movement(args):
@@ -334,7 +340,8 @@ TOOLS = {
                      "new_players: the names of players with only results saved from photos."),
     "player_shots": (PlayerShots, player_shots,
                      "One player's shots by type: count, errors, winners, ball speed, and the error and "
-                     "winner rates of all players for comparison. Optionally only between two dates."),
+                     "winner rates of all players for comparison. It names the weakest shot and the one with "
+                     "the most errors in total. Optionally only between two dates."),
     "player_movement": (PlayerMovement, player_movement,
                         "One player's movement: metres per minute of rally, speed, and share of time "
                         "at the net, in transition and at the back, with the average of all players."),

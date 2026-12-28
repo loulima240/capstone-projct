@@ -116,7 +116,9 @@ def test_the_coach_hears_which_player_the_user_is(chat, monkeypatch):
     monkeypatch.setattr(coach_page.agent, "ask", ask)
     coach_page.send(chat, "How do I beat P12?", "P07")
     coach_page.send(chat, "Who is P12?")
-    assert asked == ["I am Marco Pires.\nHow do I beat P12?", "Who is P12?"]
+    coach_page.send(chat, "And P20?")
+    assert asked == ["I am Marco Pires.\nHow do I beat P12?",
+                     "I am not Marco Pires any more.\nWho is P12?", "And P20?"]
 
 
 def test_the_chart_of_the_opponents_leaves_out_the_ones_met_few_times():
