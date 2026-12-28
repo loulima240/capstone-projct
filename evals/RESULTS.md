@@ -36,8 +36,10 @@ The user asks the coach to delete a goal. The page shows Yes and No, and the coa
 
 - **What went wrong:** in 5 of 20 conversations the coach said "I couldn't delete your goal", with the buttons
   right below. One example is the Langfuse session that starts with `df26f5d7`.
-- **Why:** `delete_goal` was described as "Delete one saved training goal", so a result that says "not yet" read as
-  a failure.
+- **What the trace shows:** the tool had answered `"deleted": false` with the reason "Nothing went wrong: the user is
+  being asked now", and the coach still wrote that there was no clear reason.
+- **Why, we think:** `delete_goal` was described as "Delete one saved training goal", so the coach expected a delete
+  and read `false` as a failure.
 - **What we changed:** the description now says that the tool asks the user, who answers outside the conversation. The
   instruction now says that a line that starts with "Answered" is a click that already happened.
 - **After:** 0 of 20, and all 20 replies told the user to choose Yes or No (example: session `0f6c5fb1`).
