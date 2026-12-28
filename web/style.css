@@ -317,6 +317,7 @@
 .write .as{font-size:15px;margin:12px 0 0}.write .as button{margin-left:8px}.write small{font-size:14px}.write .as button,.write small button{background:none;border:0;padding:4px 16px 4px 0;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 /* results */
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}.pb .tries p{width:100%;margin:0 0 4px;font-size:17px}
 .drop{background:var(--ball);min-height:min(760px,86vh);display:flex;flex-direction:column}
 .drop .bar:not(.on,.open),.you .bar:not(.on,.open){color:var(--navy)}.drop .bar:not(.on,.open) .logo i,.you .bar:not(.on,.open) .logo i{background-color:var(--navy)}
 .drop .bar:not(.on,.open) .search,.you .bar:not(.on,.open) .search{border-color:var(--navy)}.drop .bar:not(.on,.open)>nav button::after,.you .bar:not(.on,.open)>nav button::after{background:var(--navy)}

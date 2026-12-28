@@ -50,7 +50,8 @@ read = photo and {
     else results_page.my_matches(photo, page["name"]) if page["name"] else []}
 draw.full_window()
 result = draw.draw("results", {
-    "file": page["file"], "photo": read, "busy": page["reading"], "name": page["name"],
+    "file": page["file"], "examples": results_page.EXAMPLES, "photo": read,
+    "busy": page["reading"], "name": page["name"],
     "me": st.session_state.get("me"), "today": str(today), "players": players,
     "new_players": [name for name in saved_names if name not in players], "saved_names": saved_names,
     "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
@@ -62,6 +63,8 @@ if action := result.act:
     match action["do"]:
         case "read":
             page.update(file=action["file"], photo=None, name=None, reading=True)
+        case "example":
+            page.update(file=results_page.example(action["name"]), photo=None, name=None, reading=True)
         case "again":
             page.update(file=None, photo=None, name=None)
         case "name":

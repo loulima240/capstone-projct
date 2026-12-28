@@ -179,3 +179,15 @@ def test_the_saved_results_open_on_the_users_player():
     app.run()
     assert not app.exception
     assert app.session_state["results"]["who"] == "Carl"
+
+
+def test_every_example_can_be_read_by_the_page():
+    for name in results_page.EXAMPLES:
+        file = results_page.example(name)
+        assert file["name"] == name and Path(name).suffix in documents.MEDIA_TYPES
+        assert file["url"].startswith("data:image/jpeg;base64,/9j/")  # how every JPEG starts
+
+
+def test_only_the_examples_can_be_opened():
+    with pytest.raises(ValueError, match="Unknown example"):
+        results_page.example("../../.env")
