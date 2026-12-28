@@ -2,9 +2,11 @@
 from pathlib import Path
 
 import pytest
+from pymongo.errors import ServerSelectionTimeoutError
 from streamlit.testing.v1 import AppTest
 
 from padelbuddy import config, data, features, warm_up
+from web import visitor
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = {
@@ -56,6 +58,21 @@ def test_about_opens_without_the_games():
     app = AppTest.from_file(str(ROOT / "pages" / "about.py"), default_timeout=30).run()
     assert not app.exception
     assert not app.error
+
+
+def test_privacy_opens_without_the_games():
+    app = AppTest.from_file(str(ROOT / "pages" / "privacy.py"), default_timeout=30).run()
+    assert not app.exception
+    assert not app.error
+
+
+def test_when_the_database_fails_the_user_reads_a_plain_sentence(monkeypatch):
+    def fail():
+        raise ServerSelectionTimeoutError("cluster0.example.net: timed out")
+    monkeypatch.setattr(visitor, "arrive", fail)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    assert not app.exception
+    assert "We cannot reach the data right now." in app.get("html")[-1].proto.body
 
 
 def test_the_coach_page_shows_the_ai_notice():

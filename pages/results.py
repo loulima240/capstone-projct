@@ -81,14 +81,14 @@ if action := result.act:
         case "who":
             page.update(who=action["who"], editing=None, deleting=None)
         case "edit":
-            page.update(editing=action["id"], deleting=None)
+            page.update(editing=action["id"] and int(action["id"]), deleting=None)
         case "correct":
             page["problems"] = results_page.correct(page["editing"], action["fields"])
             if not page["problems"]:
                 page.update(editing=None, who=names.code(action["fields"]["player"].strip()),
                             note="The result was changed, for everyone who has this match saved.")
         case "delete":  # deleting cannot be undone, so the page asks first
-            page.update(deleting=action["id"], editing=None)
+            page.update(deleting=int(action["id"]), editing=None)
         case "answer":
             if action["yes"] and page["deleting"] is not None:
                 results.delete_result(page["deleting"])

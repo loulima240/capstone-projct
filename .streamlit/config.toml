@@ -1,0 +1,3 @@
+# Streamlit does not collect how the app is used
+[browser]
+gatherUsageStats = false

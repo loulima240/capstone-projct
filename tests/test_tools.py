@@ -192,3 +192,8 @@ def test_list_results_counts_wins_for_one_player():
 def test_list_results_names_the_saved_players_when_none_match():
     store.make_results().add_result({"player": "João Air...", "score": "6-3 6-2", "won": True})
     assert "Saved: João Air..." in run("list_results", {"player": "João"})["error"]
+
+
+def test_a_huge_goal_is_refused_and_a_long_one_is_saved():
+    assert "too long" in run("add_goal", {"player": "P1", "goal": "a" * (config.MAX_TEXT + 1)})["error"]
+    assert "saved" in run("add_goal", {"player": "P1", "goal": "a" * config.MAX_TEXT})

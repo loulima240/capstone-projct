@@ -37,6 +37,6 @@ try:
                   "metrics": [{"title": title, "unit": unit, "rows": leaders.leaders(key)}
                               for key, (title, unit, _) in leaders.METRICS.items()]}
 except Exception:  # no file or no database: the page still opens
-    st.error("The games data could not be read. Run check_setup.py to see what is missing.")
+    draw.no_games()
     st.stop()
 draw.draw("home", season, key="home_season")
