@@ -35,10 +35,10 @@ function render(root, data, on) {
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
     ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
     ${data.questions.map((q, i) => `<div class="ask1"><b>${esc(q)}</b><p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
-   <div class="write"><div class="hints" ${fresh ? "hidden" : ""}>${data.hints.map((h) => `<button data-hint="${esc(h)}" ${off}>${esc(h)}</button>`).join("")}</div>
-    <p class="as">${data.me ? `You are <b>${called(data.me)}</b>` : "The coach does not know which player you are"}<button data-page="Profile">${data.me ? "Change" : "Choose"}</button></p>
+   <div class="write">
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask about a player, a pair or a goal"><button class="lime" ${off}>Send</button></form>
-    <small>${fresh ? "" : `<button data-new ${off}>New conversation</button>`}${esc(data.notice)}</small></div></main></section></div>`;
+    <p class="as">${fresh ? "" : `<button data-new ${off}>New conversation</button>`}<span>${data.me ? `You are <b>${called(data.me)}</b>` : "The coach does not know which player you are"} <button data-page="Profile">${data.me ? "Change" : "Choose"}</button></span></p>
+    <small>${esc(data.notice)}</small></div></main></section></div>`;
 
   // two pairs play while the user thinks of a question
   const leave = matchMedia("(max-width:1000px)").matches ? null : onCourt(root.querySelector("aside"), { wide: BESIDE, phone: BESIDE }, (c) => { if (!c.playing(COACH)) c.play(COACH); });
@@ -59,7 +59,7 @@ function render(root, data, on) {
   };
   // show the last question at the top, so that a long answer is read from its start; a Yes or No is at the end
   const last = all(".me").pop(), phone = matchMedia("(max-width:1000px)").matches;
-  if (data.questions.length) (phone ? root.querySelector(".write") : root.querySelector(".ask1")).scrollIntoView({ block: "end" });
+  if (data.questions.length) root.querySelector(phone ? "main" : ".ask1").scrollIntoView({ block: "end" });
   else if (last && phone) last.scrollIntoView({ block: "start" });
   else if (last) log.scrollTop = last.offsetTop - log.offsetTop - 20;
   if (typed && !phone) input.focus({ preventScroll: true });
