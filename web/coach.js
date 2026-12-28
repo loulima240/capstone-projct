@@ -22,14 +22,14 @@ const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</d
 
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
-  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. Ask me what a player does well, what to practise, who to play with or how to beat an opponent. I can also keep training goals.` };
+  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. ${data.newcomer ? "Ask me about any player: what to practise, who to play with or how to beat them. You have no recorded matches yet, but I can already keep your goals and find you a game." : "Ask me what a player does well, what to practise, who to play with or how to beat an opponent. I can also keep training goals."}` };
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
   <aside>
     <div class="side"><h1>Ask<br>the coach</h1>
       <h3>${data.me ? `Goals of ${called(data.me)}` : "Training goals"}</h3>
       <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
-        || "<p>No goals yet. Ask what to practise, then ask the coach to save it.</p>"}</div></div></aside>
+        || `<p>No goals yet. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`}</div></div></aside>
   <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
     ${[hello, ...data.messages].map(message).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}

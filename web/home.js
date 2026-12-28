@@ -1,4 +1,4 @@
-// The Home page, in two parts: the top needs no data, the season needs the games.
+// The Home page, in parts: the top needs no data, what there is to do needs an account, the season the games.
 
 // The rallies played at the top of the page, only to show the game: [figure, shot, x, z] in metres.
 const SHOW = [
@@ -6,13 +6,32 @@ const SHOW = [
   { winner: true, shots: [[3, "serve", 2.4, -7.6], [1, "forehand", -2.8, 8.2], [3, "backhand_volley", 1.8, -2.6], [0, "backhand_lob", 3, 8.6], [2, "backhand", -3, -8.4], [0, "forehand_volley", 2, 2.4], [3, "backhand_lob", 3.2, -8.8], [1, "overhead", -1.4, 4.2], [2, "forehand", -2, -8], [1, "backhand_volley", -2.4, 1.8]] },
 ];
 
-const topPart = () => `<section class="hero home">${menu("Home")}
+const topPart = (me) => me ? `<section class="hero home mine1">${menu("Home")}
+  <div class="front"><h1>Hello,<br>${called(me).split(" ")[0]}</h1>
+    <div class="go"><button class="next" data-page="About">How PadelBuddy works</button></div></div>
+  ${court3d('</div><div class="ball"><i></i></div><div>')}</section>` : `<section class="hero home">${menu("Home")}
   <div class="front"><h1>See how<br>you play</h1>
     <p>Where you hit the ball, what goes wrong and who you win with.</p>
     <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button></div></div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>`;
 
 const ARROW = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M7 27 26 8M11 7h16v16"/></svg>';
+
+// What there is to do: the next game, what to practise and the last match. A new player sees the first steps.
+const when = (date) => new Date(`${date}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+function todayPart({ game, practice, last, results }) {
+  const seats = game && (game.seats_left ? `${game.seats_left} ${game.seats_left === 1 ? "seat" : "seats"} left` : "All four are in");
+  const { goal, shot } = practice, worse = shot && shot.error_pct > shot.all_players_error_pct;
+  const box = (small, title, text, go, to) => `<button ${to}><span>${small}</span><h2>${title}</h2><p>${text}</p><em>${go}</em></button>`;
+  return `<section class="todo" aria-label="What there is to do" data-in>
+    ${!game ? box("Your next game", "Nothing planned", "Open a game, and the others take the seats.", "Open a game", 'data-page="Club"')
+      : box(game.mine ? "Your next game" : "Looking for players", `${when(game.day)}, ${esc(game.time)}`, `${esc(game.place)}. ${seats}.`, game.mine ? "See the game" : "Take a seat", 'data-page="Club"')}
+    ${shot ? box("To practise", cap(esc(nice(shot.name))), `${shot.error_pct.toFixed(1)}% end in an error. The average is ${shot.all_players_error_pct.toFixed(1)}%${worse ? "" : ", but it is your weakest shot"}.${goal ? ` Your goal: ${esc(goal)}` : ""}`, "Ask the coach", 'data-page="Coach"')
+      : goal ? box("Your goal", "Keep at it", esc(goal), "Open the coach", 'data-page="Coach"')
+      : box("To practise", "Set your first goal", "Tell the coach what you want to do better, and it keeps it for you.", "Open the coach", 'data-page="Coach"')}
+    ${last ? box("Your last match", `${last.won ? "Won" : "Lost"} ${last.score.map((s) => `${s[last.team - 1]}-${s[2 - last.team]}`).join(" ")}`, `${when(last.date)}, against ${esc(last.against)}.`, "Watch the rallies", `data-match="${esc(last.id)}"`)
+      : box("Your matches", results ? `${results} ${results === 1 ? "result" : "results"} saved` : "Save your first result", results ? "Add the next one from a photo of the score." : "Take a photo of the score sheet. It is read for you.", "Open the results", 'data-page="Results"')}</section>`;
+}
 
 // one picture for each page of the site; the heat and the score are of the newest match
 const pictures = (m) => ({
@@ -50,12 +69,16 @@ function countUp(root) {
 }
 
 function render(root, data, on) {
-  root.innerHTML = `<div class="pb">${data.part === "top" ? topPart() : seasonPart(data)}</div>`;
+  root.innerHTML = `<div class="pb">${data.part === "top" ? topPart(data.me) : data.part === "today" ? todayPart(data) : seasonPart(data)}</div>`;
   if (data.part === "top") {
     const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
     watch.observe(root);
     const leave = onCourt(hero, { wide: { turn: 34, tilt: 27, away: 36, x: .2, y: .01 }, phone: { turn: 32, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(SHOW));
     return () => { watch.disconnect(); leave(); };
+  }
+  if (data.part === "today") {
+    root.querySelectorAll("[data-match]").forEach((b) => b.onclick = () => on.match(b.dataset.match));
+    return;
   }
   const chips = [...root.querySelectorAll("[data-metric]")];
   const show = (i) => {

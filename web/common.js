@@ -49,6 +49,8 @@ function findPlayer(root, then, { title = "Find a player", players = Object.keys
   list();
   box.showModal();
 }
+// For who has no recorded matches: whose numbers these are, and what to do next.
+const newcomer = (text) => `<p class="newcomer">You have no recorded matches yet. ${text} <button class="plainb" data-page="Profile">Find me in the matches</button> <button class="plainb" data-page="Club">Find a game</button></p>`;
 const picker = (id, text) => `<button class="pick" id="${id}">${text}</button>`;
 
 // Each block with data-in comes up a little the first time it is seen, and the bars inside it grow.
