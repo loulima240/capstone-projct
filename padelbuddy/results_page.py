@@ -4,28 +4,13 @@ player, and correcting or deleting saved ones. Who uploads a photo does not have
 checked here by schemas.check, whatever the page sends.
 A match is saved once for each player it belongs to, from their side; same_match() finds the others again.
 """
-import base64
 import datetime
 
 from padelbuddy import config, schemas, store
 from padelbuddy import names as players
 
 FIELDS = ["player", "date", "event", "round", "partner", "opponents", "score"]  # what the user can correct
-EXAMPLES = {  # files in examples/results/, for who has no photo at hand
-    "handwritten_note.jpg": "A handwritten note",
-    "scoreboard.jpg": "A scoreboard",
-    "club_draw.jpg": "A tournament sheet",
-    "wrong_score.jpg": "A sheet with a wrong score",
-}
 EVERYONE = "*"  # instead of a name: the matches of everybody on the photo
-
-
-def example(name):
-    """One of the examples, as the page sends a file: its name and its content in a data URL."""
-    if name not in EXAMPLES:
-        raise ValueError(f"Unknown example {name!r}. Allowed: {', '.join(EXAMPLES)}.")
-    content = base64.b64encode((config.ROOT / "examples" / "results" / name).read_bytes()).decode()
-    return {"name": name, "url": f"data:image/jpeg;base64,{content}"}
 
 
 def score_text(match, mine):
