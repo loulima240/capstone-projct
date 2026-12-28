@@ -73,7 +73,7 @@ function render(root, data, on) {
   };
   all("[data-dots]").forEach((b) => b.onclick = () => dots(b.dataset.dots));
   dots("errors");
-  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 90, x: 0, y: .045 } }, (c) => {
+  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 92, x: 0, y: .075 } }, (c) => {
     real = c;
     real.heat(null);
     $("[data-dots=replay]")?.removeAttribute("hidden");

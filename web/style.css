@@ -260,7 +260,7 @@
 .game{border:0;text-align:left;cursor:pointer}.game:hover{outline:2px solid var(--ball)}
 @media(max-width:1000px){
  .board{top:96px;width:calc(100% - max(10vw,32px))}.match .stats .in{justify-content:flex-start;gap:clamp(20px,5vw,84px)}
-.match .scene{left:50%;top:64%}.match.hero{height:1000px}.key{bottom:180px;flex-direction:column;gap:4px;font-size:15px}.match .view{bottom:126px}
+.match .scene{left:50%;top:64%}.match.hero{height:1060px}.key{bottom:180px;flex-direction:column;gap:4px;font-size:15px}.match .view{bottom:126px}
  .team b{font-size:clamp(20px,5.8vw,42px)}.team i{font-size:clamp(24px,7.3vw,64px)}
  .wing{grid-template-columns:minmax(0,1fr) 112px minmax(0,1fr)}.wing>span{font-size:14px;line-height:1.2}.wing>i{gap:7px}.wing i b{font-size:19px}
  .four{grid-template-columns:repeat(2,minmax(0,1fr))}.four strong{font-size:min(7.2vw,52px)}

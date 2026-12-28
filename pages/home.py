@@ -4,7 +4,6 @@ The top is drawn first, because reading the games takes a while the first time.
 """
 import streamlit as st
 
-from padelbuddy import data, leaders, match_page, player_page
 from web import draw
 
 draw.full_window()
@@ -13,6 +12,9 @@ draw.follow(top, "Home")
 
 try:
     with draw.loading("Reading the season...", whole=False):
+        # here and not at the top: loading these takes seconds the first time, and the page is already open
+        from padelbuddy import data, leaders, match_page, player_page
+
         newest = match_page.match_rows()[0]  # the match in the pictures of the last part
         newest["squares"] = player_page.squares(data.game_positions(newest["id"]).dropna(subset=["x", "y"]))
         season = {"part": "season", "totals": leaders.season_totals(), "min_games": leaders.MIN_GAMES,
