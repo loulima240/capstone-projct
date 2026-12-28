@@ -157,6 +157,9 @@ If a page shows an error right after an update, reboot the app from its menu in 
 - The coach is an AI and can make mistakes. The app says so on the page.
 - There is no login: everyone who opens the app sees the same goals and saved results, and can change or delete them.
   In Club, anyone can write under any name. Do not save or write anything private.
+- We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
+  plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
+  users, unless `TRACE_CONTENT` is `true`.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
 - The project started from the course template and follows the examples from the classes. The court in 3D uses the
   [three.js](https://threejs.org) library.

@@ -192,6 +192,10 @@ are marked `ERROR`, and the traces of one conversation share a session id.
 Tracing is on when both Langfuse keys are set. By default the traces do not include the text of the messages, the
 answers or the tool results. `TRACE_CONTENT=true` adds them.
 
+We keep the traces only to audit the app, that is, to find what failed and why, and to show them at the defence if
+needed. On our Langfuse plan (Hobby) they can be seen for 30 days. Older ones are
+[hidden, not deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
+
 ## Privacy and AI disclosure
 
 - The Coach page always says that the user is talking to an AI assistant that can make mistakes, and the Results page
