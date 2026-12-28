@@ -35,6 +35,26 @@ class Reply:
     status: str = "completed"
 
 
+def explain(error):
+    """A failed request in words, by its status code (Week 11): only some are worth a second try."""
+    if isinstance(error, anthropic.APIConnectionError):  # no status code: no answer came
+        return "The AI could not be reached. Check the internet connection and try again."
+    status = getattr(error, "status_code", None)
+    if status is None:  # not from the API
+        return f"Something went wrong ({type(error).__name__}). Try again in a moment."
+    if status == 429:
+        return "Too many requests, or the app's limit was reached (error 429). Wait a minute and try again."
+    if status >= 500:
+        return f"The AI service has a problem right now (error {status}). Try again in a moment."
+    if status in (401, 403):
+        return f"The app's API key was refused (error {status}). Trying again will not help: check the key."
+    if status == 402:
+        return "The app's AI account has a billing problem (error 402). Trying again will not help."
+    if status == 404:
+        return "The AI model was not found (error 404). Trying again will not help: check MODEL."
+    return f"The AI refused the request (error {status}). Trying again will not help."
+
+
 def text_of(reply):  # the Messages API has no output_text: join the text blocks
     return "".join(block.text for block in reply.content if block.type == "text")
 
@@ -69,7 +89,8 @@ class ClaudeModel:
         return self._send(system, [*earlier, {"role": "user", "content": content}])
 
     def _send(self, system, messages):
-        request = dict(model=config.MODEL, max_tokens=config.MAX_TOKENS, system=system, messages=messages)
+        request = dict(model=config.MODEL, max_tokens=config.MAX_TOKENS, system=system, messages=messages,
+                       output_config={"effort": config.EFFORT})
         if self.tools:
             request["tools"] = self.tools
         with tracing.model_call(config.MODEL, messages[-1]["content"]) as generation:

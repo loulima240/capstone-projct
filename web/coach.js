@@ -36,8 +36,9 @@ function render(root, data, on) {
     ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
     ${data.questions.map((q, i) => `<div class="ask1"><b>${esc(q)}</b><p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
    <div class="write"><div class="hints" ${fresh ? "hidden" : ""}>${data.hints.map((h) => `<button data-hint="${esc(h)}" ${off}>${esc(h)}</button>`).join("")}</div>
+    <p class="as">${data.me ? `You are <b>${called(data.me)}</b>` : "The coach does not know which player you are"}<button data-page="Profile">${data.me ? "Change" : "Choose"}</button></p>
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask about a player, a pair or a goal"><button class="lime" ${off}>Send</button></form>
-    <small>${esc(data.notice)}</small></div></main></section></div>`;
+    <small>${fresh ? "" : `<button data-new ${off}>New conversation</button>`}${esc(data.notice)}</small></div></main></section></div>`;
 
   // two pairs play while the user thinks of a question
   const leave = matchMedia("(max-width:1000px)").matches ? null : onCourt(root.querySelector("aside"), { wide: BESIDE, phone: BESIDE }, (c) => { if (!c.playing(COACH)) c.play(COACH); });
@@ -48,6 +49,7 @@ function render(root, data, on) {
   all("[data-drop]").forEach((b) => b.onclick = () => on.act({ do: "delete", id: +b.dataset.drop }));
   all("[data-yes]").forEach((b) => b.onclick = () => on.act({ do: "answer", question: data.questions[b.dataset.yes], yes: true }));
   all("[data-no]").forEach((b) => b.onclick = () => on.act({ do: "answer", question: data.questions[b.dataset.no], yes: false }));
+  all("[data-new]").forEach((b) => b.onclick = () => { input.value = ""; on.act({ do: "new" }); });
   root.querySelector("form").onsubmit = (e) => {
     e.preventDefault();
     const text = input.value.trim();

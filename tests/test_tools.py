@@ -68,6 +68,22 @@ def test_player_shots_compares_errors_with_everyone():
     assert smash["error_vs_average"] == 1.0  # P1 hit every smash in the data
 
 
+def test_player_shots_names_the_weakest_and_the_most_errors(monkeypatch):
+    # P1: 200 forehands with 20 errors, 50 smashes with 10. P2 makes few errors in both.
+    rows = [("P1", "forehand", 200, 20), ("P1", "smash", 50, 10),
+            ("P2", "forehand", 200, 10), ("P2", "smash", 200, 5)]
+    shots = pd.DataFrame(rows, columns=["jogador", "pancada", "pancadas", "erros"])
+    shots = shots.assign(relatorio="G1", winners=0, velocidade_total=50.0, com_velocidade=1)
+    seats = features.table("jogadores")
+    monkeypatch.setattr(features, "table", lambda name: seats if name == "jogadores" else shots)
+    result = run("player_shots", {"player": "P1"})
+    assert (result["weakest_shot"], result["most_errors_in_total"]) == ("smash", "forehand")
+
+
+def test_player_shots_names_no_weakest_with_too_few_shots():
+    assert run("player_shots", {"player": "P1"})["weakest_shot"] is None  # two smashes and a backhand
+
+
 def test_player_shots_between_dates():
     result = run("player_shots", {"player": "P1", "since": "2026-06-01"})
     assert result["games"] == 1

@@ -7,7 +7,7 @@ with the user's answer, without asking the model (Week 6).
 import json
 import uuid
 
-from padelbuddy import agent, names, player_summary, tools, tracing
+from padelbuddy import agent, llm, names, player_summary, tools, tracing
 
 # AI Act, art. 50: shown wherever a person can talk to the agent.
 AI_NOTICE = ("You are talking to an AI assistant. "
@@ -18,6 +18,7 @@ def new_chat(model):
     return {
         "model": model,  # kept: it holds the conversations
         "id": uuid.uuid4().hex,  # one session per tab in the traces
+        "me": None,  # the player the user was in the last message
         "previous_id": None,
         "messages": [],  # each with the tool lines it caused and the charts of what they returned
         "questions": {},  # question: (tool, arguments), for each question waiting for a click
@@ -68,7 +69,13 @@ def chart(name, arguments, result):
 def send(chat, prompt, me=None):
     """One message to the agent. The reply, or what went wrong, is added to the messages.
     me: the player the user chose in Profile, so that the coach knows who "I" is."""
-    who = [f"I am {names.name(me)}."] if me else []
+    if me:
+        who = [f"I am {names.name(me)}."]
+    elif chat["me"]:  # they took the choice back: the earlier messages still say it
+        who = [f"I am not {names.name(chat['me'])} any more."]
+    else:
+        who = []
+    chat["me"] = me
     chat["questions"].clear()  # a new message drops the open questions: no old button acts
     log, charts = [], []
 
@@ -84,7 +91,7 @@ def send(chat, prompt, me=None):
             log=lambda line: log.append(line.strip()), run_tool=run_tool, conversation_id=chat["id"])
         chat["answers"].clear()  # only now: after a failed request, the retry sends them
     except Exception as error:  # the page stays up and says what went wrong
-        reply = f"Something went wrong ({type(error).__name__}). Try again in a moment."
+        reply = llm.explain(error)
     reply = reply or "No answer this time: the tool calls below are what was done."
     chat["messages"].append({"role": "assistant", "content": reply, "tools": log, "charts": charts[-2:]})
 
