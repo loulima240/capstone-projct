@@ -203,7 +203,8 @@ def best_and_worst_shots(player):
     strong, weak = player_summary.strong_and_weak(shots)
     for s in shots:
         s["winners_vs_average"] = round(s["winner_pct"] / s["all_players_winner_pct"], 2)
-    winners = sorted(shots, key=lambda s: -s["winners_vs_average"])[:2]
+    winners = [s for s in shots if s["winners_vs_average"] > 1]  # only better than the average player
+    winners = sorted(winners, key=lambda s: -s["winners_vs_average"])[:2]
     return {"fewest_errors": strong, "most_errors": weak, "most_winners": winners}
 
 

@@ -115,6 +115,8 @@ def test_the_plan_leaves_out_the_shots_played_too_few_times(monkeypatch):
     result = tools.best_and_worst_shots("P1")
     assert [s["shot_type"] for s in result["most_errors"]] == ["overhead"]
     assert [s["winners_vs_average"] for s in result["most_winners"]] == [2.0]
+    shots[0]["winner_pct"] = 3.0  # fewer winners than the average player: not one to be afraid of
+    assert tools.best_and_worst_shots("P1")["most_winners"] == []
 
 
 def test_head_to_head_needs_two_different_known_players():
