@@ -6,7 +6,7 @@ import sys
 import pytest
 from opentelemetry.trace import StatusCode
 
-from padelbuddy import agent, config, store
+from padelbuddy import agent, config, store, tracing
 from padelbuddy.llm import Call, Reply
 
 
@@ -26,7 +26,6 @@ def quiet(line):
 
 
 def a_delete_the_user_declines(name, arguments, confirm):
-    from padelbuddy import tracing
     tracing.confirmation("Delete goal 1 of P07: fewer backhand errors?", False)
     return {"deleted": False}
 
@@ -70,6 +69,16 @@ def test_an_error_a_tool_returns_is_marked_on_the_tool_and_not_on_the_message(mo
     assert tool.status.status_code is StatusCode.ERROR
     assert tool.status.description == "not_found"
     assert root.status.status_code is StatusCode.UNSET  # the coach recovered and answered
+
+
+def test_an_exception_is_traced_by_its_type_and_not_by_its_message(spans):
+    with pytest.raises(ValueError, match="Ana Silva"), tracing.agent_turn("read results photo"):
+        with tracing.model_call("a-model", "[image]"):
+            raise ValueError("Ana Silva 6-4 is not valid")  # as when a reading does not fit the schema
+    call, root = spans()
+    for span in (call, root):
+        assert span.status.status_code is StatusCode.ERROR and span.status.description == "ValueError"
+        assert "Ana Silva" not in span.to_json()
 
 
 def test_without_langfuse_keys_nothing_is_sent_or_said():
