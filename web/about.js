@@ -1,0 +1,51 @@
+// The About page: the purpose, how to start, what to keep in mind, the team and the partners.
+
+const WHY = [
+  ["Where do I lose points?", "Every shot of a match has a place on the court and a result. Together they show what works and what goes wrong."],
+  ["What should I practise?", "The coach looks up your numbers before it answers, and keeps the goals you agree on."],
+  ["Who should I play with?", "See the partners you win most with, and who is free at the same time as you."],
+];
+const STEPS = [
+  ["Profile", "Say who you are", "Choose your name, and the other pages open on you."],
+  ["Players", "Look at your game", "Where you hit the ball, your strong and weak shots, and your best partner."],
+  ["Coach", "Ask what to practise", "Write as you would to a coach. Ask for a plan against an opponent too."],
+  ["Club", "Find a game", "Join an open game, or mark when you can play."],
+  ["Results", "Bring your results", "Take a photo of the score sheet, check what was read and save it."],
+];
+const KNOW = [
+  ["No matches recorded yet?", "You can still use Club and Results. The numbers and the court pictures need recorded matches."],
+  ["The coach is an AI.", "It takes the numbers from the matches, but it can still be wrong. Use it to prepare, not as the last word."],
+  ["Nothing is saved from a photo before you confirm.", "You see the scores first and can correct them."],
+];
+// The rally played at the top, only to show the game: [figure, shot, x, z] in metres, as in home.js.
+const RALLY = [{ winner: true, shots: [[1, "serve", -1.8, 7.6], [3, "forehand", 2.6, -8.2], [1, "backhand_volley", -1.6, 2.6], [2, "backhand_lob", -2.8, -8.6], [0, "forehand", 2.8, 8.4], [3, "forehand_volley", 2, -2.6], [1, "backhand_lob", -3, 8.6], [3, "overhead", 1.8, -4.2], [0, "smash", 1.8, 3.6]] }];
+
+function render(root, data) {
+  root.innerHTML = `<div class="pb about1"><section class="hero home">${menu("About")}
+    <div class="front"><h1>Know your<br>own game</h1>
+      <p>The score says who won. PadelBuddy helps you see why, and what to do about it.</p>
+      <div class="go"><button class="lime" data-start>How to start</button><button class="next" data-team>Who we are</button></div></div>
+    ${court3d()}</section>
+  <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
+    <div class="asks">${WHY.map(([question, answer]) => `<div><h3>${question}</h3><p>${answer}</p></div>`).join("")}</div></div></section>
+  <section class="more" id="start" tabindex="-1"><div class="in" data-in><h2>How to start.</h2>
+    <ol class="steps">${STEPS.map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>Open ${page}</em></button></li>`).join("")}</ol>
+    <div class="know">${KNOW.map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("")}</div></div></section>
+  <section class="mates" id="team" tabindex="-1"><div class="in" data-in><h2>The pair behind it.</h2>
+    <div class="big duo">Afonso Lince<br><span>+</span> Lourenço Lima</div>
+    <p class="p">PadelBuddy is our Data Science capstone project at NOVA IMS.</p></div></section>
+  ${data.partners.length ? `<section class="more"><div class="in" data-in><h2>Who helps us.</h2>
+    <div class="know">${data.partners.map((p) => `<div><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join("")}</div></div></section>` : ""}
+  ${footer()}</div>`;
+  const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero, 28));
+  watch.observe(root);
+  const slide = (button, id) => root.querySelector(button).onclick = () => {
+    const part = root.querySelector(id);
+    part.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+    part.focus({ preventScroll: true });
+  };
+  slide("[data-start]", "#start");
+  slide("[data-team]", "#team");
+  const leave = onCourt(hero, { wide: { turn: -32, tilt: 24, away: 36, x: .2, y: .01 }, phone: { turn: -28, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(RALLY));
+  return () => { watch.disconnect(); leave(); };
+}

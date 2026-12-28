@@ -411,4 +411,14 @@
 @media(hover:none){.line .plainb{opacity:1}}
 @media(max-width:1000px){.yours .in{grid-template-columns:minmax(0,1fr)}.box{grid-template-columns:minmax(0,1fr)}.rooms{flex-direction:row;overflow-x:auto}.rooms button{flex:none;padding:13px 18px;font-size:16px}.talks .log{overflow:auto;height:56vh}
  .week{gap:4px}.week button{height:48px}.week b{font-size:13px}.week b:nth-child(8n+1){padding-right:4px}.mlist article{grid-template-columns:auto minmax(0,1fr)}.mlist .lime{grid-column:2;justify-self:start}.match1 header,.match1 footer{padding-inline:18px}.seat .who{width:44px;height:44px}.line{max-width:96%}}
+/* about */
+.asks,.know{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,4vw,64px);margin-top:clamp(32px,4vw,56px)}
+.pb .asks h3,.pb .know h3{margin:0 0 12px;line-height:1.15;text-wrap:balance}.pb .asks h3{font-size:clamp(26px,2.5vw,36px);font-stretch:125%;font-weight:800;color:var(--ball)}
+.asks p{font-size:18px;color:#dbe6ff}.about1 section{scroll-margin-top:60px}.about1 section:focus{outline:0}
+.steps{list-style:none;padding:0;margin-top:clamp(28px,3vw,44px)}.steps li:last-child button{border-bottom:2px solid var(--navy)}
+.steps button{display:grid;grid-template-columns:56px minmax(0,5fr) minmax(0,6fr) 130px;gap:20px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-top:2px solid var(--navy);padding:22px 14px;transition:background .2s,color .2s}
+.steps button:hover{background:var(--navy);color:#fff}.steps i{font-style:normal;font-weight:800;font-size:22px;color:var(--court)}.steps button:hover i{color:var(--ball)}
+.steps b{font-size:clamp(24px,2.7vw,38px);font-stretch:125%;font-weight:800;letter-spacing:-.045em;line-height:1.1}.steps span{font-size:18px}
+.steps em{font-style:normal;font-weight:700;text-align:right;text-decoration:underline;text-underline-offset:4px}.about1 .more :focus-visible{outline-color:var(--court)}
+@media(max-width:1000px){.asks,.know{grid-template-columns:minmax(0,1fr)}.steps button{grid-template-columns:34px minmax(0,1fr);gap:6px 10px;padding-inline:4px}.steps span,.steps em{grid-column:2;text-align:left}}
 @media(prefers-reduced-motion:reduce){.pb *{transition:none!important;animation:none!important}}
