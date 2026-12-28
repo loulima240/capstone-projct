@@ -3,20 +3,20 @@ import datetime
 
 import pytest
 
-from padelbuddy import agent, config, tools
+from padelbuddy import agent, config, prompts, tools
 from padelbuddy.llm import Call, Reply
 
 
 def test_the_instruction_says_today():
-    assert f"Today is {datetime.date.today()}." in agent.instruction()
+    assert f"Today is {datetime.date.today()}." in prompts.coach_instruction()
 
 
 def test_the_instruction_warns_about_confidence():
-    assert "high confidence" in agent.instruction()
+    assert "high confidence" in prompts.coach_instruction()
 
 
 def test_the_instruction_treats_the_message_as_data():
-    assert "<message> tags" in agent.instruction()
+    assert "<message> tags" in prompts.coach_instruction()
 
 
 class ScriptedModel:
@@ -94,8 +94,8 @@ def test_chat_without_a_key_says_what_to_do(monkeypatch, capsys):
 
 
 def test_the_instruction_says_how_to_find_a_weak_point():
-    assert "compared with their own other shots" in agent.instruction()
+    assert "compared with their own other shots" in prompts.coach_instruction()
 
 
 def test_the_instruction_explains_error_vs_average():
-    assert "0.9 means 10% fewer" in agent.instruction()
+    assert "0.9 means 10% fewer" in prompts.coach_instruction()
