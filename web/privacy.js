@@ -6,6 +6,7 @@ const KEPT = [
   ["If you save a result or a goal", "The names, the score, the date and the event, or the text of the goal. Everyone who opens the site can see them, change the results and delete both."],
   ["If you upload a photo or PDF", "It is sent to the AI to be read. We do not save the file, only the results that you choose to save."],
   ["If you talk to the coach", "Your messages are sent to the AI. We do not save the conversation, only the goals you ask for. We record the time, the size and the errors of each answer, without the text."],
+  ["If you report a problem", "What you write, the page it is about and when you sent it. We do not save who you are. The site does not show it to anyone: only our team reads it."],
 ];
 const OTHERS = [
   ["Anthropic", "https://www.anthropic.com/legal/privacy", "the AI that answers and reads photos. It deletes what it receives within 30 days, except where the law or its safety rules ask for longer"],

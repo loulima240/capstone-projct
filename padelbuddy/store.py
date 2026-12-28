@@ -430,6 +430,38 @@ def mongo_accounts():
     return accounts
 
 
+class FileFeedback:
+    """What people report about the site, in data/feedback.json."""
+
+    def __init__(self, path=None):
+        self.path = path or config.DATA_DIR / "feedback.json"
+
+    def all(self):
+        """The oldest first."""
+        return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
+
+    def add(self, report):
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps(self.all() + [report], indent=2), encoding="utf-8")
+
+
+class MongoFeedback:
+    """The same in the feedback collection."""
+
+    def __init__(self, db):
+        self.feedback = db["feedback"]
+
+    def all(self):
+        return list(self.feedback.find({}, {"_id": 0}).sort("at"))
+
+    def add(self, report):
+        self.feedback.insert_one(dict(report))
+
+
+def make_feedback():
+    return MongoFeedback(database()) if config.MONGODB_URI else FileFeedback()
+
+
 def make_accounts():
     return mongo_accounts() if config.MONGODB_URI else FileAccounts()
 

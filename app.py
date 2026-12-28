@@ -26,6 +26,7 @@ PAGES = [
     st.Page("pages/welcome.py", title="Welcome", icon=":material/waving_hand:"),
     st.Page("pages/about.py", title="About", icon=":material/info:"),
     st.Page("pages/privacy.py", title="Privacy", icon=":material/shield:"),
+    st.Page("pages/feedback.py", title="Report a problem", icon=":material/flag:"),
 ]
 
 try:
