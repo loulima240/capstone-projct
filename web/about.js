@@ -38,8 +38,11 @@ function render(root, data) {
       <p>The score says who won. PadelBuddy helps you see why, and what to do about it.</p>
       <div class="go"><button class="lime" data-start>How to start</button><button class="next" data-team>Who we are</button></div></div>
     ${court3d()}</section>
+  ${data.partners.length ? `<section class="helpers"><h2>With the support of</h2>
+    <div>${data.partners.map((p) => `<img src="${p.logo}" alt="${esc(p.name)}">`).join("")}</div></section>` : ""}
   <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
-    <div class="trio">${three(WHY)}</div></div></section>
+    <div class="withapp"><div class="whys">${three(WHY)}</div>
+      <div class="phones">${data.phones.map((p) => `<img src="${p.url}" alt="${esc(p.shows)}" width="520" height="1125">`).join("")}</div></div></div></section>
   <section class="more" id="start" tabindex="-1"><div class="in" data-in><h2>How to start.</h2>
     <ol class="path">${STEPS.map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>Open ${page}</em></button></li>`).join("")}</ol>
     <div class="know">${three(KNOW)}</div></div></section>
@@ -47,8 +50,6 @@ function render(root, data) {
   <section class="mates" id="team" tabindex="-1"><div class="in" data-in><h2>The pair behind it.</h2>
     <div class="big duo">Afonso Lince<br><span>+</span> Lourenço Lima</div>
     <div class="know">${three(US)}</div></div></section>
-  ${data.partners.length ? `<section class="more"><div class="in" data-in><h2>Who helps us.</h2>
-    <div class="know">${data.partners.map((p) => `<div><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join("")}</div></div></section>` : ""}
   ${footer()}</div>`;
   const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero, 28));
   watch.observe(root);
