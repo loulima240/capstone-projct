@@ -1,0 +1,65 @@
+"""
+Who is visiting: signed in or not, and which player they are. The rules are in accounts.py; this file
+keeps the answer in st.session_state, for the pages: `account` (None: nobody signed in), `me` (the player
+that the pages open on) and `token` (what the browser must keep; empty: it must forget it).
+"""
+import streamlit as st
+
+from padelbuddy import accounts, names
+
+
+def google_ready():
+    """Whether the secrets of the app have the [auth] part that st.login() needs."""
+    try:
+        return "auth" in st.secrets
+    except FileNotFoundError:
+        return False
+
+
+def arrive():
+    """On each run of the app: who comes back from Google's page has signed in."""
+    known = st.user.get("is_logged_in") and st.user.get("email_verified")
+    if known and not st.session_state.get("account"):
+        enter(accounts.with_google(st.user.email, st.user.get("name")))
+
+
+def for_the_page():
+    return {"account": bool(st.session_state.get("account")), "token": st.session_state.get("token")}
+
+
+def back(key):
+    """A browser that signed in before gives its token back."""
+    result = st.session_state.get(key)
+    if result is None or not result.back or st.session_state.get("account"):
+        return
+    if account := accounts.back(result.back):
+        enter(account, result.back)
+    else:
+        st.session_state.token = ""  # too old, or signed out
+
+
+def enter(account, token=None):
+    st.session_state.account = account
+    if token:
+        st.session_state.token = token
+    become(account["player"], recorded=account["player"] in names.NAMES)
+
+
+def leave():
+    if token := st.session_state.get("token"):
+        accounts.sign_out(token)
+    st.session_state.account, st.session_state.token = None, ""
+    become(None, recorded=False)
+    if st.user.get("is_logged_in"):
+        st.logout()
+
+
+def become(me, recorded):
+    """The user says which player they are (None: nobody), and the other pages open on that player.
+    recorded=False: a new player, without games to show."""
+    st.session_state.me = me
+    st.session_state.matches_player = me if recorded else None
+    if recorded:
+        st.session_state.players_name = me
+    if "results" in st.session_state:
+        st.session_state.results["who"] = None  # it opens on the user again

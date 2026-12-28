@@ -1,7 +1,7 @@
 """
 The Club page: players find a fourth, say when they can play and talk (web/club.js draws it).
-Everybody writes here, so what arrives from the page is checked with Pydantic before it is saved, and
-every rule (who may cancel a game, who may read its chat) is here and not in the page.
+Everybody with an account writes here, so what arrives from the page is checked with Pydantic before it is
+saved, and every rule (who may cancel a game, who may read its chat) is here and not in the page.
 """
 import datetime
 import json
@@ -61,10 +61,6 @@ class Row(BaseModel):
 class Message(BaseModel):
     room: int
     text: text(1, 400)
-
-
-class NewName(BaseModel):
-    name: text(3, 40)
 
 
 # ---------------------------------------------------------------- what the games data says of a player
@@ -191,18 +187,6 @@ def act(me, action):
         problem = error.errors()[0]
         return f"Check the {problem['loc'][0]}: {problem['msg'].removeprefix('Value error, ')}."
     return None
-
-
-def join(name, taken):
-    """A person who is not in the games data enters with a name. Returns the name and what is wrong."""
-    try:
-        name = NewName(name=name).name
-    except ValidationError:
-        return None, "A name has 3 to 40 letters."
-    if names.simple(name) in [names.simple(names.name(player)) for player in taken]:
-        return None, f"There is already a player called {name}. Choose it in the list, or add a surname."
-    store.make_club().save_person(name, {})
-    return name, None
 
 
 def members():

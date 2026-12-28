@@ -5,13 +5,14 @@ const WHY = [
   ["What should I practise?", "The coach looks up your numbers before it answers, and keeps the goals you agree on."],
   ["Who should I play with?", "See the partners you win most with, and who is free at the same time as you."],
 ];
-const STEPS = [
+const STEPS = [  // the first one is for who has an account already; NEW is for who has none
   ["Profile", "Say who you are", "Choose your name, and the other pages open on you."],
   ["Players", "Look at your game", "Where you hit the ball, your strong and weak shots, and your best partner."],
   ["Coach", "Ask what to practise", "Write as you would to a coach. Ask for a plan against an opponent too."],
   ["Club", "Find a game", "Join an open game, or mark when you can play."],
   ["Results", "Bring your results", "Take a photo of the score sheet, check what was read and save it."],
 ];
+const NEW = ["Welcome", "Create your account", "Your games, goals and results stay in your name. You can also look around without one."];
 const KNOW = [
   ["No matches recorded yet?", "You can still use Club and Results. The numbers and the court pictures need recorded matches."],
   ["The coach is an AI.", "It takes the numbers from the matches, but it can still be wrong. Use it to prepare, not as the last word."],
@@ -44,7 +45,7 @@ function render(root, data) {
     <div class="withapp"><div class="whys">${three(WHY)}</div>
       <div class="phones">${data.phones.map((p) => `<img src="${p.url}" alt="${esc(p.shows)}" width="520" height="1125">`).join("")}</div></div></div></section>
   <section class="more" id="start" tabindex="-1"><div class="in" data-in><h2>How to start.</h2>
-    <ol class="path">${STEPS.map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>Open ${page}</em></button></li>`).join("")}</ol>
+    <ol class="path">${(signedIn ? STEPS : [NEW, ...STEPS.slice(1)]).map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>${page === "Welcome" ? "Join" : `Open ${page}`}</em></button></li>`).join("")}</ol>
     <div class="know">${three(KNOW)}</div></div></section>
   <section class="lines" id="how"><div class="in" data-in><h2>How it works.</h2><div class="trio">${three(HOW)}</div></div></section>
   <section class="mates" id="team" tabindex="-1"><div class="in" data-in><h2>The pair behind it.</h2>

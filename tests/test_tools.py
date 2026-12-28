@@ -152,6 +152,13 @@ def test_goals_are_saved_listed_and_ids_never_reused():
     assert [g["goal"] for g in run("list_goals", {"player": "P1"})["goals"]] == ["More lobs"]
 
 
+def test_a_new_player_with_an_account_can_save_goals():
+    goal = {"player": "Ana Silva", "goal": "More lobs"}
+    assert "no player" in run("add_goal", goal)["error"]
+    store.make_club().save_person("Ana Silva", {})
+    assert run("add_goal", goal)["saved"]["name"] == "Ana Silva"
+
+
 def test_delete_asks_first_and_a_no_deletes_nothing():
     run("add_goal", {"player": "P1", "goal": "Fewer smash errors"})
     result = run("delete_goal", {"id": 1}, answer=False)

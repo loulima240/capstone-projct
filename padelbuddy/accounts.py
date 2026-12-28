@@ -1,0 +1,164 @@
+"""
+The accounts: who signs up, who signs in and which player each one is.
+A password is never saved: only a scrypt hash of it, with a salt of its own. The browser keeps a random
+token to stay signed in for 30 days, and here only the hash of the token is saved.
+"""
+import datetime
+import hashlib
+import hmac
+import secrets
+from typing import Annotated
+
+from pydantic import BaseModel, StringConstraints, ValidationError
+
+from padelbuddy import names, store
+
+STAYS = datetime.timedelta(days=30)
+WRONG = 5  # wrong passwords in a row before the account waits
+WAIT = datetime.timedelta(minutes=5)
+
+Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=200,
+                                         pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")]
+WORDS = {"name": "A name has 3 to 40 letters.", "email": "Check the email address.",
+         "password": "A password has 8 to 100 characters."}
+
+
+class SignIn(BaseModel):
+    email: Email
+    password: Annotated[str, StringConstraints(min_length=8, max_length=100)]
+
+
+class SignUp(SignIn):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=40)]
+
+
+class Problem(Exception):
+    """What is wrong, in words for the page."""
+
+
+def now():
+    """In UTC and without the zone, as MongoDB gives the times back."""
+    return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+
+
+def check(form, fields):
+    try:
+        return form(**fields)
+    except ValidationError as error:
+        raise Problem(WORDS[error.errors()[0]["loc"][0]]) from None
+
+
+# ---------------------------------------------------------------- passwords and tokens
+
+def hashed(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    key = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=5)
+    return f"{salt}:{key.hex()}"
+
+
+def same_password(password, saved):
+    return hmac.compare_digest(hashed(password, saved.split(":")[0]), saved)
+
+
+def token_hash(token):
+    return hashlib.sha256(str(token).encode()).hexdigest()
+
+
+def new_session(email):
+    """The token that the browser keeps."""
+    token = secrets.token_urlsafe(32)
+    store.make_accounts().add_session({"token": token_hash(token), "email": email, "until": now() + STAYS})
+    return token
+
+
+# ---------------------------------------------------------------- signing up and in
+
+def name_taken(name):
+    """If somebody already has this name, written in any way: 'ines' and 'Inês'. A player of the games data
+    is free until an account has them: who signs up with that name is that player."""
+    taken = store.make_accounts().players()
+    if names.code(name) in names.NAMES:
+        return names.code(name) in taken
+    taken += [person["player"] for person in store.make_club().people()]
+    return names.simple(name) in [names.simple(names.name(player)) for player in taken]
+
+
+def create(email, name, password):
+    """A new account. Its player is the one of the games data with that name, or else a new one, by name."""
+    player = names.code(name)
+    name = names.name(player)
+    account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0}
+    if not store.make_accounts().add(account):
+        raise Problem("There is already an account with this email. Sign in instead.")
+    store.make_club().save_person(player, {})
+    return account
+
+
+def sign_up(fields):
+    form = check(SignUp, fields)
+    if name_taken(form.name):
+        raise Problem(f"There is already a player called {form.name}. Add a surname.")
+    return create(form.email, form.name, hashed(form.password))
+
+
+def sign_in(fields):
+    form, accounts = check(SignIn, fields), store.make_accounts()
+    account = accounts.by_email(form.email)
+    if account and account["wrong"] >= WRONG and now() - account["wrong_at"] < WAIT:
+        raise Problem("Too many wrong passwords. Wait five minutes and try again.")
+    if not account or not account["password"] or not same_password(form.password, account["password"]):
+        if account:
+            accounts.count_wrong(form.email, now())
+        raise Problem("The email or the password is wrong.")
+    if account["wrong"]:
+        accounts.change(form.email, {"wrong": 0})
+    return account
+
+
+def with_google(email, name):
+    """Google already checked who this is. The first time, it makes the account."""
+    email, accounts = email.lower(), store.make_accounts()
+    account = accounts.by_email(email)
+    if account and account["password"]:
+        # nobody proved that the person who chose this password owns the email, and now somebody did
+        accounts.change(email, {"password": None})
+        accounts.end_sessions(email)
+    if account:
+        return account
+    name = (name or email.split("@")[0]).strip()[:36]
+    free, number = name, 2
+    while len(free) < 3 or name_taken(free):
+        free, number = f"{name} {number}", number + 1
+    return create(email, free, None)
+
+
+def back(token):
+    """The account of a browser that is still signed in, or None."""
+    accounts = store.make_accounts()
+    session = accounts.session(token_hash(token))
+    if session is None or session["until"] < now():
+        return None
+    return accounts.by_email(session["email"])
+
+
+def sign_out(token):
+    store.make_accounts().end_session(token_hash(token))
+
+
+# ---------------------------------------------------------------- which player the account is
+
+def free_players(players):
+    """The players of the games data that no account has yet."""
+    taken = store.make_accounts().players()
+    return [player for player in players if player not in taken]
+
+
+def play_as(account, player):
+    """The person says which player of the games data they are, or goes back to their own name.
+    Each player belongs to one account only: that is what keeps others from writing in their name."""
+    player = names.code(player)  # their own name may be the one of a recorded player
+    if player != account["name"] and player not in names.NAMES:
+        raise Problem("Choose a player from the list.")
+    if not store.make_accounts().change(account["email"], {"player": player}):
+        raise Problem(f"Another account is already {names.name(player)}.")
+    return {**account, "player": player}

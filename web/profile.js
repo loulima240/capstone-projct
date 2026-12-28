@@ -6,16 +6,17 @@ function render(root, data, on) {
   const above = s && s.rank ? [`#${s.rank.place}`, `of ${s.rank.of} by points won`] : m ? ["New", "not enough matches yet"] : ["?", "choose your player"];
   root.innerHTML = `<div class="pb profile">
   <section class="you">${menu("Profile")}<div class="in youin">
-    <div><h1>Your padel,<br>on one card</h1><p>Say which player you are. Players, Matches, Coach and Results then open on you.</p>
-      <div class="go">${picker("pb-me", m ? "Change player" : "Choose your player")}</div></div>
+    <div><h1>Your padel,<br>on one card</h1><p>${!data.account ? "Say which player you are. Players, Matches, Coach and Results then open on you." : s ? "This player is yours. In the Club, only you write in this name." : "Were your matches recorded? Say which player you are, and this card fills with your numbers."}</p>
+      <div class="go">${picker("pb-me", data.account && !s ? "Find me in the matches" : m ? "Change player" : "Choose your player")}${data.account ? "" : '<button class="next" data-page="Welcome">Create an account</button>'}</div>
+      ${data.account ? `<p class="signed">Signed in as ${esc(data.email)}. <button class="plainb" id="pb-leave">Sign out</button></p>` : ""}${data.problem ? `<p class="toast" role="alert">${esc(data.problem)}</p>` : ""}</div>
     <div class="holder"><div class="card"><div class="face">
       <svg viewBox="0 0 400 560" aria-hidden="true" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3"><path d="M40 -20V580M360 -20V580M40 130H360M200 130V430M40 430H360"/></svg>
       <div class="r"><b>${above[0]}</b><span>${above[1]}</span></div><i class="pball"></i>
-      <strong class="long">${m ? called(m.name) : "Your name"}</strong><em>${s ? `${cap(s.side)} side` : m ? "Results from photos" : "Your side of the court"}</em>
+      <strong class="long">${m ? called(m.name) : "Your name"}</strong><em>${s ? `${cap(s.side)} side` : played ? "Results from photos" : m ? "Ready for the first match" : "Your side of the court"}</em>
       <dl>${facts.map(([v, t]) => `<div><dt>${v}</dt><dd>${t}</dd></div>`).join("")}</dl></div></div></div></div></section>
   ${m ? `<section class="mine" data-in><button data-page="Coach"><h2>Goals</h2>${m.goals.map((g) => `<p>${esc(g.goal)}</p>`).join("") || "<p>None yet. Ask the coach what to practise.</p>"}<em>Open the coach</em></button>
     <button data-page="Results"><h2>${played ? `${m.won}–${m.lost}` : "Results"}</h2><p>${played ? "won and lost in the results saved from photos" : "Save your first match from a photo."}</p><em>Open your results</em></button>
-    ${s ? `<button data-player="${esc(m.name)}"><h2>Shots</h2><p>${s.strong ? `Strongest: ${esc(nice(s.strong))}.` : ""} ${s.weak ? `Next to improve: ${esc(nice(s.weak))}.` : ""}</p><em>Open your page</em></button>` : ""}</section>` : ""}
+    ${s ? `<button data-player="${esc(m.name)}"><h2>Shots</h2><p>${s.strong ? `Strongest: ${esc(nice(s.strong))}.` : ""} ${s.weak ? `Next to improve: ${esc(nice(s.weak))}.` : ""}</p><em>Open your page</em></button>` : `<button data-page="Club"><h2>Club</h2><p>Say when you can play, take a seat in a game and find your four.</p><em>Open the club</em></button>`}</section>` : ""}
   ${s ? `<section class="people"><div class="in" data-in><h2>The people you play with most.</h2>
     ${s.partners.map((p) => `<button data-player="${esc(p.partner)}"><strong>${called(p.partner)}</strong><span>${p.games} ${p.games === 1 ? "match" : "matches"} together, ${p.won_games} won</span><b>${p.won_points_pct.toFixed(1)}%<small> of the points</small></b></button>`).join("")}</div></section>` : ""}${footer()}</div>`;
   const card = root.querySelector(".card"), holder = root.querySelector(".holder");
@@ -25,6 +26,7 @@ function render(root, data, on) {
     card.style.transform = `rotateY(${((e.clientX - r.left) / r.width - .5) * 26}deg) rotateX(${(.5 - (e.clientY - r.top) / r.height) * 18}deg)`;
   };
   holder.onpointerleave = () => { card.style.transform = ""; };
-  root.querySelector("#pb-me").onclick = () => findPlayer(root, (me) => on.act({ me }), { title: "Which player are you?", players: data.names, chosen: m ? m.name : null, more: m ? [["", "Nobody"]] : [] });
+  root.querySelector("#pb-me").onclick = () => findPlayer(root, (me) => on.act({ me }), { title: "Which player are you?", players: data.names, chosen: m ? m.name : null, more: m && !data.account ? [["", "Nobody"]] : [] });
+  root.querySelector("#pb-leave")?.addEventListener("click", () => on.act({ leave: true }));
   root.querySelectorAll("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
 }

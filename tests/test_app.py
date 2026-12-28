@@ -30,8 +30,17 @@ def test_model_is_one_fixed_id():
     assert config.MODEL.startswith("claude-")
 
 
-def test_app_starts_on_home():
+def test_who_arrives_without_an_account_sees_the_welcome_page_once():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    assert not app.exception
+    assert not app.error  # it reads no games
+    assert app.session_state["welcomed"]
+
+
+def test_then_the_app_opens_on_home():
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
+    app.session_state["welcomed"] = True
+    app.run()
     assert not app.exception
     assert "could not be read" in app.error[0].value  # no games here: the page still opens
 
