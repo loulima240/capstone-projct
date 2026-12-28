@@ -91,8 +91,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 - **Purpose:** the match results the user saved from photos in the Results page.
 - **Parameters:** `player`: a code, a full name, or the name of a new player, who has no games recorded.
-- **Returns:** `results`: a list of `{id, player, name, event, date, round, partner, opponents, score, won}`, with `won` and
-  `lost`, the totals, and a `note`: scores only, never mixed with the statistics of the games.
+- **Returns:** `results`: a list of `{id, player, name, event, date, round, partner, opponents, score, won}`,
+  with `won` and `lost`, the totals, and a `note`: scores only, never mixed with the statistics of the games.
 - **Fails with:** "No saved results for ... Saved: ...": a name can be spelled differently, so the error lists the saved
   names and the agent calls again with the right one, or says there are none.
 

@@ -53,8 +53,8 @@ flowchart TB
 ```
 
 The diagram leaves out two modules that every layer may use: `config.py`, the settings, and `tracing.py`,
-which records what happened in Langfuse. It also leaves out a few reads of small lists, and `warm_up.py`, which reads the games in the background when the
-app starts. The arrow from the tools to `*_page.py` is one tool, `who_can_play`, which uses the rules of `club_page.py`.
+which records what happened in Langfuse. It also leaves out a few reads of small lists, and `warm_up.py`, which reads the games
+in the background when the app starts. The arrow from the tools to `*_page.py` is one tool, `who_can_play`, which uses the rules of `club_page.py`.
 
 | Layer | Modules | Its one job |
 |---|---|---|
@@ -152,7 +152,8 @@ Players open a game with four seats, say when they are free, see who they could 
 ## The data
 
 The games are only read. Each player has a code, such as `P07`, and `names.py` holds the name the pages show
-instead: invented, except three that we chose, ours and the instructor's. Goals and saved results also keep the code, so changing a name changes nothing in the data.
+instead: invented, except three that we chose, ours and the instructor's. Goals and
+saved results also keep the code, so changing a name changes nothing in the data.
 
 | Collection | One row per | Written by the app |
 |---|---|---|
