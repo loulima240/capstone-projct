@@ -20,6 +20,10 @@ STATUS = {"end_turn": "completed", "tool_use": "requires_action",
 NOT_RUN = "Not run: the user sent a new message."
 
 
+class CutOff(Exception):
+    """The answer reached its token limit before it was complete."""
+
+
 @dataclass
 class Call:
     id: str
@@ -39,6 +43,8 @@ def explain(error):
     """A failed request in words, by its status code (Week 11): only some are worth a second try."""
     if isinstance(error, anthropic.APIConnectionError):  # no status code: no answer came
         return "The AI could not be reached. Check the internet connection and try again."
+    if isinstance(error, CutOff):  # only when a file is read: the same file would be cut off again
+        return "It has too many matches to read at once. Try a photo of only some, such as the final rounds."
     status = getattr(error, "status_code", None)
     if status is None:  # not from the API
         return f"Something went wrong ({type(error).__name__}). Try again in a moment."
