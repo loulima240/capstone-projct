@@ -12,7 +12,7 @@ with draw.loading("Reading the games..."):  # only the first time: data.py keeps
     listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads: nothing to confirm
 if "error" in listed:
     st.title("Profile")
-    st.error("The games data could not be read. Run check_setup.py to see what is missing.")
+    draw.no_games()
     st.stop()
 
 players, account = [row["player"] for row in listed["players"]], st.session_state.get("account")

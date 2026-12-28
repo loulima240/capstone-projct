@@ -84,6 +84,13 @@ def day_problem(text):
     return "the date is in the future" if date > datetime.date.today() else None
 
 
+def too_long(*texts):
+    """What is wrong when one of the texts to save is huge, as a list of problems."""
+    if any(len(text or "") > config.MAX_TEXT for text in texts):
+        return [f"a text is too long: at most {config.MAX_TEXT} letters"]
+    return []
+
+
 def other_side(score):
     """'6-4 3-6' -> '4-6 6-3'"""
     return " ".join("-".join(reversed(games.split("-"))) for games in score.split())
@@ -116,7 +123,9 @@ def save(photo, me, player, date, rows, taken=None):
     """Save the user's matches. Returns the problems: with any, nothing is saved.
     taken: for a new player, the names that already exist; None for one of those."""
     player = player.strip()
-    problems = [problem] if (problem := day_problem(date)) else []
+    problems = too_long(player, me, photo.event, *(text for row in rows for text in row.values()))
+    if problem := day_problem(date):
+        problems.append(problem)
     if not player:
         problems.append("write your name, to find your results next time")
     if taken is not None and player in taken:
@@ -139,7 +148,9 @@ def save(photo, me, player, date, rows, taken=None):
 def save_everyone(photo, date, rows):
     """Save each match once for each of its four players, from their side. Returns the problems: with any,
     nothing is saved. A name of the games data goes to that player, and any other name is a new player."""
-    problems = [problem] if (problem := day_problem(date)) else []
+    problems = too_long(photo.event, *(text for row in rows for text in row.values()))
+    if problem := day_problem(date):
+        problems.append(problem)
     ready = []
     for row in rows:
         first, second = names(row["partner"]), names(row["opponents"])
@@ -181,6 +192,7 @@ def correct(result_id, fields):
     old_mine, old_theirs = pairs(old)
     mine, theirs = [old_mine[0], *names(new["partner"])], names(new["opponents"])
     match, problems = checked(new, mine)
+    problems += too_long(*new.values())
     if problem := day_problem(new["date"]):
         problems.append(problem)
     if not new["player"]:

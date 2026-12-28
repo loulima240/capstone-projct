@@ -33,7 +33,8 @@ function accountWindow(root, on, isNew, google) {
     <p class="wrong" role="alert"></p>
     <div class="does"><button class="lime">${isNew ? "Create account" : "Sign in"}</button><button type="button" class="shut">Close</button></div>
     <p class="other">${isNew ? "Already have an account?" : "New here?"} <button type="button" class="plainb">${isNew ? "Sign in" : "Create an account"}</button></p>
-    ${isNew ? "<small>Others see your name, never your email. We do not send emails, so keep your password safe: it cannot be recovered yet.</small>" : ""}</form>${isNew ? playerCard() : ""}</div>`;
+    ${isNew ? "<small>Others see your name, never your email. We do not send emails, so keep your password safe: it cannot be recovered yet.</small>" : ""}
+    <small><button type="button" class="plainb private">What we keep about you, and why</button></small></form>${isNew ? playerCard() : ""}</div>`;
   root.querySelector(".pb").append(box);
   const form = box.querySelector("form"), named = box.querySelector("#pb-named");
   if (named) form.elements.name.oninput = (e) => { named.textContent = e.target.value.trim() || "Your name"; };
@@ -53,6 +54,7 @@ function accountWindow(root, on, isNew, google) {
     box.querySelector(".wrong").textContent = problem || "";
   };
   box.querySelector(".google")?.addEventListener("click", () => on.act({ do: "google" }));
+  box.querySelector(".private").onclick = () => on.page("Privacy");
   box.querySelector(".shut").onclick = () => box.close();
   box.querySelector(".other button").onclick = () => { box.close(); accountWindow(root, on, !isNew, google); };
   box.onclose = () => box.remove();

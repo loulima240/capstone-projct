@@ -191,3 +191,11 @@ def test_every_example_can_be_read_by_the_page():
 def test_only_the_examples_can_be_opened():
     with pytest.raises(ValueError, match="Unknown example"):
         results_page.example("../../.env")
+
+
+def test_a_huge_text_is_not_saved():
+    huge = "a" * 1001
+    rows = [{**results_page.my_matches(PHOTO, "Ana")[0], "round": huge}]
+    assert "too long" in results_page.save(PHOTO, "Ana", "P07", DAY, rows)[0]
+    assert "too long" in results_page.save_everyone(PHOTO.model_copy(update={"event": huge}), DAY, [])[0]
+    assert not saved()

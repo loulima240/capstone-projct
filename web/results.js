@@ -48,7 +48,8 @@ function render(root, data, on) {
       ${data.busy ? '<p role="status">Reading the names and the scores. This takes a few seconds.</p>' : good ? `<p>Check what was read before you save. Nothing is saved until you say so.</p><button class="next" data-again>Use another photo</button>`
         : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
       <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf"></label>
-      <div class="tries" role="group" aria-labelledby="pb-tries"><p id="pb-tries">No photo at hand? Try an example we made:</p>${Object.entries(data.examples).map(([file, title]) => `<button class="next" data-example="${esc(file)}">${esc(title)}</button>`).join("")}</div>`}
+      <div class="tries" role="group" aria-labelledby="pb-tries"><p id="pb-tries">No photo at hand? Try an example we made:</p>${Object.entries(data.examples).map(([file, title]) => `<button class="next" data-example="${esc(file)}">${esc(title)}</button>`).join("")}</div>
+      <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone, so make sure the people on it do not mind. <button class="plainb" data-page="Privacy">Privacy</button></p>`}
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}${good ? "" : problems}</div>
     <div class="paper ${data.busy ? "reading" : ""}">${picture}</div></div></section>
 

@@ -46,7 +46,7 @@ if action := result.act:
     elif action["do"] == "new":  # a new id and an empty list: the saved goals stay
         st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
     elif action["do"] == "delete":
-        coach_page.ask_to_delete(chat, action["id"])
+        coach_page.ask_to_delete(chat, int(action["id"]))
     elif action["do"] == "answer":
         coach_page.answer(chat, action["question"], action["yes"])
     st.rerun()
