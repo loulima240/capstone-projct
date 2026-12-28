@@ -39,11 +39,11 @@ function render(root, data) {
       <div class="go"><button class="lime" data-start>How to start</button><button class="next" data-team>Who we are</button></div></div>
     ${court3d()}</section>
   <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
-    <div class="asks">${three(WHY)}</div></div></section>
+    <div class="trio">${three(WHY)}</div></div></section>
   <section class="more" id="start" tabindex="-1"><div class="in" data-in><h2>How to start.</h2>
-    <ol class="steps">${STEPS.map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>Open ${page}</em></button></li>`).join("")}</ol>
+    <ol class="path">${STEPS.map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>Open ${page}</em></button></li>`).join("")}</ol>
     <div class="know">${three(KNOW)}</div></div></section>
-  <section class="lines"><div class="in" data-in><h2>How it works.</h2><div class="asks">${three(HOW)}</div></div></section>
+  <section class="lines" id="how"><div class="in" data-in><h2>How it works.</h2><div class="trio">${three(HOW)}</div></div></section>
   <section class="mates" id="team" tabindex="-1"><div class="in" data-in><h2>The pair behind it.</h2>
     <div class="big duo">Afonso Lince<br><span>+</span> Lourenço Lima</div>
     <div class="know">${three(US)}</div></div></section>
