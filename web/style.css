@@ -343,7 +343,7 @@
 .edit .sc input{font-size:26px;font-weight:800;font-stretch:112%;word-spacing:.2em}.edit output{font-size:26px;font-weight:800;font-stretch:115%;color:var(--court)}.edit .bad{background:#ffe1dc}.edit .bad output{color:#a3200d;font-size:16px;line-height:1.3;font-stretch:100%}
 .kept{background:var(--navy);color:#fff;padding-block:clamp(52px,6vw,92px);min-height:420px}.done{background:var(--ball);color:var(--navy);display:inline-block;border-radius:99px;padding:10px 22px;font-weight:700;margin-bottom:26px!important}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;margin-top:40px}
-.cards .card1{background:#152a56;padding:26px}.cards .won{background:var(--court)}.cards b{display:block;font-size:28px;font-stretch:118%;font-weight:800;letter-spacing:-.04em;word-spacing:.18em;margin:6px 0 16px;line-height:1.1}.cards p{color:#dbe6ff}.cards button{margin-top:12px}.sure strong{display:block;margin-top:16px}.sure button{text-decoration:none!important;padding:9px 16px!important}
+.cards .card1{background:#152a56;padding:26px}.cards .won{background:var(--court)}.cards b{display:block;font-size:28px;font-stretch:118%;font-weight:800;letter-spacing:-.04em;word-spacing:.18em;margin:6px 0 16px;line-height:1.1}.cards p{color:#dbe6ff}.cards button{margin-top:12px}.change small{display:block;margin-top:8px;line-height:1.4}.sure strong{display:block;margin-top:16px}.sure button{text-decoration:none!important;padding:9px 16px!important}
 
 /* profile */
 .you{background:var(--ball);min-height:min(820px,94vh);display:flex;flex-direction:column}
@@ -468,3 +468,13 @@
 .lime:disabled{opacity:.6;cursor:default}
 @media(max-width:1320px){.bar .search span{display:none}.bar .search{padding:12px}}
 @media(max-width:1000px){.firsts,.later .in,.sides{grid-template-columns:minmax(0,1fr)}.firsts button{min-height:0}.sides .holder{display:none}.pb .join{margin-left:0;padding:10px 18px}.bar .search{margin-left:auto}}
+/* what there is to do, on Home, and the words for who has no recorded matches */
+.home.mine1{height:clamp(480px,calc(100vh - 280px),720px)}
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.todo button{border:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:280px;padding:clamp(24px,2.4vw,38px) max(20px,2.6vw);background:var(--navy);color:#fff!important;font-size:18px}
+.todo button:first-child{background:var(--ball);color:var(--navy)!important;padding-left:max(5vw,16px)}.todo button:nth-child(2){background:#0c3a8c}
+.todo span{font-weight:700}.pb .todo h2{font-size:clamp(28px,2.7vw,40px)}.todo p{max-width:38ch;overflow-wrap:anywhere}.todo em{margin-top:auto;padding-top:14px;font-style:normal;font-weight:700;text-decoration:underline;text-underline-offset:4px}.todo button:hover em{text-decoration-thickness:3px}
+.todo :focus-visible,.todo button:focus-visible{outline-offset:-6px}.todo button:first-child:focus-visible{outline-color:var(--navy)}
+.newcomer{pointer-events:auto!important}.newcomer .plainb{margin-right:14px;padding:4px 0;color:var(--ball)!important;font-size:inherit}
+.front .newcomer{margin:0 0 26px;max-width:46ch;font-size:19px}
+@media(max-width:1000px){.todo{grid-template-columns:minmax(0,1fr)}.todo button{min-height:0;padding:26px 16px}.home.mine1{height:520px}.home.mine1 .scene{top:36%}.front .newcomer{font-size:16px;margin-bottom:16px}}

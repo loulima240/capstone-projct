@@ -39,7 +39,7 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">
   <section class="hero">
     ${menu("Players")}
-    <div class="front"><p class="about">${intro}</p><h1>${name.replace(" ", "<br>")}</h1>
+    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}, to show what yours will look like.`) : `<p class="about">${intro}</p>`}<h1>${name.replace(" ", "<br>")}</h1>
       <div class="go">${picker("pb-player", "Another player")}<a class="next" download="PadelBuddy ${name}.pdf" href="data:application/pdf;base64,${data.report}">Download report</a></div></div>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>

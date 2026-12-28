@@ -8,7 +8,8 @@ function render(root, data, on) {
   <section class="you">${menu("Profile")}<div class="in youin">
     <div><h1>Your padel,<br>on one card</h1><p>${!data.account ? "Say which player you are. Players, Matches, Coach and Results then open on you." : s ? "This player is yours. In the Club, only you write in this name." : "Were your matches recorded? Say which player you are, and this card fills with your numbers."}</p>
       <div class="go">${picker("pb-me", data.account && !s ? "Find me in the matches" : m ? "Change player" : "Choose your player")}${data.account ? "" : '<button class="next" data-page="Welcome">Create an account</button>'}</div>
-      ${data.account ? `<p class="signed">Signed in as ${esc(data.email)}. <button class="plainb" id="pb-leave">Sign out</button></p>` : ""}${data.problem ? `<p class="toast" role="alert">${esc(data.problem)}</p>` : ""}</div>
+      ${data.account ? `<p class="signed">Signed in as ${esc(data.email)}. <button class="plainb" id="pb-leave">Sign out</button> ${data.deleting ? "" : '<button class="plainb" id="pb-delete">Delete my account</button>'}</p>
+      ${data.deleting ? `<div class="sure" role="alert"><strong>Delete your account? This cannot be undone.</strong><p>Your email, ${s ? "" : "your goals, "}your card, your games and your messages in the Club are deleted. Results saved from photos stay: delete them first in Results.</p><button id="pb-really">Yes, delete</button><button id="pb-keep">No, keep it</button></div>` : ""}` : ""}${data.problem ? `<p class="toast" role="alert">${esc(data.problem)}</p>` : ""}</div>
     <div class="holder"><div class="card"><div class="face">
       <svg viewBox="0 0 400 560" aria-hidden="true" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3"><path d="M40 -20V580M360 -20V580M40 130H360M200 130V430M40 430H360"/></svg>
       <div class="r"><b>${above[0]}</b><span>${above[1]}</span></div><i class="pball"></i>
@@ -28,5 +29,8 @@ function render(root, data, on) {
   holder.onpointerleave = () => { card.style.transform = ""; };
   root.querySelector("#pb-me").onclick = () => findPlayer(root, (me) => on.act({ me }), { title: "Which player are you?", players: data.names, chosen: m ? m.name : null, more: m && !data.account ? [["", "Nobody"]] : [] });
   root.querySelector("#pb-leave")?.addEventListener("click", () => on.act({ leave: true }));
+  for (const [id, action] of [["delete", { delete: true }], ["keep", { delete: false }], ["really", { really: true }]]) {
+    root.querySelector(`#pb-${id}`)?.addEventListener("click", () => on.act(action));
+  }
   root.querySelectorAll("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
 }

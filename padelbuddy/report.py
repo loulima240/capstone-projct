@@ -3,9 +3,9 @@ The player's report: one A4 page in PDF, to download from the Players page.
 
 ## About this file
 
-Nobody asked us for this report. We just thought it would be nice for a player to take something home. We
-can follow the code and explain where each number comes from, but making a page look this good was beyond
-us, so we had AI write this file. We read it, and we liked the result too much to leave it out.
+We wanted a player to be able to take something home. We used AI to write this file, mostly for the design of
+the page, which is a long list of positions and sizes. We read it, and we can explain how it works and where
+each number comes from.
 
 ## How it works
 
@@ -230,7 +230,7 @@ def make(player):
     write(pdf, MIDDLE, 256, "Best partner", 10.5, "bold")
     partner = partner_text(page["best_partner"], page["min_games"])
     write(pdf, MIDDLE, 261, partner, 9, color=GREY, width=COLUMN)
-    write(pdf, LEFT, 284, "Every number is counted from the player's recorded matches. A shot is judged only "
+    write(pdf, LEFT, 284, "Every number is counted from the player's matches. A shot is judged only "
           f"with at least {player_summary.MIN_SHOTS} played.", 8, color=GREY)
     return bytes(pdf.output())
 

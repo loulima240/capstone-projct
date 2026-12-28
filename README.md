@@ -15,7 +15,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Page | What it is for |
 |---|---|
 | Welcome | The first page without an account: create one, sign in, or look around first |
-| Home | The season in numbers and the leading players |
+| Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
 | Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
 | Club | Open games to join, when each player is free, who to play with, and a chat. Writing needs an account |
@@ -93,11 +93,11 @@ Never commit `.env`. Git already ignores it.
 
 ### Accounts
 
-Accounts with email and password work without any setup. "Continue with Google" shows only when the secrets of the app
-have the part below, with the id and the secret of an OAuth client made in the Google Cloud Console. On your computer
-the file is `.streamlit/secrets.toml`, which stays out of Git; online, it is the Secrets of Streamlit Cloud.
-`redirect_uri` has to be the address of the app followed by `/oauth2callback`, the same here and in the Google Cloud
-Console.
+Accounts with email and password work without any setup, and can be deleted in Profile. "Continue with Google"
+shows only when the secrets of the app have the part below, with the id and the secret of an OAuth client made in
+the Google Cloud Console. On your computer the file is `.streamlit/secrets.toml`, which stays out of Git; online,
+it is the Secrets of Streamlit Cloud. `redirect_uri` has to be the address of the app followed by
+`/oauth2callback`, the same here and in the Google Cloud Console.
 
 ```toml
 [auth]

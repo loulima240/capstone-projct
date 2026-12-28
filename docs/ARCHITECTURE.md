@@ -152,6 +152,9 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
 3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
    Save. `results_page.py` checks again before saving.
 
+A match is saved once for each of its players, from their side. The same sheet twice adds nothing, and correcting a
+result corrects the same match for the other players. Deleting one takes it only from that player.
+
 Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
 statistics. The coach reads them with `list_results`.
 
@@ -181,6 +184,10 @@ Everyone can look. To write, a person signs in, and what they write is always in
   Cloud does not pass our cookies to the app. We save only the hash of the token.
 - **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
   two people sign up at the same time.
+- **Changing player** in Profile takes the card, the games, the seats and the messages in Club to the new player.
+- **Deleting the account** asks first. The email, the hash of the password, the sessions and what the person wrote in
+  Club go. The goals go too, unless they are of a player with recorded games. Results read from photos stay, because
+  they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
 - **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
   recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them.
@@ -243,7 +250,8 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 - The uploaded file is not saved. Only the results the user confirms are, with the names of the people who played.
 - The keys and the database address are never in the repository: they are in `.env` on our computers and in the
   Secrets of Streamlit Community Cloud. The games files in `data/` are not in Git either.
-- An account keeps the person's email and name. Other people see only the name.
+- An account keeps the person's email and name. Other people see only the name. The
+  person can delete the account in Profile.
 - **Accounts protect only what is written in Club.** Everyone who opens the app shares the same goals and saved results,
   and can read, change or delete them, with or without an account. This is enough for a demonstration. Real users would
   need goals and results of their own.

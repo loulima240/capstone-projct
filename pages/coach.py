@@ -20,8 +20,13 @@ if "chat" not in st.session_state:  # once per browser tab
     st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
 chat = st.session_state.chat
 me = st.session_state.get("me")  # the player the user chose in Profile
-# the questions to start with are about a player with games: a new one has none yet
+newcomer = bool(me) and me not in names.NAMES
+# the first questions are about the user, or about another player if the user has no recorded games
 who = names.name(me if me in names.NAMES else st.session_state.get("players_name") or "P01")
+hints = [f"What should {who} practise?", f"Who does {who} play best with?", f"Who should {who} play against?",
+         f"Did {who} improve during the season?", f"How does {who} move on court?"]
+if newcomer:
+    hints = [*hints[:3], "Save a goal for me: fewer errors at the net"]
 
 draw.full_window()
 result = draw.draw("coach", {
@@ -30,9 +35,7 @@ result = draw.draw("coach", {
     "messages": chat["messages"],
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
-    "hints": [f"What should {who} practise?", f"Who does {who} play best with?",
-              f"Who should {who} play against?",
-              f"Did {who} improve during the season?", f"How does {who} move on court?"],
+    "hints": hints, "newcomer": newcomer,
     "notice": coach_page.AI_NOTICE,
 }, key="coach")
 
