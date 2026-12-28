@@ -53,3 +53,41 @@ def test_a_missing_file_says_where_to_put_it(tmp_path, monkeypatch):
     data.load.cache_clear()
     with pytest.raises(FileNotFoundError, match="data/ folder"):
         data.load()
+
+
+class Collection:
+    """The two calls that data.py makes to a MongoDB collection."""
+
+    def __init__(self, rows=(), counted=()):
+        self.rows, self.counted, self.asked = list(rows), list(counted), []
+
+    def find(self, query, columns):
+        return self.rows
+
+    def aggregate(self, pipeline):
+        self.asked.append(pipeline)
+        return self.counted
+
+
+@pytest.fixture
+def database(monkeypatch):
+    points = {"relatorio": "G001", "equipa_ganha": 1, "pontos": 2}
+    collections = {"jogos": Collection([{"relatorio": "G001"}]), "jogadores": Collection([{"jogador": "P01"}]),
+                   "rallies": Collection(counted=[points]), "pancadas": Collection(counted=[{"pancadas": 3}]),
+                   "pontos": Collection([points]), "pancadas_por_tipo": Collection()}
+    monkeypatch.setattr(data.store, "database", lambda: collections)
+    return collections
+
+
+def test_saved_totals_are_read_and_missing_ones_are_counted(database):
+    tables = data.from_mongodb()
+    assert list(tables) == data.TABLES
+    assert tables["pontos"]["pontos"].tolist() == [2] and database["rallies"].asked == []
+    assert tables["pancadas_por_tipo"]["pancadas"].tolist() == [3]
+    assert database["pancadas"].asked == [data.SHOTS]
+
+
+def test_saving_the_totals_never_writes_over_the_raw_tables(database):
+    data.save_totals()
+    assert database["rallies"].asked[0][-1] == {"$out": "pontos"}
+    assert database["pancadas"].asked[0][-1] == {"$out": "pancadas_por_tipo"}
