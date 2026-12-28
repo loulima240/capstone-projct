@@ -361,7 +361,8 @@ def delete_results(args, confirm, owner):
         tracing.tool_failed("not_allowed")
         return {"error": f"Nothing was deleted: only {names.name(args.player)}, signed in, can delete these "
                          "results. " + (f"The user is signed in as {names.name(owner)}." if owner else
-                                        "The user is not signed in: they can do it in Profile.")}
+                                        "The user is not signed in. Profile is only where they sign in: after "
+                                        "that, they ask you again or delete them in Results.")}
     results = store.make_results()
     saved = results.all_results()
     rows = [r for r in saved if r["player"] == args.player]

@@ -235,6 +235,7 @@ def test_only_some_results_of_a_player_can_be_deleted():
 
 @pytest.mark.parametrize("owner, arguments, problem", [
     (None, {"player": "Vasco"}, "not signed in"),
+    (None, {"player": "Vasco"}, "delete them in Results"),  # Profile is only for signing in
     ("Ana", {"player": "Vasco"}, "only Vasco, signed in"),
     ("Ana", {"player": "Vasco", "owner": "Vasco"}, "only Vasco, signed in"),  # the model cannot choose it
     ("Vasco", {"player": "Vasco", "ids": [1, 3]}, "no saved result with id 3"),  # 3 is Ana's
