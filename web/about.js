@@ -1,4 +1,4 @@
-// The About page: the purpose, how to start, what to keep in mind, the team and the partners.
+// The About page: the purpose, how to start, what to keep in mind, how it works, the team and the partners.
 
 const WHY = [
   ["Where do I lose points?", "Every shot of a match has a place on the court and a result. Together they show what works and what goes wrong."],
@@ -17,8 +17,20 @@ const KNOW = [
   ["The coach is an AI.", "It takes the numbers from the matches, but it can still be wrong. Use it to prepare, not as the last word."],
   ["Nothing is saved from a photo before you confirm.", "You see the scores first and can correct them."],
 ];
+const HOW = [
+  ["Our code counts.", "It works out the statistics from the recorded shots. The AI does not do the sums."],
+  ["The coach explains.", "It looks up the numbers it needs, and tells you in plain words what they mean for your game."],
+  ["You see it on a court.", "The app is written in Python with Streamlit, the data is in MongoDB, and the court is drawn in 3D."],
+];
+const US = [
+  ["The same degree", "We are both finishing the Bachelor's Degree in Data Science at NOVA IMS, in Lisbon."],
+  ["The same town", "We are both from Cascais, on the coast near Lisbon."],
+  ["One final project", "PadelBuddy is our end-of-degree project, from 2026-2027. We had to build an app with an AI assistant that people can really use, and we chose padel."],
+];
 // The rally played at the top, only to show the game: [figure, shot, x, z] in metres, as in home.js.
 const RALLY = [{ winner: true, shots: [[1, "serve", -1.8, 7.6], [3, "forehand", 2.6, -8.2], [1, "backhand_volley", -1.6, 2.6], [2, "backhand_lob", -2.8, -8.6], [0, "forehand", 2.8, 8.4], [3, "forehand_volley", 2, -2.6], [1, "backhand_lob", -3, 8.6], [3, "overhead", 1.8, -4.2], [0, "smash", 1.8, 3.6]] }];
+
+const three = (parts) => parts.map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("");
 
 function render(root, data) {
   root.innerHTML = `<div class="pb about1"><section class="hero home">${menu("About")}
@@ -27,13 +39,14 @@ function render(root, data) {
       <div class="go"><button class="lime" data-start>How to start</button><button class="next" data-team>Who we are</button></div></div>
     ${court3d()}</section>
   <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
-    <div class="asks">${WHY.map(([question, answer]) => `<div><h3>${question}</h3><p>${answer}</p></div>`).join("")}</div></div></section>
+    <div class="asks">${three(WHY)}</div></div></section>
   <section class="more" id="start" tabindex="-1"><div class="in" data-in><h2>How to start.</h2>
     <ol class="steps">${STEPS.map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>Open ${page}</em></button></li>`).join("")}</ol>
-    <div class="know">${KNOW.map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("")}</div></div></section>
+    <div class="know">${three(KNOW)}</div></div></section>
+  <section class="lines"><div class="in" data-in><h2>How it works.</h2><div class="asks">${three(HOW)}</div></div></section>
   <section class="mates" id="team" tabindex="-1"><div class="in" data-in><h2>The pair behind it.</h2>
     <div class="big duo">Afonso Lince<br><span>+</span> Lourenço Lima</div>
-    <p class="p">PadelBuddy is our Data Science capstone project at NOVA IMS.</p></div></section>
+    <div class="know">${three(US)}</div></div></section>
   ${data.partners.length ? `<section class="more"><div class="in" data-in><h2>Who helps us.</h2>
     <div class="know">${data.partners.map((p) => `<div><h3>${esc(p.name)}</h3><p>${esc(p.text)}</p></div>`).join("")}</div></div></section>` : ""}
   ${footer()}</div>`;
