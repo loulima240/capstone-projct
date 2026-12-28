@@ -1,6 +1,15 @@
 """
 The player's report: one A4 page in PDF, to download from the Players page.
 
+## About this file
+
+This report is an extra: it goes beyond what the project asked for. The idea and what it shows are ours, and
+the code of this file was written with AI. We read it and understand its main logic: where the numbers come
+from, how they become sentences and how each block is placed on the page. We asked for that help because of
+the design: we did not think we could reach this look by ourselves.
+
+## How it works
+
 It decides no number of its own. They all come from player_page.page_data(), and the shots to practise
 from player_summary.strong_and_weak(), so the report says the same as the page, the chart and the coach.
 No AI writes in it: the sentences are below, with the player's numbers in them.
