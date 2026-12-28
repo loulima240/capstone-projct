@@ -136,5 +136,64 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## Tool logs
 
-The three conversations (two chained calls, a failure the agent acted on, a confirmation the
-user declined) are added with the agent's loop.
+Three real conversations with the coach in the terminal, on 28 December 2026, with `claude-haiku-5-5` and the games in
+MongoDB. The lines in brackets are the calls: the tool, its arguments and what it returned. `...` marks where a long
+result or answer was cut; the rest is as it came.
+
+### Two chained calls
+
+The second call needs the first: the coach only knows who the opponent is after reading `player_opponents`.
+
+```text
+you > Who does Marco Pires lose to most, and how can he beat that player?
+  [player_opponents] {"player": "Marco Pires"} -> {"player": "Marco Pires", "overall": {"games": 72,
+      "won_games": 33, "won_points_pct": 49.4}, "opponents": [... {"opponent": "P69", "name": "Ricardo Barros",
+      "games": 10, "won_games": 0, "won_points_pct": 40.7, "opponent_level_pct": 54.7}, ...]}
+  [head_to_head] {"player": "Marco Pires", "opponent": "Ricardo Barros"} -> {"player": "Marco Pires",
+      "opponent": "Ricardo Barros", "record": {"games": 10, "won_games": 0, "won_points_pct": 40.7}, "games": [...],
+      "player_shots": {...}, "opponent_shots": {...}}
+ai  > **Ricardo Barros** is the player Marco loses to most. He has never won a game against him: 0 wins in 10 games,
+      and Marco wins only 40.7% of points. ...
+
+      **How to beat him** (advice based on the data, not something the games proved):
+
+      1. **Attack Ricardo's backhand volley.** It is his most error-prone shot, with 7.3% errors across 2,002 shots.
+         Keep the ball at his backhand side at the net to push him into that shot.
+      ...
+```
+
+### A failure the agent acted on
+
+The code does not exist. The tools return an `error` that names `list_players`; the coach calls it, sees that no code
+fits, and asks instead of inventing an answer.
+
+```text
+you > What should P95 practise?
+  [player_shots] {"player": "P95"} -> {"error": "There is no player P95. Nothing was read. Call list_players to see
+      the players' codes and names."}
+  [player_movement] {"player": "P95"} -> {"error": "There is no player P95. Nothing was read. Call list_players to see
+      the players' codes and names."}
+  [list_players] {} -> {"players": [{"player": "P01", "name": "Lourenço Lima", "usual_side": "left", "games": 54, ...
+ai  > I can't find a player with the code P95. The club list runs from P01 to P80. Could you check the code, or give me
+      the player's name? ...
+```
+
+### A confirmation the user declined
+
+The question comes from `confirm()`, in code, and the answer was `n`, given by the script that recorded the conversation. The goal is still saved. The
+coach reports that nothing was deleted, but says "the system" declined when the tool said it was the user.
+
+```text
+you > Save a goal for Marco Pires: fewer errors on the backhand volley.
+  [add_goal] {"player": "Marco Pires", "goal": "Reduce errors on the backhand volley."} -> {"saved": {"player": "P07",
+      "name": "Marco Pires", "id": 1, "goal": "Reduce errors on the backhand volley.", "date": "2026-12-28"}}
+ai  > I saved the goal for Marco Pires (P07): "Reduce errors on the backhand volley." It's goal number 1 in his list.
+you > Delete that goal.
+  [list_goals] {"player": "Marco Pires"} -> {"goals": [{"player": "P07", "name": "Marco Pires", "id": 1,
+      "goal": "Reduce errors on the backhand volley.", "date": "2026-12-28"}]}
+  Delete goal 1 of Marco Pires: Reduce errors on the backhand volley? [y/n] n
+  [delete_goal] {"id": 1} -> {"deleted": false, "reason": "The user declined. Nothing was deleted. Do not ask again
+      unless the user asks you to."}
+ai  > The goal was not deleted. The system declined the request, so "Reduce errors on the backhand volley." is still
+      saved as goal 1 for Marco Pires.
+```
