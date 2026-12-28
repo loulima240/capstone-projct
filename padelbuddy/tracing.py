@@ -29,11 +29,25 @@ def _content(value):
 
 
 @contextlib.contextmanager
+def _observe(**fields):
+    """One step of a trace. An exception is recorded by its type only, and raised again after the step is
+    closed: left to itself, the SDK records its message too, which can hold what the user wrote."""
+    failed = None
+    with get_client().start_as_current_observation(**fields) as step:
+        try:
+            yield step
+        except Exception as error:
+            step.update(level="ERROR", status_message=type(error).__name__)
+            failed = error
+    if failed:
+        raise failed
+
+
+@contextlib.contextmanager
 def agent_turn(message, conversation_id=None):
     """The root of one message's trace."""
     with (
-        get_client().start_as_current_observation(as_type="agent", name="padelbuddy_coach",
-                                                  input=_content(message)) as turn,
+        _observe(as_type="agent", name="padelbuddy_coach", input=_content(message)) as turn,
         propagate_attributes(session_id=conversation_id),  # this one and every child
     ):
         yield turn
@@ -48,8 +62,7 @@ def end_turn(turn, outcome, rounds, reply):
 
 def model_call(model, sent):
     """One request to the model, as a generation."""
-    return get_client().start_as_current_observation(as_type="generation", name="messages.create",
-                                                     model=model, input=_content(sent))
+    return _observe(as_type="generation", name="messages.create", model=model, input=_content(sent))
 
 
 def model_result(generation, model, text, calls, tokens_in, tokens_out):
@@ -60,8 +73,7 @@ def model_result(generation, model, text, calls, tokens_in, tokens_out):
 
 
 def tool_call(name, call_id, arguments):
-    return get_client().start_as_current_observation(as_type="tool", name=name, input=_content(arguments),
-                                                     metadata={"call_id": call_id})
+    return _observe(as_type="tool", name=name, input=_content(arguments), metadata={"call_id": call_id})
 
 
 def tool_result(span, result):
