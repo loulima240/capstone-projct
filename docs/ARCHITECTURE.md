@@ -145,7 +145,8 @@ sequenceDiagram
 On the Results page the user uploads a match or a tournament sheet. Here the code decides each step, not an agent:
 
 1. `documents.py` sends the file to Claude and gets back structured output, a `ResultsPhoto` from `schemas.py`.
-   What cannot be read is left empty instead of guessed.
+   What cannot be read is left empty instead of guessed. A long sheet needs a long answer, so files have a limit of
+   their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
 2. `schemas.check()` applies the rules of padel in code: two players on each side, two or three finished sets, and a
    winner that agrees with the score. A valid answer from the model is not always a true one.
 3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
