@@ -40,8 +40,8 @@ function render(root, data) {
       <p>The score says who won. PadelBuddy helps you see why, and what to do about it.</p>
       <div class="go"><button class="lime" data-start>How to start</button><button class="next" data-team>Who we are</button></div></div>
     ${court3d()}</section>
-  ${data.partners.length ? `<section class="helpers"><h2>With the support of</h2>
-    <div>${data.partners.map((p) => `<img src="${p.logo}" alt="${esc(p.name)}">`).join("")}</div></section>` : ""}
+  ${data.partners.length ? `<section class="helpers"><h2>In partnership with</h2>
+    <div>${data.partners.map((p) => `<a href="${esc(p.site)}" target="_blank" rel="noopener"><img src="${p.logo}" alt="${esc(p.name)}"></a>`).join("")}</div></section>` : ""}
   <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
     <div class="withapp"><div class="whys">${three(WHY)}</div>
       <div class="phones">${data.phones.map((p) => `<img src="${p.url}" alt="${esc(p.shows)}" width="520" height="1125">`).join("")}</div></div></div></section>
