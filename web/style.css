@@ -309,6 +309,8 @@
 /* a triangle of ours: the iPhone shows the one of the browser as an emoji */
 .it summary::before{content:"";display:inline-block;border:solid transparent;border-width:.32em 0 .32em .5em;border-left-color:currentColor;margin-right:.5em;transition:transform .15s}.it details[open] summary::before{transform:rotate(90deg)}
 .it ul{padding-left:20px;margin-top:6px}
+.out{display:grid;grid-template-columns:3fr 2fr;align-items:center;background:var(--navy);color:#fff;border-radius:18px;overflow:hidden}.out img{display:block;width:100%;height:auto}.out+p{margin-top:16px}
+.out figcaption{padding:10px 20px 14px;font-size:15px;line-height:1.4}@media(max-width:700px){.out{grid-template-columns:1fr}}.out q{font-style:italic;color:var(--ball);font-weight:700}.out b{display:block;font-size:20px;font-stretch:115%;line-height:1.2;margin:4px 0 6px}
 .wait{display:flex;gap:8px;padding:10px 0}.wait i{width:13px;height:13px;border-radius:50%;background:var(--court);animation:hop .6s ease-in-out infinite alternate}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
 @keyframes hop{to{transform:translateY(-10px)}}
 .chart{margin-top:18px;background:var(--navy);color:#fff;border-radius:14px;padding:18px 22px}

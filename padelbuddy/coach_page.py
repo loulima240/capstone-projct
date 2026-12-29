@@ -26,7 +26,7 @@ def new_chat(model):
         "me": None,  # the player the user was in the last message
         "owner": None,  # the player of the account that is signed in: the page sets it on every run
         "previous_id": None,
-        "messages": [],  # each with the tool lines it caused and the charts of what they returned
+        "messages": [],  # each with the tool lines it caused, the charts and "out": why it shows the cartoon
         "questions": {},  # question: (tool, arguments), for each question waiting for a click
         "answers": [],  # the clicks' results, sent in front of the next message
         "waiting": None,  # a message the user sent and the coach has not answered yet
@@ -36,7 +36,7 @@ def new_chat(model):
 def take(chat, text):
     """A message of the user: the coach answers it next, unless it is too long to send to the AI."""
     if len(text) > config.MAX_TEXT:
-        chat["messages"].append({"role": "assistant", "tools": [], "content":
+        chat["messages"].append({"role": "assistant", "tools": [], "out": "long", "content":
                                  f"Your message is too long: at most {config.MAX_TEXT} letters. "
                                  "It was not sent to the AI."})
         return
@@ -94,10 +94,13 @@ def send(chat, prompt, me=None):
         who = []
     chat["me"] = me
     chat["questions"].clear()  # a new message drops the open questions: no old button acts
-    log, charts = [], []
+    log, charts, out = [], [], None
 
     def run_tool(name, arguments, _confirm):  # what ask() calls: the page's confirm, not input()
+        nonlocal out
         result = tools.run_tool(name, arguments, ask_later(chat, name, arguments), chat["owner"])
+        if name == "report_order":  # the page draws the warning above the answer
+            out = "order"
         if bars := chart(name, arguments, result):
             charts.append(bars)
         return result
@@ -110,7 +113,8 @@ def send(chat, prompt, me=None):
     except Exception as error:  # the page stays up and says what went wrong
         reply = llm.explain(error)
     reply = reply or "No answer this time: the tool calls below are what was done."
-    chat["messages"].append({"role": "assistant", "content": reply, "tools": log, "charts": charts[-2:]})
+    chat["messages"].append({"role": "assistant", "content": reply, "tools": log, "charts": charts[-2:],
+                             "out": out})
 
 
 def ask_to_delete(chat, goal_id):

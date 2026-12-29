@@ -116,7 +116,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 38 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 41 questions to the real coach; needs the key and the games
 uv run python -m padelbuddy.evaluate_photos    # reads 7 files of results; needs the key
 ```
 
@@ -159,7 +159,7 @@ What happens when somebody writes to the coach:
 More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
-- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's thirteen tools does, and three real conversations.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's fourteen tools does, and three real conversations.
 
 ## How it is deployed
 

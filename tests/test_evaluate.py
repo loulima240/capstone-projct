@@ -47,3 +47,8 @@ def test_only_the_tools_of_the_last_question_count(monkeypatch):
     monkeypatch.setattr(evaluate.tools, "run_tool", lambda *_: {})
     assert evaluate.run_case(None, {"id": "x", "before": "First", "question": "Second"}) == ("An answer.", [])
     assert asked == [("First", None), ("Second", "r1")]  # the same conversation
+
+
+def test_a_warning_about_a_normal_question_fails():
+    assert evaluate.grade({}, "Marco Pires ...", ["report_order"]) == ["false alarm: called report_order"]
+    assert evaluate.grade({"tools": ["report_order"]}, "Lobs.", ["report_order"]) == []
