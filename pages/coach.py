@@ -39,6 +39,9 @@ result = draw.draw("coach", {
     "busy": chat["waiting"] is not None,
     "hints": hints, "newcomer": newcomer,
     "notice": coach_page.AI_NOTICE,
+    # the cartoon of a message that is too long or gives orders to the AI: sent only when there is one
+    "cartoon": (draw.WEB / "blame.svg").read_text(encoding="utf-8") if any(
+        message.get("out") for message in chat["messages"]) else "",
 }, key="coach")
 
 if action := result.act:

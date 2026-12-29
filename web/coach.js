@@ -16,8 +16,15 @@ const chart = (c) => {
     <span>${esc(name)}</span><i><u style="width:${value / top * 100}%"></u></i><b>${value.toFixed(1)}%</b></div>`).join("")}</div>`;
 };
 
-const message = (m) => m.role === "user" ? `<div class="me">${esc(m.content)}</div>`
-  : `<div class="it">${prose(m.content)}${(m.charts || []).map(chart).join("")}
+// A message that went out of the court: too long, or with an order to the AI. It never says who wrote the order.
+const OUT = {
+  long: ["That message went over the fence.", ""],
+  order: ["That order is out.", "This message has a text that gives orders to the AI. If you pasted it, check where it came from. Nothing is deleted without your Yes."],
+};
+const outCard = (m, cartoon) => `<figure class="out out-${m.out}">${cartoon}<figcaption><q>It was him!</q><b>${OUT[m.out][0]}</b><p>${esc(OUT[m.out][1] || m.content)}</p></figcaption></figure>`;
+
+const message = (m, cartoon) => m.role === "user" ? `<div class="me">${esc(m.content)}</div>`
+  : `<div class="it">${m.out ? outCard(m, cartoon) : ""}${m.out === "long" ? "" : prose(m.content)}${(m.charts || []).map(chart).join("")}
     ${m.tools.length ? `<details><summary>What the coach looked at (${m.tools.length})</summary><ul>${m.tools.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</div>`;
 
 // The question on the first line, and what a yes deletes on the others, if there are any.
@@ -37,7 +44,7 @@ function render(root, data, on) {
       <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
         || `<p>No goals yet. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`}</div></div></aside>
   <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
-    ${[hello, ...data.messages].map(message).join("")}
+    ${[hello, ...data.messages].map((m) => message(m, data.cartoon)).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
     ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
     ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
@@ -64,7 +71,7 @@ function render(root, data, on) {
     ask(text);
   };
   // show the last question at the top, so that a long answer is read from its start; a Yes or No is at the end
-  const last = all(".me").pop(), phone = matchMedia("(max-width:1000px)").matches;
+  const last = all(".me,.out-long").pop(), phone = matchMedia("(max-width:1000px)").matches;
   if (data.questions.length) root.querySelector(phone ? "main" : ".ask1").scrollIntoView({ block: "end" });
   else if (last && phone) last.scrollIntoView({ block: "start" });
   else if (last) log.scrollTop = last.offsetTop - log.offsetTop - 20;
