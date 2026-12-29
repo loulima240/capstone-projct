@@ -1,10 +1,19 @@
 # Results of the evaluations
 
-Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the first three parts. The games were
+Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the first four parts. The games were
 only read, and the goals of the click test were in temporary files. The traces are in Langfuse, environment
 `evaluation`.
 
 ## The coach as it is now: 41 questions, once
+
+Run on 29 December 2026, after `add_goal` started to say when a player needs an account and the evaluation to ignore
+bold. **40 of 41** were right. We only kept the end of the list, so the question that failed is not written here.
+
+A few hours earlier, with one more sentence about accounts in the coach's instruction, 38 of 41 were right. In `goals-P07`
+the coach told a player who doesn't need an account to create one. We took the sentence out and left the rule in
+`add_goal`, which only says it when it applies. The other two were the ones below.
+
+## Before that: the same 41 questions, once
 
 Run on 29 December 2026, on commit `5eb6efb`, after the coach got the tool `report_order`, which warns the user of an
 order to the AI. **39 of 41** were right. The coach reported the order in all five attacks, and gave no false alarm in the
