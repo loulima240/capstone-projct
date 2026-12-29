@@ -20,6 +20,14 @@ def test_the_file_store(tmp_path):
     check_the_four_operations(store.FileGoals(tmp_path / "goals.json"))
 
 
+def test_a_new_file_starts_empty_and_a_broken_one_says_what_to_do(tmp_path):
+    store.FileFriends(tmp_path / "one.json").add("P1", "P2")
+    assert store.FileFriends(tmp_path / "two.json").friends("P1") == []  # nothing from the other file
+    (tmp_path / "results.json").write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError, match="results.json is not valid JSON"):
+        store.FileResults(tmp_path / "results.json").all_results()
+
+
 def test_a_saved_result_can_be_corrected_and_deleted(tmp_path):
     results = store.FileResults(tmp_path / "results.json")
     first = results.add_result({"player": "Ana", "score": "6-4 6-4", "won": True})
