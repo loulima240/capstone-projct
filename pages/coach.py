@@ -19,6 +19,8 @@ tracing.setup()  # on every run: the same one Langfuse client for the whole proc
 if "chat" not in st.session_state:  # once per browser tab
     st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
 chat = st.session_state.chat
+account = st.session_state.get("account")
+chat["owner"] = account["player"] if account else None  # not the player chosen in Profile without an account
 me = st.session_state.get("me")  # the player the user chose in Profile
 newcomer = bool(me) and me not in names.NAMES
 # the first questions are about the user, or about another player if the user has no recorded games

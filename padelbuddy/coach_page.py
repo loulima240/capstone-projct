@@ -14,11 +14,17 @@ AI_NOTICE = ("You are talking to an AI assistant. "
              "Its analysis is based on the match data and may contain mistakes.")
 
 
+# What the page says after a click: with yes, with no.
+AFTER = {"delete_goal": ("The goal was deleted.", "The goal was kept."),
+         "delete_results": ("The results were deleted.", "The results were kept.")}
+
+
 def new_chat(model):
     return {
         "model": model,  # kept: it holds the conversations
         "id": uuid.uuid4().hex,  # one session per tab in the traces
         "me": None,  # the player the user was in the last message
+        "owner": None,  # the player of the account that is signed in: the page sets it on every run
         "previous_id": None,
         "messages": [],  # each with the tool lines it caused and the charts of what they returned
         "questions": {},  # question: (tool, arguments), for each question waiting for a click
@@ -80,7 +86,7 @@ def send(chat, prompt, me=None):
     log, charts = [], []
 
     def run_tool(name, arguments, _confirm):  # what ask() calls: the page's confirm, not input()
-        result = tools.run_tool(name, arguments, ask_later(chat, name, arguments))
+        result = tools.run_tool(name, arguments, ask_later(chat, name, arguments), chat["owner"])
         if bars := chart(name, arguments, result):
             charts.append(bars)
         return result
@@ -108,15 +114,13 @@ def answer(chat, question, yes):
         return
     name, arguments = call
     said = "Yes" if yes else "No"
-    # The question is built again from the goal: if the goal changed, it differs, so no delete.
+    # The question is built again from what is saved: if that changed, it differs, so no delete.
     with tracing.agent_turn(said, chat["id"]) as root:  # the click is a turn of its own
         with tracing.tool_call(name, "click", arguments) as span:
-            result = tools.run_tool(name, arguments, lambda q: yes and q == question)
+            result = tools.run_tool(name, arguments, lambda q: yes and q == question, chat["owner"])
             tracing.tool_result(span, result)
         tracing.end_turn(root, "answer", 0, said)
-    if result.get("deleted"):
-        text = "The goal was deleted."
-    else:
-        text = result.get("error") or "The goal was kept."
+    deleted, kept = AFTER[name]
+    text = deleted if result.get("deleted") else result.get("error") or kept
     chat["messages"].append({"role": "assistant", "content": text, "tools": []})
     chat["answers"].append(f"Answered {said} to: {question} Result: {json.dumps(result)}")  # for the model

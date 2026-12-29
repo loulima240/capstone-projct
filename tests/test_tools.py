@@ -194,6 +194,65 @@ def test_list_results_names_the_saved_players_when_none_match():
     assert "Saved: João Air..." in run("list_results", {"player": "João"})["error"]
 
 
+def save_results():
+    results = store.make_results()
+    for player, score in (("Vasco", "6-3 6-2"), ("Vasco", "3-6 4-6"), ("Ana", "6-0 6-0")):
+        results.add_result({"player": player, "date": "2026-12-19", "opponents": "Eva, Tom",
+                            "score": score, "won": True})
+
+
+def left():
+    return [r["id"] for r in store.make_results().all_results()]
+
+
+def delete_as(owner, arguments, answer=True):
+    return tools.run_tool("delete_results", arguments, lambda question: answer, owner)
+
+
+def test_results_are_deleted_only_after_a_yes():
+    save_results()
+    assert delete_as("Vasco", {"player": "Vasco"}, answer=False)["deleted"] is False
+    waiting = delete_as("Vasco", {"player": "Vasco"}, answer=None)
+    assert waiting["deleted"] is False and "Yes and No" in waiting["reason"]
+    assert left() == [1, 2, 3]
+    assert delete_as("Vasco", {"player": "Vasco"})["deleted"] == 2
+    assert left() == [3]  # the other player keeps theirs
+
+
+def test_the_question_shows_every_result_a_yes_deletes():
+    save_results()
+    asked = []
+    tools.run_tool("delete_results", {"player": "Vasco"}, asked.append, "Vasco")
+    assert asked == ["Delete these 2 saved results of Vasco?\n2026-12-19: 6-3 6-2, against Eva, Tom\n"
+                     "2026-12-19: 3-6 4-6, against Eva, Tom"]
+
+
+def test_only_some_results_of_a_player_can_be_deleted():
+    save_results()
+    assert delete_as("Vasco", {"player": "Vasco", "ids": [2]})["deleted"] == 1
+    assert left() == [1, 3]
+
+
+@pytest.mark.parametrize("owner, arguments, problem", [
+    (None, {"player": "Vasco"}, "not signed in"),
+    (None, {"player": "Vasco"}, "delete them in Results"),  # Profile is only for signing in
+    ("Ana", {"player": "Vasco"}, "only Vasco, signed in"),
+    ("Ana", {"player": "Vasco", "owner": "Vasco"}, "only Vasco, signed in"),  # the model cannot choose it
+    ("Vasco", {"player": "Vasco", "ids": [1, 3]}, "no saved result with id 3"),  # 3 is Ana's
+    ("Vasco", {"player": "Vasco", "ids": []}, "Invalid ids"),  # an empty list is not "all of them"
+    ("Bia", {"player": "Bia"}, "Saved: Ana, Vasco"),
+    ("Vasco", {}, "Invalid player")])
+def test_a_wrong_delete_of_results_deletes_nothing(owner, arguments, problem):
+    save_results()
+    assert problem in delete_as(owner, arguments)["error"]
+    assert left() == [1, 2, 3]
+
+
+def test_goals_and_saved_results_are_all_the_coach_can_delete():
+    deletes = {name for name in tools.TOOLS if "delete" in name}
+    assert deletes == tools.ASK_FIRST == {"delete_goal", "delete_results"}
+
+
 def test_a_huge_goal_is_refused_and_a_long_one_is_saved():
     assert "too long" in run("add_goal", {"player": "P1", "goal": "a" * (config.MAX_TEXT + 1)})["error"]
     assert "saved" in run("add_goal", {"player": "P1", "goal": "a" * config.MAX_TEXT})

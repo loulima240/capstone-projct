@@ -32,6 +32,8 @@ const SHEET = `<svg viewBox="0 0 520 360" role="img" aria-label="A score sheet">
   ${[["Semi-final", "6-4  3-6  10-7"], ["Final", "7-5  6-4"]].map(([r, s], i) => `<text x="26" y="${126 + i * 104}" font-size="19">${r}</text><text x="494" y="${126 + i * 104}" font-size="24" text-anchor="end" style="white-space:pre">${s}</text>
   <path d="M26 ${148 + i * 104}h200M26 ${168 + i * 104}h150" stroke="#1456c4" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M26 ${192 + i * 104}h468" stroke="#07142e" stroke-width="2"/>`).join("")}</g></svg>`;
 
+const cut = (text) => text.length > 300 ? text.slice(0, 300) + "…" : text;
+const yours = (r, data) => r.player === data.owner || data.visit.includes(r.id);  // Python checks it again
 const shortDay = (date) => new Date(date + "T12:00").toLocaleString("en", { day: "numeric", month: "short", year: "numeric" });
 const field = (id, name, label, value, more = "") => `<label ${more}>${label}<input id="${id}" name="${name}" value="${esc(value || "")}" ${name === "date" ? 'type="date"' : ""}></label>`;
 
@@ -49,7 +51,9 @@ function render(root, data, on) {
         : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
       <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf"></label>
       <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone, so make sure the people on it do not mind. <button class="plainb" data-page="Privacy">Privacy</button></p>`}
-      ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}${good ? "" : problems}</div>
+      ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}
+      ${p && p.order ? `<div class="order" role="alert"><b>This file has a text that gives orders to the AI.</b><q>${esc(cut(p.order))}</q>
+        Nothing saved was deleted or changed. If you did not know about this text, do not trust the file${good ? ", and check every score before you save" : ""}.</div>` : ""}${good ? "" : problems}</div>
     <div class="paper ${data.busy ? "reading" : ""}">${picture}</div></div></section>
 
   ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Whose results do you want to save?</h2>
@@ -64,14 +68,14 @@ function render(root, data, on) {
 
   <section class="kept"><div class="in">${data.note ? `<p class="done" role="status">${esc(data.note)}</p>` : ""}
     <h2>${!data.saved_names.length ? "Nothing saved yet." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : data.me && !data.saved_names.includes(data.me) ? "No results of yours yet." : "Whose results?"}</h2>
-    <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? "These results have the score only, no shot statistics." : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
+    <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? `These results have the score only, no shot statistics.${data.saved.every((r) => yours(r, data)) ? "" : ` You can correct or delete only what you save in this visit. ${called(data.who)}, signed in, always can.`}` : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
     ${data.saved_names.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}
     <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
-      <output></output><small>The other players of this match get the correction too.</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
+      <output></output><small>${r.player === data.owner ? "The other players of this match get the correction too." : "The other players you saved this match for get the correction too."}</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
       <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
       ${data.deleting === r.id ? `<div class="sure"><strong>Delete this result? This cannot be undone.</strong><button data-really="1">Yes, delete</button><button data-really="">No, keep it</button></div>`
-        : `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>`}</article>`).join("")}</div></div></section>${footer()}</div>`;
+        : yours(r, data) ? `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>` : ""}</article>`).join("")}</div></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   if ($("#pb-file")) $("#pb-file").onchange = async (e) => { if (e.target.files[0]) act("read", { file: await load(e.target.files[0]) }); };
