@@ -123,6 +123,8 @@ sequenceDiagram
   PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
   be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
   check the key.
+- **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
+  that asks to wait and reload. The log keeps only the type of the error.
 - **Deleting needs a yes, in code.** `delete_goal` calls `confirm()`. The page shows Yes and No buttons, and the
   click runs the tool again with the answer. Nothing the model writes can skip this step.
 - **Who "I" is.** When the user chose a player in Profile, the page puts "I am ..." before the message.
@@ -150,7 +152,8 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
 2. `schemas.check()` applies the rules of padel in code: two players on each side, two or three finished sets, and a
    winner that agrees with the score. A valid answer from the model is not always a true one.
 3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
-   Save. `results_page.py` checks again before saving.
+   Save. `results_page.py` checks again before saving. No text can be longer than `MAX_TEXT` (20000 letters), and
+   `add_goal` has the same limit.
 
 A match is saved once for each of its players, from their side. The same sheet twice adds nothing, and correcting a
 result corrects the same match for the other players. Deleting one takes it only from that player.
@@ -213,6 +216,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `club_people` | player in Club: side, free times, what they look for | yes |
 | `club_games` | open game: day, time, place, four seats | yes |
 | `club_messages` | message, to everyone or to one game | yes |
+| `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 
 - **MongoDB counts, the app receives totals.** There are too many shots and rallies to bring them all into the
@@ -244,6 +248,8 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 ## Privacy and AI disclosure
 
+- The Privacy page says what is kept, why, who else handles it, for how long, and what a person can ask for, as the GDPR
+  asks (Article 13). If the app starts to keep or send something else, `web/privacy.js` has to change too.
 - The Coach page always says that the user is talking to an AI assistant that can make mistakes, and the Results page
   says that an AI reads the file.
 - Messages, tool results and uploaded files are sent to the Anthropic API to be answered or read.
@@ -280,7 +286,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
 | Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome and About |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, About and Privacy |
 
 ## Testing
 
@@ -289,6 +295,6 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 - `uv run python -m padelbuddy.evaluate` asks the real model the 36 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Three of the questions hold a pasted order (prompt injection).
-- `uv run python -m padelbuddy.evaluate_photos` reads three files of results, one with a hidden order, and compares
-  every name and score. They were made by us: real photos are still missing.
+- `uv run python -m padelbuddy.evaluate_photos` reads seven files of results, one with a hidden order, and
+  compares every name and score. They were made by us: real photos are still missing.
 - [`evals/RESULTS.md`](../evals/RESULTS.md) has the numbers.

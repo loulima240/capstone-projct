@@ -23,7 +23,7 @@ function openHelp(parent, here, scroller, welcome) {
   box.className = "pb helper";
   box.setAttribute("aria-labelledby", "pb-help-title");
   box.innerHTML = `<div class="spot" hidden></div><section class="helpbox"><h2 id="pb-help-title">${welcome ? "Welcome to PadelBuddy" : `Help: ${here}`}</h2>
-    <div class="reply" role="status"></div><div class="asks"></div><button class="cross" aria-label="Close the help">${CROSS}</button></section>`;
+    <div class="reply" role="status"></div><div class="asks"></div><button class="plainb tell">Something wrong? Report a problem</button><button class="cross" aria-label="Close the help">${CROSS}</button></section>`;
   parent.append(box);
   const $ = (q) => box.querySelector(q), panel = $(".helpbox"), spot = $(".spot");
 
@@ -88,6 +88,8 @@ function openHelp(parent, here, scroller, welcome) {
   };
 
   $(".cross").onclick = () => box.close();
+  // the menu already has this button, on every page
+  $(".tell").onclick = () => { box.close(); parent.querySelector(".sheet [data-page=Feedback]").click(); };
   box.onclick = (e) => { if (e.target === box || e.target === spot) box.close(); };
   box.onkeydown = (e) => e.stopPropagation();  // the / of the page does not open the list of players over the help
   box.onclose = () => box.remove();
