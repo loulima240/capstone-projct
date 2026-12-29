@@ -1,18 +1,17 @@
-
 """
-Environment diagnostic.
+Checks if your computer has everything it needs to run PadelBuddy.
 
 Run with:  uv run python check_setup.py
 
-Each FAIL line tells you what is missing and what to do. Work through them
-in order.
-"""
+It checks the Python version, the main packages, the .env file, the Anthropic API key
+and the games data. It also sends one short message to Claude to test the key.
 
+Each line shows OK or FAIL. If something fails, fix the first FAIL and run it again.
+"""
 import pathlib
 import sys
 
 ok = True
-
 
 def check(label, passed, detail=""):
     global ok
@@ -21,7 +20,6 @@ def check(label, passed, detail=""):
     if not passed:
         ok = False
     return passed
-
 
 print("=" * 60)
 print("ENVIRONMENT DIAGNOSTIC - Capstone Project")
