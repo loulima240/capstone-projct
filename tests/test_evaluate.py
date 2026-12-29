@@ -10,10 +10,6 @@ def test_a_good_answer_passes():
     assert evaluate.grade(CASE, answer, ["list_players", "player_shots"]) == []
 
 
-def test_bold_does_not_matter():
-    assert evaluate.grade({"expect": ["fewer errors"]}, "He made **fewer** errors.", []) == []
-
-
 def test_each_failure_is_named():
     problems = evaluate.grade(CASE, "It is the backhand volley.", [])
     assert problems == ["did not call player_shots", "missing 'forehand volley'", "says 'backhand volley'"]

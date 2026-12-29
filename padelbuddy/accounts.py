@@ -158,7 +158,7 @@ def delete(account):
     store.make_club().remove(account["player"])
     store.make_friends().remove(account["player"])
     if account["player"] not in names.NAMES:
-        goals = store.make_goals()
+        goals = store.make_store()
         for goal in goals.all_goals():
             if goal["player"] == account["player"]:
                 goals.delete_goal(goal["id"])
@@ -202,6 +202,6 @@ def play_as(account, player):
         store.make_club().rename(account["player"], player)
         store.make_friends().rename(account["player"], player)
         if account["player"] not in names.NAMES:  # what they saved in their own name also goes with them
-            store.make_goals().rename(account["player"], player)
+            store.make_store().rename(account["player"], player)
             store.make_results().rename(account["player"], player)
     return {**account, "player": player, "asked": True}

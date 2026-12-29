@@ -181,11 +181,11 @@ def test_deleting_an_account_leaves_nothing_of_that_person_and_keeps_the_others(
     ana = accounts.sign_up(ANA)
     club, his = club_of(ana)
     for player in ("Ana Silva", "Rui Sousa"):
-        store.make_goals().add_goal({"player": player, "goal": "Lobs", "date": "2026-12-01"})
+        store.make_store().add_goal({"player": player, "goal": "Lobs", "date": "2026-12-01"})
     token = accounts.new_session("ana@mail.pt")
     accounts.delete(ana)
     assert accounts.back(token) is None and store.make_accounts().by_email("ana@mail.pt") is None
-    goals = store.make_goals().all_goals()
+    goals = store.make_store().all_goals()
     assert "Ana Silva" not in str([club.people(), club.games(), club.messages(0, 9), goals])
     assert [game["id"] for game in club.games()] == [his["id"]]
     assert [message["player"] for message in club.messages(0, 9)] == ["Rui Sousa"]
@@ -196,9 +196,9 @@ def test_deleting_an_account_leaves_nothing_of_that_person_and_keeps_the_others(
 
 def test_the_goals_of_a_recorded_player_stay():
     ana = accounts.sign_up({**ANA, "name": "Marco Pires"})
-    store.make_goals().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})
+    store.make_store().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})
     accounts.delete(ana)
-    assert len(store.make_goals().all_goals()) == 1
+    assert len(store.make_store().all_goals()) == 1
 
 
 def test_who_has_the_name_of_a_player_inside_a_longer_one_is_asked_once():
@@ -218,7 +218,7 @@ def test_who_is_not_asked():
 
 def test_what_was_saved_in_the_persons_own_name_goes_with_them():
     account = accounts.with_google("afonso@mail.pt", "Afonso Lince Fernandes")
-    goals, results = store.make_goals(), store.make_results()
+    goals, results = store.make_store(), store.make_results()
     for player in ("Afonso Lince Fernandes", "P07"):
         goals.add_goal({"player": player, "goal": "Fewer errors at the net", "date": "2026-12-29"})
         results.add_result({"player": player, "score": "6-1 6-1"})

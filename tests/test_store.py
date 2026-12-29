@@ -37,9 +37,9 @@ def test_a_saved_result_can_be_corrected_and_deleted(tmp_path):
     assert results.all_results() == [{"id": 1, "player": "Ana", "score": "4-6 4-6", "won": False}]
 
 
-def test_make_goals_uses_the_file_without_mongodb(monkeypatch):
+def test_make_store_uses_the_file_without_mongodb(monkeypatch):
     monkeypatch.setattr(config, "MONGODB_URI", "")
-    assert isinstance(store.make_goals(), store.FileGoals)
+    assert isinstance(store.make_store(), store.FileGoals)
 
 
 @pytest.mark.skipif(not config.MONGODB_URI, reason="no MONGODB_URI in .env")

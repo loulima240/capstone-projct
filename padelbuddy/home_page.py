@@ -25,7 +25,7 @@ def next_game(player):
 def practice(player):
     """Returns the newest goal that the player saved, and the shot to practise if there are recorded
     games."""
-    goals = [goal["goal"] for goal in store.make_goals().all_goals() if goal["player"] == player]
+    goals = [goal["goal"] for goal in store.make_store().all_goals() if goal["player"] == player]
     weak = None
     if player in names.NAMES:
         _, weakest = player_summary.strong_and_weak(read("player_shots", player=player)["shots"])

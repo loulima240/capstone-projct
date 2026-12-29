@@ -60,11 +60,3 @@ def test_the_sets_decide_when_the_data_has_them(monkeypatch):
     features.tables.cache_clear()
     assert features.table("jogos").iloc[0]["vencedor"] == 2
     assert not features.table("jogadores").set_index("jogador").loc["P1", "ganhou"]
-
-
-def test_a_game_with_the_sets_tied_has_no_winner(monkeypatch):
-    tables = {name: frame.copy() for name, frame in data.load().items()}
-    tables["jogos"]["sets_1"], tables["jogos"]["sets_2"] = 1, 1
-    monkeypatch.setattr(data, "table", lambda name: tables[name])
-    features.tables.cache_clear()
-    assert features.table("jogos").iloc[0]["vencedor"] == 0

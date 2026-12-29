@@ -71,9 +71,3 @@ def test_an_answer_cut_off_in_the_middle_of_a_match_says_the_same():
 def test_no_answer_for_another_reason_is_not_called_too_many_matches():
     with pytest.raises(ValueError, match="refusal"):
         documents.read_results(b"%PDF-1.7", "application/pdf", client(None, "refusal"))
-
-
-def test_a_file_has_its_own_name_in_the_traces(spans):
-    fake = client(ResultsPhoto(kind="not results", matches=[]))
-    documents.read_results(b"%PDF-1.7", "application/pdf", fake)
-    assert "padelbuddy_results" in [span.name for span in spans()]

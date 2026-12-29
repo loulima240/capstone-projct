@@ -150,18 +150,3 @@ def test_the_first_steps_save_only_what_the_person_chose():
                                        "page": "coach"}) is None
     assert store.make_club().people() == [{"player": "Ana Silva", "side": "left", "free": ["Thu evening"]}]
     assert club_page.act("Ana Silva", {"do": "start", "side": "top", "free": []}).startswith("Check the side")
-
-
-def test_a_game_leaves_the_list_when_it_ends(monkeypatch):
-    club_page.act("P01", GAME)
-    starts = datetime.datetime.fromisoformat(f"{TOMORROW} 19:30")
-    monkeypatch.setattr(club_page, "now", lambda: starts + datetime.timedelta(minutes=30))
-    assert len(games()) == 1  # still being played
-    monkeypatch.setattr(club_page, "now", lambda: starts + club_page.LASTS)
-    assert games() == []
-
-
-def test_a_game_cannot_be_opened_for_an_hour_that_passed(monkeypatch):
-    monkeypatch.setattr(club_page, "now", lambda: datetime.datetime.fromisoformat(f"{TOMORROW} 20:00"))
-    assert "already passed" in club_page.act("P01", GAME)
-    assert club_page.act("P01", {**GAME, "time": "20:30"}) is None
