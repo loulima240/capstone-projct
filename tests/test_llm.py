@@ -110,3 +110,8 @@ def test_the_effort_in_config_is_sent():
     model = fake_model()
     model.send_text("Hello", None, "Be brief.")
     assert model.client.messages.sent[0]["output_config"] == {"effort": config.EFFORT}
+
+
+def test_only_llm_imports_the_anthropic_sdk():
+    modules = (config.ROOT / "padelbuddy").glob("*.py")
+    assert [m.name for m in modules if "import anthropic" in m.read_text(encoding="utf-8")] == ["llm.py"]
