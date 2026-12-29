@@ -53,9 +53,9 @@ def explain(error):
     if status >= 500:
         return f"The AI service has a problem right now (error {status}). Try again in a moment."
     if status in (401, 403):
-        return f"The API key was refused (error {status}). Trying again will not help: check the key."
+        return f"The app's API key was refused (error {status}). Trying again will not help: check the key."
     if status == 402:
-        return "The AI account has a billing problem (error 402). Trying again will not help."
+        return "The app's AI account has a billing problem (error 402). Trying again will not help."
     if status == 404:
         return "The AI model was not found (error 404). Trying again will not help: check MODEL."
     return f"The AI refused the request (error {status}). Trying again will not help."
@@ -65,30 +65,12 @@ def text_of(reply):  # the Messages API has no output_text: join the text blocks
     return "".join(block.text for block in reply.content if block.type == "text")
 
 
-def connect(key=None):
-    """The way to Claude: with the key of the visitor, if they gave one, or with ours."""
-    # open_telemetry=False: the SDK would record each request too, and Langfuse would count it twice.
-    # tracing.py already records it, as the class does.
-    return anthropic.Anthropic(api_key=key or config.API_KEY, max_retries=config.MAX_RETRIES,
-                               open_telemetry=False)
-
-
-def key_problem(key):
-    """What is wrong with the key of a visitor, or None. Asking for the model costs nothing."""
-    if not (key.startswith("sk-ant-") and key.isascii()):
-        return "This is not a Claude API key: it starts with sk-ant-."
-    try:
-        connect(key).models.retrieve(config.MODEL)
-    except anthropic.AuthenticationError:
-        return "Claude did not accept this key. Check that you copied all of it."
-    except Exception as error:
-        return explain(error)
-    return None
-
-
 class ClaudeModel:
-    def __init__(self, declarations=(), key=None):
-        self.client = connect(key)
+    def __init__(self, declarations=()):
+        # open_telemetry=False: the SDK would record each request too, and Langfuse would count it twice.
+        # tracing.py already records it, as the class does.
+        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES,
+                                          open_telemetry=False)
         # The same three things as the declarations, under Claude's keys (Week 11, section 4).
         self.tools = [{"name": d["name"], "description": d["description"], "input_schema": d["parameters"]}
                       for d in declarations]

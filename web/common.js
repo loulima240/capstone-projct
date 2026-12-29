@@ -49,25 +49,6 @@ function findPlayer(root, then, { title = "Find a player", players = Object.keys
   list();
   box.showModal();
 }
-// The visitor's own Claude key: Python tests it and keeps it only during this visit.
-const keyLine = ({ own, problem }) => `<span class="ownkey">${own ? "Using your Claude key" : ""} <button type="button" data-key="${own ? "" : "ask"}">${own ? "Stop using it" : "Use your own Claude key"}</button>${problem ? `<b role="alert">${esc(problem)}</b>` : ""}</span>`;
-function keyWindow(root, then) {
-  const button = root.querySelector("[data-key]");
-  if (!button) return;
-  button.onclick = () => {
-    if (!button.dataset.key) return then("");
-    const box = Object.assign(document.createElement("dialog"), { className: "finder sheet2" });
-    box.innerHTML = `<form method="dialog"><h2>Use your own Claude key</h2><p>The coach and the photo reader work the same, and the cost goes to your Anthropic account.</p>
-      <label>Claude API key<input name="key" type="password" autocomplete="off" required placeholder="sk-ant-..."></label>
-      <p>We keep it only while this page is open, and never save it. You can delete it at Anthropic when you finish.</p>
-      <div class="does"><button class="lime">Use this key</button><button type="button" class="shut">Close</button></div></form>`;
-    root.querySelector(".pb").append(box);
-    box.querySelector(".shut").onclick = () => box.close();
-    box.querySelector("form").onsubmit = (e) => { e.preventDefault(); const { value } = e.target.elements.key; box.close(); then(value); };
-    box.onclose = () => box.remove();
-    box.showModal();
-  };
-}
 // For who has no recorded matches: whose numbers these are, and what to do next.
 const newcomer = (text) => `<p class="newcomer">You have no recorded matches yet. ${text} <button class="plainb" data-page="Profile">Find me in the matches</button> <button class="plainb" data-page="Club">Find a game</button></p>`;
 const picker = (id, text) => `<button class="pick" id="${id}">${text}</button>`;

@@ -65,24 +65,6 @@ def account():
     return now
 
 
-def use_key(key):
-    """The visitor gives their own Claude key, or takes it back (empty). It stays only in st.session_state:
-    in the memory of this visit, never in the database, in the browser or in the traces."""
-    from padelbuddy import llm  # here: the pages without AI open faster without it
-
-    key = key.strip()
-    problem = llm.key_problem(key) if key else None
-    if not problem:
-        st.session_state.api_key = key or None
-    st.session_state.key_problem = problem
-
-
-def key_state():
-    """What the page may know: whether there is a key, never the key itself."""
-    return {"own": bool(st.session_state.get("api_key")),
-            "problem": st.session_state.pop("key_problem", None)}
-
-
 def leave():
     if token := st.session_state.get("token"):
         accounts.sign_out(token)

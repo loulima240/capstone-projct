@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+import anthropic
 from pydantic import ValidationError
 
 from padelbuddy import config, llm, prompts, schemas, tracing
@@ -28,10 +29,11 @@ def file_problem(file):
     return None
 
 
-def read_results(data, media_type, client=None, key=None):
+def read_results(data, media_type, client=None):
     """The results in one file, as a schemas.ResultsPhoto. Raises if the API fails,
     and llm.CutOff if the answer does not fit in FILE_MAX_TOKENS."""
-    client = client or llm.connect(key)
+    client = client or anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES,
+                                           open_telemetry=False)
     kind = "document" if media_type == "application/pdf" else "image"
     content = [
         {"type": kind, "source": {"type": "base64", "media_type": media_type,

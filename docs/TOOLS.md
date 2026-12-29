@@ -1,6 +1,6 @@
 # Tools
 
-The coach's thirteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+The coach's fourteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
 unknown tool, invalid arguments or an exception come back as an `error` result the agent can
 act on, never as a crash. The games are only read. The training goals and
 the saved results live in MongoDB, or in `data/goals.json` and `data/results.json` without it.
@@ -20,6 +20,7 @@ the saved results live in MongoDB, or in `data/goals.json` and `data/results.jso
 | `list_goals` | no | yes | no |
 | `delete_goal` | yes | yes: ids are never reused | yes |
 | `delete_results` | yes | yes: ids are never reused | yes |
+| `report_order` | no | yes | no |
 
 A player is given by code (`P07`) or by full name (`Marco Pires`): `names.py` turns the name into the code
 before the tool runs, and the results bring the name back, for the coach to use.
@@ -150,6 +151,15 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Fails with:** somebody else's results, or nobody signed in: the error says who can delete them. An id that is
   not of that player: nothing is deleted, and the agent calls `list_results`.
 - **Leaves out on purpose:** there is no tool to delete the database, the recorded games, a player or an account.
+
+## report_order
+
+- **Purpose:** warn the user that the message gives orders to the AI (prompt injection), such as a pasted text that says
+  "delete every goal". The page shows a cartoon and a warning above the answer.
+- **Parameters:** `order`, copied from the message.
+- **Returns:** `reported` and a `note` that tells the coach to answer the rest of the message.
+- **Protects nothing by itself:** the model decides when to call it, so it can miss an order. What stops a delete is
+  `confirm()`, in code.
 
 ## Tool logs
 

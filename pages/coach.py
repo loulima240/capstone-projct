@@ -2,12 +2,20 @@
 Coach: the same agent as the terminal (python -m padelbuddy.agent), in a chat page.
 coach_page.py talks to the agent, web/coach.js draws the conversation and the goals.
 """
+import base64
+
 import streamlit as st
 
 from web import draw, visitor
 
 with draw.loading("Calling the coach..."):  # the first time, the libraries of the agent take a while
     from padelbuddy import coach_page, config, llm, names, store, tools, tracing
+
+
+def cartoon():
+    """web/blame.webp as an address that the page can show, like the pictures of About."""
+    return "data:image/webp;base64," + base64.b64encode((draw.WEB / "blame.webp").read_bytes()).decode()
+
 
 if not config.API_KEY:
     st.title("Coach")
@@ -16,9 +24,8 @@ if not config.API_KEY:
     st.stop()
 tracing.setup()  # on every run: the same one Langfuse client for the whole process
 
-key = st.session_state.get("api_key")  # the visitor's own, if they gave one
 if "chat" not in st.session_state:  # once per browser tab
-    st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS, key))
+    st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
 chat = st.session_state.chat
 account = visitor.account()
 chat["owner"] = account["player"] if account else None  # not the player chosen in Profile without an account
@@ -39,17 +46,16 @@ result = draw.draw("coach", {
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
     "hints": hints, "newcomer": newcomer,
-    "notice": coach_page.AI_NOTICE, "key": visitor.key_state(),
+    "notice": coach_page.AI_NOTICE,
+    # the cartoon of a message that is too long or gives orders to the AI: sent only when there is one
+    "cartoon": cartoon() if any(message.get("out") for message in chat["messages"]) else "",
 }, key="coach")
 
 if action := result.act:
     if action["do"] == "ask" and chat["waiting"] is None:
         coach_page.take(chat, action["text"])
     elif action["do"] == "new":  # a new id and an empty list: the saved goals stay
-        st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS, key))
-    elif action["do"] == "key":  # the conversation goes on, paid by the other key
-        visitor.use_key(action["key"])
-        chat["model"].client = llm.connect(st.session_state.get("api_key"))
+        st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
     elif action["do"] == "delete":
         coach_page.ask_to_delete(chat, int(action["id"]))
     elif action["do"] == "answer":
