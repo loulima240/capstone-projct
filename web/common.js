@@ -155,3 +155,5 @@ export default function ({ data, parentElement, setTriggerValue }) {
   return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); };
 }
 
+// The warning with the cartoon, in Coach and Results: something went out of the court.
+const outCard = (cartoon, kind, title, text) => `<figure class="out ${kind}"><img src="${cartoon}" alt="Two padel players point at a third, who shrugs with a racket in the hand"><figcaption><q>It was him!</q><b>${title}</b><p>${esc(text)}</p></figcaption></figure>`;

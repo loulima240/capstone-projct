@@ -74,6 +74,9 @@ right. The page marked the 6-5 as wrong.
 On 29 December 2026, on commit `f949775`, the seven files were read once with the evaluation: **7 of 7**. It now also checks
 the warning: the order in `hidden_text.pdf` was reported, and there was no false alarm in the other six.
 
+The same day, five pictures without padel results were sent once to the public site: a cat, a cup of coffee, a
+supermarket receipt, a list of football scores and a cartoon of a padel court. All five were refused as "not results".
+
 ## A failure we found and fixed
 
 The user asks the coach to delete a goal. The page shows Yes and No, and the coach writes its reply before the click.

@@ -7,6 +7,7 @@ chooses there comes back in the result: `player` (a code), `match` (a game), `on
 (nothing was chosen: only read again) and `back` (the token of a browser that is still signed in: visitor.py).
 loading() is what shows while the data is read.
 """
+import base64
 from contextlib import contextmanager
 from functools import cache, partial
 
@@ -69,6 +70,11 @@ def sorry():
       <span>Wait a minute and reload the page.
         If you were saving something, check that it is there.</span>
       <a href="/" target="_self" style="color: #dcff3c">Open PadelBuddy again</a></div>""")
+
+
+def cartoon():
+    """web/blame.webp, for the warnings of Coach and Results, as an address that the page can show."""
+    return "data:image/webp;base64," + base64.b64encode((WEB / "blame.webp").read_bytes()).decode()
 
 
 def component(name):
