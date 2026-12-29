@@ -1,9 +1,11 @@
 """The accounts: signing up and in, staying signed in, and one player for each account."""
 import datetime
+from types import SimpleNamespace
 
 import pytest
 
 from padelbuddy import accounts, config, store
+from web import visitor
 
 ANA = {"name": "Ana Silva", "email": "Ana@mail.pt ", "password": "one long password"}
 RUI = {"name": "Rui Sousa", "email": "rui@mail.pt", "password": "another password"}
@@ -136,11 +138,42 @@ def test_what_is_in_the_club_goes_with_the_account_to_its_new_player():
     club, _ = club_of(ana)
     ana = accounts.play_as(ana, "P07")
     accounts.play_as(ana, "P07")  # the same again changes nothing
-    assert "Ana Silva" not in str([club.people(), club.games(), club.messages(9)])
+    assert "Ana Silva" not in str([club.people(), club.games(), club.messages(0, 9)])
     assert {"player": "P07", "about": "Evenings"} in club.people()
     assert [game["seats"][:2] for game in club.games()] == [["P07", None], ["Rui Sousa", "P07"]]
     with pytest.raises(accounts.Problem, match="already a player"):  # her own name stays hers
         accounts.sign_up({**RUI, "email": "other@mail.pt", "name": "Ana Silva"})
+
+
+class State(dict):
+    """st.session_state: its keys are attributes too."""
+    __getattr__, __setattr__ = dict.get, dict.__setitem__
+
+
+def open_tab(account, monkeypatch):
+    """A tab of the browser where this account signed in, as the pages see it."""
+    monkeypatch.setattr(visitor, "st", SimpleNamespace(session_state=State(), user={}))
+    visitor.enter(account)
+    return visitor.st.session_state
+
+
+def test_a_tab_left_open_cannot_write_after_the_account_is_deleted(monkeypatch):
+    ana = accounts.sign_up(ANA)
+    tab = open_tab(ana, monkeypatch)
+    assert visitor.account()["player"] == "Ana Silva"
+    accounts.delete(ana)
+    assert visitor.account() is None and tab.account is None and tab.me is None
+
+
+def test_a_tab_left_open_follows_the_account(monkeypatch):
+    ana = accounts.sign_up(ANA)
+    tab = open_tab(ana, monkeypatch)
+    accounts.play_as(ana, "P07")  # on another computer
+    assert visitor.account()["player"] == "P07" == tab.me
+    google = accounts.with_google("ana@mail.pt", "Ana")  # the owner of the email takes the account back
+    assert visitor.account() is None
+    open_tab(google, monkeypatch)
+    assert visitor.account()["player"] == "P07"
 
 
 def test_deleting_an_account_leaves_nothing_of_that_person_and_keeps_the_others():
@@ -152,9 +185,10 @@ def test_deleting_an_account_leaves_nothing_of_that_person_and_keeps_the_others(
     accounts.delete(ana)
     assert accounts.back(token) is None and store.make_accounts().by_email("ana@mail.pt") is None
     goals = store.make_store().all_goals()
-    assert "Ana Silva" not in str([club.people(), club.games(), club.messages(9), goals])
+    assert "Ana Silva" not in str([club.people(), club.games(), club.messages(0, 9), goals])
     assert [game["id"] for game in club.games()] == [his["id"]]
-    assert [message["player"] for message in club.messages(9)] == ["Rui Sousa"]  # hers went with her game
+    assert [message["player"] for message in club.messages(0, 9)] == ["Rui Sousa"]
+    assert club.messages(1, 9) == []  # the chat of her game went with it
     assert len(goals) == 1 and sign_in(RUI)
     assert accounts.sign_up(ANA)  # the email and the name are free again
 

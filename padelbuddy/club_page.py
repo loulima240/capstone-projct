@@ -9,14 +9,16 @@ import sys
 from functools import cache
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, StringConstraints, ValidationError, field_validator
+from pydantic import BaseModel, Field, StringConstraints, ValidationError, field_validator
 
 from padelbuddy import features, names, store
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 PARTS = ("morning", "afternoon", "evening")
 SLOTS = [f"{day} {part}" for day in DAYS for part in PARTS]
-MESSAGES = 200  # the last ones are enough for the page
+MESSAGES = 200  # the last ones of each room are enough for the page
+MAX_GAMES = 5  # open games of one player at a time
+MAX_A_MINUTE = 10  # messages of one player in one room
 EVERYONE = 0  # the room of the whole club; the other rooms have the id of their game
 
 
@@ -30,7 +32,7 @@ class Card(BaseModel):
     side: Literal["left", "right", "both"]
     mood: Literal["friendly", "competitive", "training"]
     about: text(0, 140)
-    free: list[Literal[tuple(SLOTS)]]
+    free: list[Literal[tuple(SLOTS)]] = Field(max_length=len(SLOTS))
 
 
 class OpenGame(BaseModel):
@@ -146,7 +148,7 @@ def page_data(me):
         "games": [{**game, "even": even_pairs(game["seats"])} for game in games],
         "suggestions": suggestions(me, saved) if me else [],
         "free": {slot: others.count(slot) for slot in SLOTS},  # how many of the others are free
-        "messages": [m for m in club.messages(MESSAGES) if m["room"] in rooms],
+        "messages": [m for room in rooms for m in club.messages(room, MESSAGES)],
         "today": str(datetime.date.today()),
     }
 
@@ -161,6 +163,8 @@ def act(me, action):
                 club.save_person(me, Card(**fields).model_dump())
             case "open":
                 game = OpenGame(**fields)
+                if len([g for g in open_games(club) if g["host"] == me]) >= MAX_GAMES:
+                    return f"You already have {MAX_GAMES} open games. Cancel one to open another."
                 seats = [None] * 4
                 seats[game.seat] = me
                 club.add("games", {"host": me, "day": str(game.day), "time": f"{game.time:%H:%M}",
@@ -179,8 +183,14 @@ def act(me, action):
                 inside = [game["id"] for game in club.games() if me in game["seats"]]
                 if message.room not in (EVERYONE, *inside):
                     return "Only the players of a game can write in its chat."
-                now = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-                club.add("messages", {"room": message.room, "player": me, "text": message.text, "at": now})
+                now = datetime.datetime.now(datetime.UTC)
+                minute_ago = (now - datetime.timedelta(minutes=1)).isoformat(timespec="seconds")
+                recent = [m for m in club.messages(message.room, MESSAGES)
+                          if m["player"] == me and m["at"] > minute_ago]
+                if len(recent) >= MAX_A_MINUTE:
+                    return "That is a lot of messages at once. Wait a minute and try again."
+                club.add("messages", {"room": message.room, "player": me, "text": message.text,
+                                      "at": now.isoformat(timespec="seconds")})
             case "unsay":
                 club.delete_message(Row(**fields).id, me)
     except ValidationError as error:

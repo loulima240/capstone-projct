@@ -39,10 +39,12 @@ class ResultsPhoto(BaseModel):
 
 
 def set_winner(score):
-    """Who won a finished padel set: 6 with two games clear, 7-5, 7-6, or a tie-break to 10. None if not."""
+    """Who won a finished padel set: 6 with two games clear, 7-5, 7-6, or a tie-break to 10, or to two points
+    clear after 9-9. None if not."""
     high, low = max(score.team_1, score.team_2), min(score.team_1, score.team_2)
     finished = ((high == 6 and high - low >= 2) or (high == 7 and low in (5, 6))
-                or (high >= 10 and high - low >= 2))  # a super tie-break, often played instead of a third set
+                # a super tie-break, often played instead of a third set
+                or (high == 10 and low <= 8) or (high > 10 and high - low == 2))
     if not finished:
         return None
     return "team_1" if score.team_1 > score.team_2 else "team_2"

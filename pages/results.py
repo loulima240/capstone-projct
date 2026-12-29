@@ -11,7 +11,7 @@ from pathlib import Path
 import streamlit as st
 
 from padelbuddy import config, documents, llm, names, results_page, schemas, store, tools, tracing
-from web import draw
+from web import draw, visitor
 
 if not config.API_KEY:
     st.title("Results")
@@ -35,7 +35,7 @@ page = st.session_state.setdefault("results", {
     "editing": None, "deleting": None,  # the id of a saved result
     "visit": [],  # the ids of the results saved in this visit: they can be corrected and deleted
     "note": None, "problems": []})
-account = st.session_state.get("account")
+account = visitor.account()
 owner = account["player"] if account else None  # not the player chosen in Profile by who has no account
 results, today = store.make_results(), datetime.date.today()
 rows = results.all_results()
@@ -65,7 +65,10 @@ if action := result.act:
     page.update(note=None, problems=[])
     match action["do"]:
         case "read":
-            page.update(file=action["file"], photo=None, name=None, reading=True)
+            if problem := documents.file_problem(action["file"]):
+                page["problems"] = [problem]
+            else:
+                page.update(file=action["file"], photo=None, name=None, reading=True)
         case "again":
             page.update(file=None, photo=None, name=None)
         case "name":

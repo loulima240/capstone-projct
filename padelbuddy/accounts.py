@@ -125,6 +125,7 @@ def with_google(email, name):
         # nobody proved that the person who chose this password owns the email, and now somebody did
         accounts.change(email, {"password": None})
         accounts.end_sessions(email)
+        account["password"] = None
     if account:
         return account
     name = (name or email.split("@")[0]).strip()[:36]

@@ -22,6 +22,14 @@ def client(photo, stop_reason="end_turn"):
     return SimpleNamespace(messages=FakeMessages(photo, stop_reason))
 
 
+@pytest.mark.parametrize("name, size, problem", [
+    ("draw.pdf", config.MAX_FILE, None), ("Draw.JPG", 10, None),
+    ("draw.pdf", config.MAX_FILE + 3, "too big"), ("notes.txt", 10, "Choose a photo")])
+def test_a_file_is_checked_before_it_is_sent(name, size, problem):
+    found = documents.file_problem({"name": name, "url": "a" * (size * 4 // 3)})
+    assert problem in found if problem else found is None
+
+
 def test_a_photo_is_sent_as_an_image_and_comes_back_as_the_schema():
     fake = client(ResultsPhoto(kind="not results", matches=[]))
     photo = documents.read_results(b"\x89PNG...", "image/png", fake)

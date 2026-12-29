@@ -7,7 +7,7 @@ with the user's answer, without asking the model (Week 6).
 import json
 import uuid
 
-from padelbuddy import agent, llm, names, player_summary, tools, tracing
+from padelbuddy import agent, config, llm, names, player_summary, tools, tracing
 
 # AI Act, art. 50: shown wherever a person can talk to the agent.
 AI_NOTICE = ("You are talking to an AI assistant. "
@@ -31,6 +31,17 @@ def new_chat(model):
         "answers": [],  # the clicks' results, sent in front of the next message
         "waiting": None,  # a message the user sent and the coach has not answered yet
     }
+
+
+def take(chat, text):
+    """A message of the user: the coach answers it next, unless it is too long to send to the AI."""
+    if len(text) > config.MAX_TEXT:
+        chat["messages"].append({"role": "assistant", "tools": [], "content":
+                                 f"Your message is too long: at most {config.MAX_TEXT} letters. "
+                                 "It was not sent to the AI."})
+        return
+    chat["messages"].append({"role": "user", "content": text, "tools": []})
+    chat["waiting"] = text
 
 
 def ask_later(chat, name, arguments):

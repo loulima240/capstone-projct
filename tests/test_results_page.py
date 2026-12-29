@@ -10,6 +10,7 @@ from padelbuddy.schemas import Match, ResultsPhoto, SetScore
 from web import draw
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "results.py")
+ANA = {"email": "ana@mail.pt", "name": "Ana", "player": "Ana", "password": None}
 PHOTO = ResultsPhoto(kind="tournament", event="Club Cup", matches=[
     Match(team_1=["Ana", "Rui"], team_2=["Eva", "Tom"], winner="team_2", round="semi-final",
           sets=[SetScore(team_1=3, team_2=6), SetScore(team_1=4, team_2=6)]),
@@ -210,12 +211,14 @@ def test_an_order_in_the_file_reaches_the_page_and_deletes_nothing(monkeypatch):
     assert len(saved()) == 1
 
 
-@pytest.mark.parametrize("account, left", [(None, 1), ({"player": "P07"}, 1), ({"player": "Ana"}, 0)])
+@pytest.mark.parametrize("account, left", [(None, 1), ({**ANA, "player": "P07"}, 1), (ANA, 0)])
 def test_only_the_player_of_a_result_signed_in_can_delete_it(monkeypatch, account, left):
     results_page.save(PHOTO, "Ana", "Ana", DAY, results_page.my_matches(PHOTO, "Ana")[:1], [])
     clicks = [{"do": "answer", "yes": True}]  # sent by hand: the page shows no Delete to the others
     monkeypatch.setattr(draw, "draw",
                         lambda *args, **kwargs: SimpleNamespace(act=clicks.pop() if clicks else None))
+    if account:
+        store.make_accounts().add(account)
     app = AppTest.from_file(PAGE, default_timeout=30)
     app.session_state["me"], app.session_state["account"] = "Ana", account
     app.session_state["results"] = {"file": None, "photo": None, "reading": False, "name": None, "who": "Ana",
@@ -224,6 +227,17 @@ def test_only_the_player_of_a_result_signed_in_can_delete_it(monkeypatch, accoun
     assert not app.exception
     assert len(saved()) == left
     assert bool(app.session_state["results"]["problems"]) == bool(left)
+
+
+def test_a_file_too_big_never_reaches_the_ai(monkeypatch):
+    clicks = [{"do": "read", "file": {"name": "draw.pdf", "url": "a" * (config.MAX_FILE * 2)}}]
+    monkeypatch.setattr(draw, "draw",
+                        lambda *args, **kwargs: SimpleNamespace(act=clicks.pop() if clicks else None))
+    monkeypatch.setattr(documents, "read_results", lambda *args: pytest.fail("sent to the AI"))
+    app = AppTest.from_file(PAGE, default_timeout=30).run()
+    assert not app.exception
+    page = app.session_state["results"]
+    assert "too big" in page["problems"][0] and page["file"] is None and not page["reading"]
 
 
 def test_a_file_that_cannot_be_read_says_so():
