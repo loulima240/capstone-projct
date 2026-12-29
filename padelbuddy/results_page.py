@@ -6,8 +6,7 @@ A match is saved once for each of its players, from their side, and same_match()
 """
 import datetime
 
-from padelbuddy import config, schemas, store
-from padelbuddy import names as players
+from padelbuddy import config, names, schemas, store
 
 FIELDS = ["player", "date", "event", "round", "partner", "opponents", "score"]  # what the user can correct
 EVERYONE = "*"  # used instead of a name, for the matches of everybody on the photo
@@ -19,7 +18,7 @@ def score_text(match, mine):
     return " ".join(f"{a}-{b}" for a, b in pairs)
 
 
-def names(text):
+def split_names(text):
     """'Eva, Tom' -> ['Eva', 'Tom']"""
     return [name.strip() for name in text.split(",") if name.strip()]
 
@@ -58,7 +57,7 @@ def checked(row, pair):
                 for a, b in (games.split("-") for games in row["score"].split())]
     except ValueError:
         return None, ["the score must look like 6-4 3-6 10-8"]
-    match = schemas.Match(team_1=pair, team_2=names(row["opponents"]),
+    match = schemas.Match(team_1=pair, team_2=split_names(row["opponents"]),
                           sets=sets, winner="not shown")
     return match, schemas.check(match)
 
@@ -87,7 +86,7 @@ def other_side(score):
 def pairs(row):
     """Returns the two pairs of a saved row, first the player's own (with the name on the photo) and then
     the opponents."""
-    return [row.get("name") or row["player"], *names(row["partner"])], names(row["opponents"])
+    return [row.get("name") or row["player"], *split_names(row["partner"])], split_names(row["opponents"])
 
 
 def same_match(row, other):
@@ -127,7 +126,7 @@ def save(photo, me, player, date, rows, visit, taken=None):
         problems.append("the name looks cut off: write it in full, so you and the coach can find it later")
     ready = []
     for row in rows:
-        match, found = checked(row, [me, *names(row["partner"])])
+        match, found = checked(row, [me, *split_names(row["partner"])])
         problems += [f"{row['score']}: {problem}" for problem in found]
         if not found:
             ready.append({"player": player, "name": me, "event": photo.event, "date": date,
@@ -147,7 +146,7 @@ def save_everyone(photo, date, rows, visit):
         problems.append(problem)
     ready = []
     for row in rows:
-        first, second = names(row["partner"]), names(row["opponents"])
+        first, second = split_names(row["partner"]), split_names(row["opponents"])
         match, found = checked(row, first)
         found += [f"{name} looks cut off: write it in full" for name in first + second
                   if name.endswith(("...", "…"))]
@@ -158,7 +157,7 @@ def save_everyone(photo, date, rows, visit):
         for pair, others, score, pair_won in [(first, second, row["score"], won),
                                               (second, first, other_side(row["score"]), not won)]:
             for name in pair:
-                ready.append({"player": players.code(name), "name": name, "event": photo.event, "date": date,
+                ready.append({"player": names.code(name), "name": name, "event": photo.event, "date": date,
                               "round": row["round"], "partner": ", ".join(n for n in pair if n != name),
                               "opponents": ", ".join(others), "score": score, "won": pair_won})
     if not problems:
@@ -173,7 +172,7 @@ def not_theirs(row, owner, visit=()):
     if row is None:
         return "this result is no longer saved"
     if row["player"] != owner and row["id"] not in visit:
-        return (f"only {players.name(row['player'])}, signed in, can change or delete this result, "
+        return (f"only {names.name(row['player'])}, signed in, can change or delete this result, "
                 "or who saved it, in the same visit")
     return None
 
@@ -207,9 +206,9 @@ def correct(result_id, fields, owner, visit=()):
     if problem := not_theirs(old, owner, visit):
         return [problem]
     new = {name: str(fields.get(name) or "").strip() for name in FIELDS}
-    new["player"] = players.code(new["player"])  # for a player with a code, the page shows the name
+    new["player"] = names.code(new["player"])  # for a player with a code, the page shows the name
     old_mine, old_theirs = pairs(old)
-    mine, theirs = [old_mine[0], *names(new["partner"])], names(new["opponents"])
+    mine, theirs = [old_mine[0], *split_names(new["partner"])], split_names(new["opponents"])
     match, problems = checked(new, mine)
     problems += too_long(*new.values())
     if problem := day_problem(new["date"]):
@@ -230,7 +229,7 @@ def correct(result_id, fields, owner, visit=()):
         together, now = name in old_mine, changes[name]  # together: same side as the corrected row
         pair, others = (mine, theirs) if together else (theirs, mine)
         results.update_result(row["id"], {
-            "player": row["player"] if now == name else players.code(now), "name": now,
+            "player": row["player"] if now == name else names.code(now), "name": now,
             "event": new["event"], "date": new["date"], "round": new["round"],
             "partner": ", ".join(n for n in pair if n != now), "opponents": ", ".join(others),
             "score": new["score"] if together else other_side(new["score"]),

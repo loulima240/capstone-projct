@@ -5,6 +5,7 @@ From Week 10 we use one MongoDB client per program, one module with the operatio
 and ids from a counter, so that they are never used twice. There is also a version that saves in files,
 used when MONGODB_URI is not set, so the tests and a teammate without an account can work offline.
 """
+import copy
 import datetime
 import json
 from functools import cache
@@ -21,24 +22,47 @@ def database():
     return client[config.MONGODB_DATABASE]
 
 
-class FileGoals:
-    """The training goals in data/goals.json."""
+def next_id(db, name):
+    """Returns a new id from a counter in the ids collection. $inc runs on the server in one step, so two
+    users adding at the same time never get the same number."""
+    counter = db["ids"].find_one_and_update({"_id": name}, {"$inc": {"next": 1}}, upsert=True,
+                                            return_document=ReturnDocument.AFTER)
+    return counter["next"]
+
+
+class JsonFile:
+    """What the File classes below have in common, which is to read and write one JSON file. Each class has
+    the name of its file, and in EMPTY what it returns while the file doesn't exist."""
 
     def __init__(self, path=None):
-        self.path = path or config.DATA_DIR / "goals.json"
+        self.path = path or config.DATA_DIR / self.NAME
 
     def read(self):
         if not self.path.exists():
-            return {"next_id": 1, "goals": []}
+            return copy.deepcopy(self.EMPTY)  # a copy, because the methods change what they read
         try:
             return json.loads(self.path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as error:
             raise ValueError(f"{self.path.name} is not valid JSON ({error}). Fix it, or delete it "
-                             "to start again with no goals.") from None
+                             "to start again with nothing saved.") from None
 
     def write(self, data):
         self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        self.path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")  # dates as text
+
+    def add_row(self, kind, fields):
+        """Saves a row with the next id in the list called kind, and returns it."""
+        data = self.read()
+        row = {"id": data["next_id"], **fields}
+        self.write({**data, "next_id": row["id"] + 1, kind: data[kind] + [row]})
+        return row
+
+
+class FileGoals(JsonFile):
+    """The training goals in data/goals.json."""
+
+    NAME = "goals.json"
+    EMPTY = {"next_id": 1, "goals": []}
 
     def all_goals(self):
         return self.read()["goals"]
@@ -47,10 +71,7 @@ class FileGoals:
         return next((g for g in self.all_goals() if g["id"] == goal_id), None)
 
     def add_goal(self, fields):
-        data = self.read()
-        row = {"id": data["next_id"], **fields}
-        self.write({"next_id": row["id"] + 1, "goals": data["goals"] + [row]})
-        return row
+        return self.add_row("goals", fields)
 
     def delete_goal(self, goal_id):
         data = self.read()
@@ -67,14 +88,7 @@ class MongoGoals:
     """The training goals in the goals collection, with ids from a counter in the ids collection."""
 
     def __init__(self, db):
-        self.goals, self.ids = db["goals"], db["ids"]
-
-    def next_id(self):
-        # $inc runs on the server in one step, so two users adding at the same time never get the same
-        # number.
-        counter = self.ids.find_one_and_update({"_id": "goals"}, {"$inc": {"next": 1}}, upsert=True,
-                                               return_document=ReturnDocument.AFTER)
-        return counter["next"]
+        self.db, self.goals = db, db["goals"]
 
     def all_goals(self):
         return list(self.goals.find({}, {"_id": 0}).sort("id"))
@@ -83,7 +97,7 @@ class MongoGoals:
         return self.goals.find_one({"id": goal_id}, {"_id": 0})
 
     def add_goal(self, fields):
-        row = {"id": self.next_id(), **fields}
+        row = {"id": next_id(self.db, "goals"), **fields}
         self.goals.insert_one(dict(row))  # we insert a copy, so the row we return has no _id
         return row
 
@@ -94,30 +108,18 @@ class MongoGoals:
         self.goals.update_many({"player": old}, {"$set": {"player": new}})
 
 
-class FileResults:
+class FileResults(JsonFile):
     """The results read from photos, in data/results.json. They are not mixed with the games data because
     they only have the score, with no shot or movement stats."""
 
-    def __init__(self, path=None):
-        self.path = path or config.DATA_DIR / "results.json"
-
-    def read(self):
-        if not self.path.exists():
-            return {"next_id": 1, "results": []}
-        return json.loads(self.path.read_text(encoding="utf-8"))
+    NAME = "results.json"
+    EMPTY = {"next_id": 1, "results": []}
 
     def all_results(self):
         return self.read()["results"]
 
     def add_result(self, fields):
-        data = self.read()
-        row = {"id": data["next_id"], **fields}
-        self.write({"next_id": row["id"] + 1, "results": data["results"] + [row]})
-        return row
-
-    def write(self, data):
-        self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        return self.add_row("results", fields)
 
     def update_result(self, result_id, fields):
         data = self.read()
@@ -141,15 +143,13 @@ class MongoResults:
     collection."""
 
     def __init__(self, db):
-        self.results, self.ids = db["results"], db["ids"]
+        self.db, self.results = db, db["results"]
 
     def all_results(self):
         return list(self.results.find({}, {"_id": 0}).sort("id"))
 
     def add_result(self, fields):
-        counter = self.ids.find_one_and_update({"_id": "results"}, {"$inc": {"next": 1}}, upsert=True,
-                                               return_document=ReturnDocument.AFTER)
-        row = {"id": counter["next"], **fields}
+        row = {"id": next_id(self.db, "results"), **fields}
         self.results.insert_one(dict(row))
         return row
 
@@ -163,21 +163,12 @@ class MongoResults:
         self.results.update_many({"player": old}, {"$set": {"player": new}})
 
 
-class FileClub:
+class FileClub(JsonFile):
     """What the Club page saves, in data/club.json. It has each player's card, the open games and the
     messages."""
 
-    def __init__(self, path=None):
-        self.path = path or config.DATA_DIR / "club.json"
-
-    def read(self):
-        if not self.path.exists():
-            return {"next_id": 1, "people": [], "games": [], "messages": []}
-        return json.loads(self.path.read_text(encoding="utf-8"))
-
-    def write(self, data):
-        self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    NAME = "club.json"
+    EMPTY = {"next_id": 1, "people": [], "games": [], "messages": []}
 
     def people(self):
         return self.read()["people"]
@@ -196,10 +187,7 @@ class FileClub:
         return [m for m in self.read()["messages"] if m["room"] == room][-count:]
 
     def add(self, kind, fields):  # kind is "games" or "messages"
-        data = self.read()
-        row = {"id": data["next_id"], **fields}
-        self.write({**data, "next_id": row["id"] + 1, kind: data[kind] + [row]})
-        return row
+        return self.add_row(kind, fields)
 
     def take_seat(self, game_id, seat, player):
         """Returns False if somebody took the seat first, or if the player already has one."""
@@ -261,7 +249,7 @@ class MongoClub:
     possible."""
 
     def __init__(self, db):
-        self.db, self.ids = db, db["ids"]
+        self.db = db
 
     def people(self):
         return list(self.db["club_people"].find({}, {"_id": 0}))
@@ -277,9 +265,7 @@ class MongoClub:
         return list(found.sort("id", -1).limit(count))[::-1]
 
     def add(self, kind, fields):
-        counter = self.ids.find_one_and_update({"_id": "club"}, {"$inc": {"next": 1}}, upsert=True,
-                                               return_document=ReturnDocument.AFTER)
-        row = {"id": counter["next"], **fields}
+        row = {"id": next_id(self.db, "club"), **fields}
         self.db[f"club_{kind}"].insert_one(dict(row))
         return row
 
@@ -314,25 +300,19 @@ class MongoClub:
         self.db["club_games"].update_many({"seats": player}, {"$set": {"seats.$": None}})
 
 
-class FileAccounts:
+class FileAccounts(JsonFile):
     """The accounts and who is signed in, in data/accounts.json. Two accounts can't have the same email or
     the same player."""
 
-    def __init__(self, path=None):
-        self.path = path or config.DATA_DIR / "accounts.json"
+    NAME = "accounts.json"
+    EMPTY = {"accounts": [], "sessions": []}
 
     def read(self):
-        if not self.path.exists():
-            return {"accounts": [], "sessions": []}
-        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data = super().read()  # the dates are text in the file, and we turn them back into dates
         for row in data["accounts"] + data["sessions"]:
             for key in {"wrong_at", "until"} & row.keys():
                 row[key] = datetime.datetime.fromisoformat(row[key])
         return data
-
-    def write(self, data):
-        self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
 
     def by_email(self, email):
         return next((a for a in self.read()["accounts"] if a["email"] == email), None)
@@ -452,25 +432,19 @@ def mongo_accounts():
     return accounts
 
 
-class FileFriends:
+class FileFriends(JsonFile):
     """Who is a friend of whom, the links to invite people and when each player was last here, in
     data/friends.json."""
 
-    def __init__(self, path=None):
-        self.path = path or config.DATA_DIR / "friends.json"
+    NAME = "friends.json"
+    EMPTY = {"friends": [], "links": [], "seen": {}}
 
     def read(self):
-        if not self.path.exists():
-            return {"friends": [], "links": [], "seen": {}}
-        data = json.loads(self.path.read_text(encoding="utf-8"))
+        data = super().read()  # the dates are text in the file, and we turn them back into dates
         for link in data["links"]:
             link["until"] = datetime.datetime.fromisoformat(link["until"])
         data["seen"] = {p: datetime.datetime.fromisoformat(at) for p, at in data["seen"].items()}
         return data
-
-    def write(self, data):
-        self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
 
     def friends(self, player):
         pairs = [pair for pair in self.read()["friends"] if player in pair]
@@ -590,19 +564,18 @@ def mongo_friends():
     return friends
 
 
-class FileFeedback:
+class FileFeedback(JsonFile):
     """What people report about the site, in data/feedback.json."""
 
-    def __init__(self, path=None):
-        self.path = path or config.DATA_DIR / "feedback.json"
+    NAME = "feedback.json"
+    EMPTY = []
 
     def all(self):
         """Returns all the reports, oldest first."""
-        return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
+        return self.read()
 
     def add(self, report):
-        self.path.parent.mkdir(exist_ok=True)
-        self.path.write_text(json.dumps(self.all() + [report], indent=2), encoding="utf-8")
+        self.write(self.all() + [report])
 
 
 class MongoFeedback:
