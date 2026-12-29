@@ -1,23 +1,16 @@
-// The Club page: the open games as courts with four seats, the player's week, who to play with and the chat.
+// The Club page: the open games as courts with four seats, the player's week, who to play with, the chat
+// and, for who has an account, the friends.
 // Every few seconds it asks Python for news, to bring what the others did.
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], PARTS = ["morning", "afternoon", "evening"];
 const HOURS = { morning: "10:00", afternoon: "16:00", evening: "19:30" };
 const MOODS = { friendly: "Friendly", competitive: "Competitive", training: "Training" };
 const SIDES = { left: "Left side", right: "Right side", both: "Both sides" };
-// where each seat is on a court lying down, in % (each pair faces the net): 0 and 1 against 2 and 3
-const SEATS = [["left", 24, 27], ["right", 24, 73], ["left", 76, 73], ["right", 76, 27]];
 
-const fullName = (player) => people[player] || player;
-const face = (player) => {
-  const words = fullName(player).split(" "), tone = [...fullName(player)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4;
-  return `<i class="who t${tone}" aria-hidden="true">${esc(words[0][0] + (words.length > 1 ? words.at(-1)[0] : ""))}</i>`;
-};
 const dayOf = (game) => new Date(`${game.day}T12:00`);
 const dayName = (game, today) => game.day === today ? "Today" : dayOf(game).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const clock = (at) => new Date(at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
-const LINES = '<svg viewBox="0 0 1000 500" fill="none" stroke="#fff" stroke-width="5" preserveAspectRatio="none" aria-hidden="true"><path d="M153 0V500M847 0V500M153 250H847"/><path d="M500 -10V510" stroke="#dcff3c" stroke-width="7"/></svg>';
 function seat(game, me, i) {
   const [side, x, y] = SEATS[i], player = game?.seats[i], at = `style="left:${x}%;top:${y}%"`;
   if (player) return `<div class="seat" ${at}>${face(player)}<b>${called(player).split(" ")[0]}</b></div>`;
@@ -69,7 +62,7 @@ function formWindow(root, title, fields, button, then) {
 // Opening a game. With `other`, a suggested player: at a time that suits both.
 function openForm(root, data, on, me, other) {
   const [name, part] = (other?.shared[0] || "").split(" "), day = new Date(`${data.today}T12:00`);
-  if (other) while (WEEK[(day.getDay() + 6) % 7] !== name) day.setDate(day.getDate() + 1);
+  if (name) while (WEEK[(day.getDay() + 6) % 7] !== name) day.setDate(day.getDate() + 1);
   const choice = (field, choices, chosen) => `<div class="chips">${Object.entries(choices).map(([key, text]) => `<label><input type="radio" name="${field}" value="${key}" ${key === chosen ? "checked" : ""}><span>${text}</span></label>`).join("")}</div>`;
   formWindow(root, other ? `A game with ${called(other.player)}` : "Open a game", `<div class="pairs"><label>Day<input type="date" name="day" required min="${data.today}" value="${day.toLocaleDateString("en-CA")}"></label>
     <label>Time<input type="time" name="time" required value="${HOURS[part] || "19:30"}"></label></div>
@@ -79,6 +72,82 @@ function openForm(root, data, on, me, other) {
   "Open the game", (written) => on.act({ do: "open", ...written, seat: +written.seat }));
 }
 
+// ---------------------------------------------------------------- friends
+
+const ONWARDS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>';
+function smallWindow(root, className, html) {
+  const box = Object.assign(document.createElement("dialog"), { className, innerHTML: html });
+  root.querySelector(".pb").append(box);
+  box.onclick = (e) => { if (e.target === box) box.close(); };
+  box.querySelectorAll(".shut, .cross").forEach((b) => b.onclick = () => box.close());
+  box.onclose = () => box.remove();
+  box.showModal();
+  return box;
+}
+
+function inviteWindow(root, data) {
+  const link = `${location.origin}/friend?code=${data.link}`, words = "Come and play padel with me! Join me on PadelBuddy:";
+  const box = smallWindow(root, "finder invite", `<div class="two3"><div><h2>Invite a friend</h2>
+    <p class="lead-in">Send your link to the people you play with. When they open it and join, you are friends here too.</p>
+    <div class="copy"><input id="pb-link" readonly aria-label="Your link" value="${esc(link)}"><button class="lime">Copy</button></div>
+    <div class="does"><a class="next" href="https://wa.me/?text=${encodeURIComponent(`${words} ${link}`)}" target="_blank" rel="noopener">Send by WhatsApp</a><button class="shut">Close</button></div>
+    <small>Friends see when the other is online. The link works for a week, for anyone who has it, and you can remove a friend at any time.</small></div>
+    <div><p class="sentby">What your friend gets</p><div class="sent">${words}<b>${esc(link)}</b></div></div></div>`);
+  box.querySelector(".lime").onclick = async (e) => {
+    const button = e.target;
+    box.querySelector("#pb-link").select();
+    try { await navigator.clipboard.writeText(link); button.textContent = "Copied"; } catch { button.textContent = "Press Ctrl+C"; }  // the link is selected
+  };
+}
+
+function friendWindow(root, data, on, friend) {
+  const box = smallWindow(root, "friend", `<button class="cross" aria-label="Close">${CROSS}</button>
+    <header class="${friend.online ? "on" : ""}"><div class="at">${face(friend.player)}<u></u></div><div><h2>${called(friend.player)}</h2><p>${friend.online ? "Online now" : "Not online"}</p></div></header>
+    <p class="info">${SIDES[friend.side]}, ${MOODS[friend.mood].toLowerCase()} games.${friend.shared.length ? ` You are both free ${friend.shared.slice(0, 3).join(", ")}.` : ""}</p>
+    <div class="does"><button class="dark">Plan a game</button><button class="plainb">Remove friend</button></div>`);
+  box.querySelector(".dark").onclick = () => { box.close(); openForm(root, data, on, data.me, friend); };
+  box.querySelector(".plainb").onclick = (e) => {
+    if (e.target.dataset.sure) { box.close(); on.act({ do: "unfriend", player: friend.player }); }
+    else { e.target.dataset.sure = 1; e.target.textContent = `Remove ${fullName(friend.player).split(" ")[0]}?`; }
+  };
+}
+
+// The bar at the side, or on a phone a row at the top. It is drawn apart from the page: who is online changes
+// often, and the page does not have to be drawn again for that.
+function friendsBar(root, data, on) {
+  const page = root.querySelector(".pb"), now = JSON.stringify([data.friends, data.link]);
+  if (!data.me || (page.querySelector(".pals") && root.pals === now)) return;
+  const before = page.querySelector(".pals"), [x, y] = [before?.scrollLeft || 0, before?.scrollTop || 0];
+  const here = before?.contains(root.getRootNode().activeElement) && root.getRootNode().activeElement.dataset.pal;
+  before?.remove();
+  page.querySelector(".unfold")?.remove();
+  root.pals = now;
+  const online = data.friends.filter((f) => f.online).length, codes = data.friends.map((f) => f.player);
+  const joined = root.friends ? codes.filter((code) => !root.friends.includes(code)) : [];  // since the last time
+  root.friends = codes;
+  page.classList.add("with");
+  page.classList.toggle("thin", !!root.thin);
+  page.querySelector(".bar").insertAdjacentHTML("afterend", `<aside class="pals" aria-label="Your friends"><button class="fold" aria-label="Hide your friends">${ONWARDS}</button>
+    <button class="pal add" data-add aria-label="Invite a friend" title="Invite a friend"><i class="who">+</i><span>Invite</span></button>
+    ${data.friends.map((f) => `<button class="pal ${f.online ? "on" : ""} ${joined.includes(f.player) ? "new" : ""}" data-pal="${esc(f.player)}" title="${called(f.player)}" aria-label="${called(f.player)}, ${f.online ? "online" : "not online"}">${face(f.player)}<u></u><span>${called(f.player).split(" ")[0]}</span></button>`).join("")}</aside>
+    <button class="unfold">${online ? `<i></i>${online} online` : "Friends"}</button>`);
+  const bar = page.querySelector(".pals"), fold = (thin) => { root.thin = thin; page.classList.toggle("thin", thin); page.querySelector(thin ? ".unfold" : ".fold").focus(); };
+  bar.scrollTo(x, y);
+  page.querySelector(".fold").onclick = () => fold(true);
+  page.querySelector(".unfold").onclick = () => fold(false);
+  page.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => inviteWindow(root, data));
+  bar.querySelectorAll("[data-pal]").forEach((b) => {
+    b.onclick = () => friendWindow(root, data, on, data.friends.find((f) => f.player === b.dataset.pal));
+    if (b.dataset.pal === here) b.focus();
+  });
+  if (joined.length) {
+    const note = Object.assign(document.createElement("p"), { className: "toast good", textContent: `You and ${joined.map(fullName).join(" and ")} are friends now.` });
+    note.setAttribute("role", "status");
+    page.append(note);
+    setTimeout(() => note.remove(), 6000);
+  }
+}
+
 // Asks for news while the page is on the screen, but never with a click or a form waiting.
 function listen(root, on) {
   const timer = setInterval(() => { if (!document.hidden && !root.querySelector(".going, dialog[open], .sheet:not([hidden])")) on.news(); }, 5000);
@@ -86,12 +155,13 @@ function listen(root, on) {
 }
 
 function render(root, data, on) {
-  const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.problem]);
+  const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.problem, !data.friends.length]);
   const wait = root.querySelector("dialog[open], .sheet:not([hidden])");
   // nothing new, or the user is filling in a form or using the menu: leave the page as it is
   if (root.querySelector(".pb") && (same === root.seen || wait)) {
     root.querySelector(".pb").classList.remove("going", "leaving");
     root.querySelectorAll("[data-in]").forEach((b) => b.removeAttribute("data-in"));  // it came up already
+    if (!wait) friendsBar(root, data, on);
     return listen(root, on);
   }
   const first = !root.seen ? "data-in" : "", me = data.me && { ...data.me, ...root.edits }, today = data.today;
@@ -108,6 +178,7 @@ function render(root, data, on) {
       <p>Open a game, take a seat and sort out the rest in the chat.</p>
       <div class="go"><button class="dark" data-open>Open a game</button>${me ? `<button class="next" data-page="Profile">${called(me.player)}</button>` : `<button class="next" data-enter>Join the club</button>`}</div></div>
     <div class="nextup">${plan(next, me)}<p>${next ? `<b>${mine[0] ? "Your next game" : "Next with a free seat"}</b>${dayName(next, today)}, ${esc(next.time)}, ${esc(next.place)}` : "<b>No open games yet</b>Take a seat to open the first one."}</p></div></div></section>
+  ${me && !data.friends.length ? `<section class="ask bringin"><div class="in"><h2>Bring the people you play with.</h2><p class="lead-in">Send them a link. When they join, you see who is online and plan the next game together.</p><button class="lime" data-add>Invite a friend</button></div></section>` : ""}
   <section class="opens"><div class="in" ${first}><h2>Open games.</h2>
     ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
   <section class="yours"><div class="in" ${first}><div><h2>When can you play?</h2>
@@ -152,6 +223,7 @@ function render(root, data, on) {
     });
   };
   talk(root.room || 0);
+  friendsBar(root, data, on);
 
   all("[data-enter]").forEach((b) => b.onclick = () => enter());
   all("[data-open]").forEach((b) => b.onclick = () => me ? openForm(root, data, on, me) : enter());

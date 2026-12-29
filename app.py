@@ -24,6 +24,7 @@ PAGES = [
     st.Page("pages/results.py", title="Results", icon=":material/photo_camera:"),
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
     st.Page("pages/welcome.py", title="Welcome", icon=":material/waving_hand:"),
+    st.Page("pages/friend.py", title="Friend", icon=":material/person_add:"),
     st.Page("pages/about.py", title="About", icon=":material/info:"),
     st.Page("pages/privacy.py", title="Privacy", icon=":material/shield:"),
     st.Page("pages/feedback.py", title="Report a problem", icon=":material/flag:"),
@@ -31,6 +32,7 @@ PAGES = [
 
 try:
     visitor.arrive()
+    visitor.here()
     st.navigation(PAGES).run()
 except PyMongoError as error:  # on any page, while it opens or saves
     print(f"The database failed ({type(error).__name__}).")  # for the log of the app, without the address

@@ -149,10 +149,12 @@ def sign_out(token):
 
 
 def delete(account):
-    """The account and all that was written with it: who is signed in, the Club, and the goals of a player
-    who exists only here. Goals and results of a recorded player are about the games data, so they stay."""
+    """The account and all that was written with it: who is signed in, the Club, the friends, and
+    the goals of a player who exists only here. Goals and results of a recorded player are about the games
+    data, so they stay."""
     store.make_accounts().delete(account["email"])
     store.make_club().remove(account["player"])
+    store.make_friends().remove(account["player"])
     if account["player"] not in names.NAMES:
         goals = store.make_store()
         for goal in goals.all_goals():
@@ -195,6 +197,7 @@ def play_as(account, player):
         raise Problem(f"Another account is already {names.name(player)}.")
     if player != account["player"]:  # their card, games and messages in the Club go with them
         store.make_club().rename(account["player"], player)
+        store.make_friends().rename(account["player"], player)
         if account["player"] not in names.NAMES:  # what was saved in their own name is of the same person
             store.make_store().rename(account["player"], player)
             store.make_results().rename(account["player"], player)
