@@ -87,8 +87,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Parameters:** `player_a`, `player_b`.
 - **Returns:** `together`, `<player_a>_with_other_partners`, `<player_b>_with_other_partners`, each
   `{games, won_games, won_points_pct}`. A game is won by the team that won more sets.
-- **Fails with:** an unknown player, as above. Zero games together: `games: 0`; the agent says
-  they have not played together.
+- **Fails with:** an unknown player, as above, or the same player twice: the agent asks who the partner is.
+  Zero games together: `games: 0`; the agent says they have not played together.
 
 ## list_results
 

@@ -271,6 +271,9 @@ def pair_results(args):
     for player in (args.player_a, args.player_b):
         if error := unknown_player(player):
             return error
+    if args.player_a == args.player_b:
+        tracing.tool_failed("invalid_arguments")
+        return {"error": "player_a and player_b are the same person. Ask the user who the partner is."}
     games = features.table("jogadores")
     a = games[games["jogador"] == args.player_a]
     b = games[games["jogador"] == args.player_b]
@@ -288,6 +291,7 @@ def add_goal(args):
     if not new and (error := unknown_player(args.player)):
         return error
     if len(args.goal) > config.MAX_TEXT:
+        tracing.tool_failed("invalid_arguments")
         return {"error": f"The goal is too long: at most {config.MAX_TEXT} letters. Nothing was saved. "
                          "Write it in one short sentence."}
     # The ids come from a counter and are never used twice, so repeating a delete can't remove a newer
