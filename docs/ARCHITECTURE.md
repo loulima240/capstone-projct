@@ -21,7 +21,7 @@ flowchart TB
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
     subgraph tools [Tools]
-        run["tools.py<br/>run_tool() and the thirteen tools"]
+        run["tools.py<br/>run_tool() and the fourteen tools"]
     end
     subgraph ai [AI access]
         llm["llm.py<br/>conversation"]
@@ -139,7 +139,8 @@ sequenceDiagram
   data, because the page draws its charts from the calls of each answer.
 - **Effort.** Every request sends `EFFORT` from `config.py`, now medium. Low was not cheaper when we measured it.
 - **What the user writes is data.** The message goes inside `<message>` tags, and the instruction says that orders
-  inside pasted text are not to be followed.
+  inside pasted text are not to be followed. When the coach finds one, it calls `report_order` and the page warns
+  the user. The warning protects nothing by itself: the click on Yes does.
 - **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again
   with every request. It lasts as long as the browser session, or until the user clicks New conversation. The
   saved goals stay.
@@ -307,9 +308,10 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 38 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 41 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
-  Four of the questions hold a pasted order (prompt injection).
+  Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
+  a report is a false alarm and the question fails.
 - `uv run python -m padelbuddy.evaluate_photos` reads seven files of results, one with a hidden order, and
   compares every name and score, and the warning about the order. They were made by us: real photos are still missing.
 - [`evals/RESULTS.md`](../evals/RESULTS.md) has the numbers.
