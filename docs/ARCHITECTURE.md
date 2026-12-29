@@ -257,8 +257,9 @@ saved results also keep the code, so changing a name changes nothing in the data
   is slower. Single shots are read only for the player or the match on the screen, to draw them on the court.
 - **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
   change in the database, the app shows the change after a restart.
-- **With or without MongoDB.** `MONGODB_URI` chooses. Without it, the games come from `data/padel_games.xlsx`, and
-  goals, results, accounts and Club go to JSON files in `data/`, so tests and development do not need the database.
+- **With or without MongoDB.** `MONGODB_URI` chooses. The games are in the database. Without it, goals, results, accounts
+  and Club go to JSON files in `data/`, so the tests do not need the database. `data.py` can also read the games from an
+  Excel file, which we used while building the app and is not part of the delivery.
 - **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
 
 ## Tracing
@@ -287,7 +288,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 - Messages, tool results and uploaded files are sent to the Anthropic API to be answered or read.
 - The uploaded file is not saved. Only the results the user confirms are, with the names of the people who played.
 - The keys and the database address are never in the repository: they are in `.env` on our computers and in the
-  Secrets of Streamlit Community Cloud. The games files in `data/` are not in Git either.
+  Secrets of Streamlit Community Cloud. Nothing in `data/` is in Git either.
 - An account keeps the person's email and name. Other people see only the name. The
   person can delete the account in Profile.
 - **Accounts protect what is written in Club, and the saved results.** A result can be corrected or deleted only by its
