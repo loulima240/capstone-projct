@@ -115,6 +115,8 @@ sequenceDiagram
 
 - **The model chooses the tools.** It can call several, one after another. The loop in `agent.py` stops when a
   reply holds no call, or after `MAX_ROUNDS` (8) rounds.
+- **Limits on what is sent.** The AI is paid by what it reads. A message has at most `MAX_TEXT` (20000) letters and a
+  photo or PDF at most `MAX_FILE` (10 MB). Above that, the page says so and nothing is sent.
 - **The numbers come from code.** The tools compute the statistics with pandas. The model chooses what matters
   and explains it. The instruction tells it to rest every statement on what the tools returned.
 - **A failure is a result, not a crash.** `run_tool()` validates the arguments with Pydantic. An unknown tool, a
@@ -125,6 +127,7 @@ sequenceDiagram
   check the key.
 - **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
   that asks to wait and reload. The log keeps only the type of the error.
+  Any other error shows no technical details to the user: `.streamlit/config.toml` keeps them in the log.
 - **Deleting needs a yes, in code.** `delete_goal` and `delete_results` call `confirm()`. The page shows Yes and No
   buttons, and the click runs the tool again with the answer. Nothing the model writes can skip this step.
 - **The coach deletes only your own results.** The page gives `run_tool()` the player of the account that is signed in,
@@ -179,6 +182,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   two people who click at the same time cannot both get it.
 - **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
   has the closest level (share of points won).
+- **Limits.** A player has at most 5 open games, and writes at most 10 messages a minute in each chat. Each chat shows
+  its last 200 messages.
 - **News.** The page asks for news every 5 seconds, so a new message appears without a click.
 - **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the
   place, the notes and the messages, because anyone with an account can write there and the text could hold orders
@@ -192,6 +197,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   waits five minutes.
 - **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
   Cloud does not pass our cookies to the app. We save only the hash of the token.
+- **A tab left open.** Club, Coach, Results and Profile read the account again each time they run, so a tab cannot write
+  in the name of an account that was deleted meanwhile.
 - **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
   two people sign up at the same time.
 - **Changing player** in Profile takes the card, the games, the seats and the messages in Club to the new player.
