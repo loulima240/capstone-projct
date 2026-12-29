@@ -47,7 +47,10 @@ class Reply:
 
 def explain(error):
     """Explains a failed request to the user, based on the status code (Week 11).
-    The text also says if it is worth trying again."""
+    The text also says if it is worth trying again. The real message goes to the log of the app, for us."""
+    # Other errors can quote what the user wrote, such as a name in a photo, so we only log their type.
+    message = f": {error}" if isinstance(error, (anthropic.APIError, CutOff)) else ""
+    print(f"The AI request failed ({type(error).__name__}){message}")
     if isinstance(error, anthropic.APIConnectionError):  # we got no answer, so there is no status code
         return "The AI could not be reached. Check the internet connection and try again."
     if isinstance(error, CutOff):  # only happens with files, and the same file would fail again

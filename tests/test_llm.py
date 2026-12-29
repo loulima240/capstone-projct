@@ -106,6 +106,13 @@ def test_a_failure_is_explained_by_its_status():
     assert "KeyError" in explain(KeyError("msg_1"))
 
 
+def test_the_log_has_the_message_of_the_api_but_not_what_the_user_wrote(capsys):
+    assert "failed" not in explain(failed(400))  # the user reads the simple sentence
+    assert "(APIStatusError): failed" in capsys.readouterr().out
+    explain(ValueError("Ana Silva"))
+    assert "Ana Silva" not in capsys.readouterr().out
+
+
 def test_the_effort_in_config_is_sent():
     model = fake_model()
     model.send_text("Hello", None, "Be brief.")

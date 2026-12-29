@@ -124,7 +124,7 @@ sequenceDiagram
 - **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error.
   PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
   be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
-  check the key.
+  check the key. The provider's own message goes to the log of the app, which the user does not see.
 - **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
   that asks to wait and reload. The log keeps only the type of the error.
   Any other error shows no technical details to the user: `.streamlit/config.toml` keeps them in the log.
