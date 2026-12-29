@@ -1,18 +1,13 @@
 """
-Reads a photo or a PDF of padel results with Claude.
+Reads a photo or a PDF of padel results. The request to Claude is in llm.py.
 
 It follows Week 4, where a document is part of the input and is treated as data, the schema
-has the same fields as the document, and check() is done in code. The structured output is
-from Week 11, section 5 (messages.parse with output_format, and parsed_output).
+has the same fields as the document, and check() is done in code.
 """
-import base64
 import datetime
 import json
 import sys
 from pathlib import Path
-
-import anthropic
-from pydantic import ValidationError
 
 from padelbuddy import config, llm, prompts, schemas, tracing
 
@@ -32,36 +27,15 @@ def file_problem(file):
 
 
 def read_results(data, media_type, client=None):
-    """Returns the results in one file, as a schemas.ResultsPhoto. Raises an error if the API fails, and
-    llm.CutOff if the answer doesn't fit in FILE_MAX_TOKENS."""
-    client = client or anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES,
-                                           open_telemetry=False)
-    kind = "document" if media_type == "application/pdf" else "image"
-    content = [
-        {"type": kind, "source": {"type": "base64", "media_type": media_type,
-                                  "data": base64.standard_b64encode(data).decode()}},
-        {"type": "text", "text": "Read the padel results in this file."},
-    ]
+    """Returns the results in one file, as a schemas.ResultsPhoto. If llm.read_file() raises an error, it is
+    not caught here, because the page shows it to the user."""
+    photo = None
     with tracing.agent_turn("read results photo") as turn:  # one trace for each file
-        with tracing.model_call(config.MODEL, f"[{kind}, {len(data)} bytes]") as generation:
-            try:
-                reply = client.messages.parse(model=config.MODEL, max_tokens=config.FILE_MAX_TOKENS,
-                                              system=prompts.photo_instruction(),
-                                              output_format=schemas.ResultsPhoto,
-                                              output_config={"effort": config.EFFORT},
-                                              messages=[{"role": "user", "content": content}])
-            except ValidationError as error:
-                if error.errors()[0]["type"] != "json_invalid":
-                    raise
-                raise llm.CutOff("The JSON stops before its end.") from None  # cut off in the answer
-            tracing.model_result(generation, reply.model, "", [], reply.usage.input_tokens,
-                                 reply.usage.output_tokens)
-        photo = reply.parsed_output
-        tracing.end_turn(turn, "answer" if photo else "no_answer", 0, None)
-    if photo is None and reply.stop_reason == "max_tokens":  # stopped while thinking, before any answer
-        raise llm.CutOff("The limit was reached before the answer.")
-    if photo is None:
-        raise ValueError(f"No results came back (stop reason: {reply.stop_reason}).")
+        try:
+            photo = llm.read_file(data, media_type, "Read the padel results in this file.",
+                                  prompts.photo_instruction(), schemas.ResultsPhoto, client)
+        finally:
+            tracing.end_turn(turn, "answer" if photo else "no_answer", 0, None)
     return photo
 
 

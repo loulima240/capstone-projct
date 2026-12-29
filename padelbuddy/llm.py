@@ -1,15 +1,21 @@
 """
-Sends the messages to Claude. This is the only module that imports the Anthropic SDK.
+Sends the messages and the files to Claude. This is the only module of the app that imports the
+Anthropic SDK.
 
 It follows section 8 of the Week 11 notebook ("Two SDKs"), which has a reply type and one
 class per provider. We only use Claude, so we didn't need GeminiModel or make_model.
 Like the robust version in that section, the reply also has the tool calls and a status,
 and we can send either a text or the results of the tools.
+
+read_file() is for a photo or a PDF. The answer follows a Pydantic schema, with messages.parse from
+section 5 of the same notebook.
 """
+import base64
 import json
 from dataclasses import dataclass, field
 
 import anthropic
+from pydantic import ValidationError
 
 from padelbuddy import config, tracing
 
@@ -41,7 +47,10 @@ class Reply:
 
 def explain(error):
     """Explains a failed request to the user, based on the status code (Week 11).
-    The text also says if it is worth trying again."""
+    The text also says if it is worth trying again. The real message goes to the log of the app, for us."""
+    # Other errors can quote what the user wrote, such as a name in a photo, so we only log their type.
+    message = f": {error}" if isinstance(error, (anthropic.APIError, CutOff)) else ""
+    print(f"The AI request failed ({type(error).__name__}){message}")
     if isinstance(error, anthropic.APIConnectionError):  # we got no answer, so there is no status code
         return "The AI could not be reached. Check the internet connection and try again."
     if isinstance(error, CutOff):  # only happens with files, and the same file would fail again
@@ -66,12 +75,15 @@ def text_of(reply):  # the Messages API has no output_text, so we join the text 
     return "".join(block.text for block in reply.content if block.type == "text")
 
 
+def make_client():
+    # tracing.py already records each request, like in class. Without open_telemetry=False the SDK
+    # would record it too, and Langfuse would count it twice.
+    return anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES, open_telemetry=False)
+
+
 class ClaudeModel:
     def __init__(self, declarations=()):
-        # tracing.py already records each request, like in class. Without open_telemetry=False the SDK
-        # would record it too, and Langfuse would count it twice.
-        self.client = anthropic.Anthropic(api_key=config.API_KEY, max_retries=config.MAX_RETRIES,
-                                          open_telemetry=False)
+        self.client = make_client()
         # Same content as the declarations, but with the key names that Claude uses (Week 11, section 4).
         self.tools = [{"name": d["name"], "description": d["description"], "input_schema": d["parameters"]}
                       for d in declarations]
@@ -108,6 +120,35 @@ class ClaudeModel:
                                  reply.usage.input_tokens, reply.usage.output_tokens)
         self.saved[reply.id] = (system, [*messages, {"role": "assistant", "content": reply.content}])
         return Reply(reply.id, text_of(reply), calls, STATUS.get(reply.stop_reason, "incomplete"))
+
+
+def read_file(data, media_type, question, system, schema, client=None):
+    """Sends one photo or PDF with a question and returns the answer as an object of the schema. Raises an
+    error if the API fails, and CutOff if the answer doesn't fit in FILE_MAX_TOKENS."""
+    client = client or make_client()
+    kind = "document" if media_type == "application/pdf" else "image"
+    content = [
+        {"type": kind, "source": {"type": "base64", "media_type": media_type,
+                                  "data": base64.standard_b64encode(data).decode()}},
+        {"type": "text", "text": question},
+    ]
+    with tracing.model_call(config.MODEL, f"[{kind}, {len(data)} bytes]") as generation:
+        try:
+            reply = client.messages.parse(model=config.MODEL, max_tokens=config.FILE_MAX_TOKENS,
+                                          system=system, output_format=schema,
+                                          output_config={"effort": config.EFFORT},
+                                          messages=[{"role": "user", "content": content}])
+        except ValidationError as error:
+            if error.errors()[0]["type"] != "json_invalid":
+                raise
+            raise CutOff("The JSON stops before its end.") from None  # cut off in the answer
+        tracing.model_result(generation, reply.model, "", [], reply.usage.input_tokens,
+                             reply.usage.output_tokens)
+    if reply.parsed_output is None and reply.stop_reason == "max_tokens":  # stopped while still thinking
+        raise CutOff("The limit was reached before the answer.")
+    if reply.parsed_output is None:
+        raise ValueError(f"No results came back (stop reason: {reply.stop_reason}).")
+    return reply.parsed_output
 
 
 def talk(model):

@@ -140,6 +140,10 @@ def test_head_to_head_needs_two_different_known_players():
     assert "Call list_players" in run("head_to_head", {"player": "P1", "opponent": "P99"})["error"]
 
 
+def test_a_pair_needs_two_different_players():
+    assert "same person" in run("pair_results", {"player_a": "P1", "player_b": "P1"})["error"]
+
+
 def test_an_unknown_player_says_where_to_look():
     assert "Call list_players" in run("player_movement", {"player": "P99"})["error"]
 
@@ -253,6 +257,9 @@ def test_goals_and_saved_results_are_all_the_coach_can_delete():
     assert deletes == tools.ASK_FIRST == {"delete_goal", "delete_results"}
 
 
-def test_a_huge_goal_is_refused_and_a_long_one_is_saved():
+def test_a_huge_goal_is_refused_and_a_long_one_is_saved(monkeypatch):
+    marked = []  # what the trace shows as an error
+    monkeypatch.setattr(tools.tracing, "tool_failed", marked.append)
     assert "too long" in run("add_goal", {"player": "P1", "goal": "a" * (config.MAX_TEXT + 1)})["error"]
+    assert marked == ["invalid_arguments"]
     assert "saved" in run("add_goal", {"player": "P1", "goal": "a" * config.MAX_TEXT})

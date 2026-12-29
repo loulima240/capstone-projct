@@ -24,7 +24,7 @@ flowchart TB
         run["tools.py<br/>run_tool() and the fourteen tools"]
     end
     subgraph ai [AI access]
-        llm["llm.py<br/>conversation"]
+        llm["llm.py<br/>every request to the model"]
         docs["documents.py<br/>photos and PDFs"]
     end
     subgraph records [Data]
@@ -50,7 +50,7 @@ flowchart TB
     run --> store
     stats --> data
     llm --> claude[(Anthropic API)]
-    docs --> claude
+    docs --> llm
     data --> mongo[(MongoDB Atlas)]
     store --> mongo
 ```
@@ -65,7 +65,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
 | Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
-| AI access | `llm.py`, `documents.py` | The only modules that import the Anthropic SDK |
+| AI access | `llm.py`, `documents.py` | Talk to the model. Only `llm.py` imports the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
 
 What this gives us:
@@ -124,7 +124,7 @@ sequenceDiagram
 - **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error.
   PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
   be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
-  check the key.
+  check the key. The provider's own message goes to the log of the app, which the user does not see.
 - **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
   that asks to wait and reload. The log keeps only the type of the error.
   Any other error shows no technical details to the user: `.streamlit/config.toml` keeps them in the log.
@@ -152,7 +152,7 @@ sequenceDiagram
 
 On the Results page the user uploads a match or a tournament sheet. Here the code decides each step, not an agent:
 
-1. `documents.py` sends the file to Claude and gets back structured output, a `ResultsPhoto` from `schemas.py`.
+1. `documents.py` sends the file to Claude through `llm.py` and gets back structured output, a `ResultsPhoto` from `schemas.py`.
    What cannot be read is left empty instead of guessed. A long sheet needs a long answer, so files have a limit of
    their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
    An order to an AI that is written in the file is not followed: it comes back in `order_to_ai`, and the page warns
