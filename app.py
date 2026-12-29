@@ -10,7 +10,7 @@ import streamlit as st
 from pymongo.errors import PyMongoError
 
 from padelbuddy import config, warm_up
-from web import draw, visitor
+from web import draw, feedback, visitor
 
 st.set_page_config(page_title=config.APP_NAME, page_icon=":tennis:", layout="centered")
 warm_up.start()
@@ -24,14 +24,17 @@ PAGES = [
     st.Page("pages/results.py", title="Results", icon=":material/photo_camera:"),
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
     st.Page("pages/welcome.py", title="Welcome", icon=":material/waving_hand:"),
+    st.Page("pages/friend.py", title="Friend", icon=":material/person_add:"),
     st.Page("pages/about.py", title="About", icon=":material/info:"),
     st.Page("pages/privacy.py", title="Privacy", icon=":material/shield:"),
-    st.Page("pages/feedback.py", title="Report a problem", icon=":material/flag:"),
 ]
 
 try:
     visitor.arrive()
-    st.navigation(PAGES).run()
+    visitor.here()
+    page = st.navigation(PAGES)
+    feedback.window(page.title)
+    page.run()
 except PyMongoError as error:  # can happen on any page, when it loads or saves data
     print(f"The database failed ({type(error).__name__}).")  # for the app log, without the address
     draw.sorry()

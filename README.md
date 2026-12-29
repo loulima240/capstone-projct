@@ -18,13 +18,12 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
 | Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
-| Club | Open games to join, when each player is free, who to play with, and a chat. Writing needs an account |
+| Club | Open games to join, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours |
 | About | What the app is for, how to start, and who made it |
 | Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of the other pages, except Coach |
-| Report a problem | A form to say what is broken or give an idea, with or without an account. Only the team reads it |
 
 Questions to try in Coach:
 
@@ -142,14 +141,14 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the eleven pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the ten pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
 | `padelbuddy/accounts.py`, `web/visitor.py` | Signing up and in, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
-| `padelbuddy/feedback.py` | What people report about the site; `uv run python -m padelbuddy.feedback` shows it |
+| `padelbuddy/feedback.py`, `web/feedback.py` | The window to report a problem, on every page; `uv run python -m padelbuddy.feedback` shows what people sent |
 | `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |

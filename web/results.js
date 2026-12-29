@@ -54,7 +54,8 @@ function render(root, data, on) {
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}
       ${p && p.order ? `<div class="order" role="alert"><b>This file has a text that gives orders to the AI.</b><q>${esc(cut(p.order))}</q>
         Nothing saved was deleted or changed. If you did not know about this text, do not trust the file${good ? ", and check every score before you save" : ""}.</div>` : ""}${good ? "" : problems}</div>
-    <div class="paper ${data.busy ? "reading" : ""}">${picture}</div></div></section>
+    ${data.cartoon ? outCard(data.cartoon, "out-photo", "That photo is out.", "We found no padel results in it. Show us a score sheet, a scoreboard or a tournament draw.")
+      : `<div class="paper ${data.busy ? "reading" : ""}">${picture}</div>`}</div></section>
 
   ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Whose results do you want to save?</h2>
     <div class="chips" role="group" aria-label="Whose results"><button data-name="*" aria-pressed="${all4}">Everyone on it</button>${p.names.map((n) => `<button data-name="${esc(n)}" aria-pressed="${n === data.name}">${esc(n)}</button>`).join("")}</div>

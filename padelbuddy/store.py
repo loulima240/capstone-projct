@@ -449,6 +449,143 @@ def mongo_accounts():
     return accounts
 
 
+class FileFriends:
+    """Who is a friend of whom, the links to invite people and when each player was last here, in
+    data/friends.json."""
+
+    def __init__(self, path=None):
+        self.path = path or config.DATA_DIR / "friends.json"
+
+    def read(self):
+        if not self.path.exists():
+            return {"friends": [], "links": [], "seen": {}}
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        for link in data["links"]:
+            link["until"] = datetime.datetime.fromisoformat(link["until"])
+        data["seen"] = {p: datetime.datetime.fromisoformat(at) for p, at in data["seen"].items()}
+        return data
+
+    def write(self, data):
+        self.path.parent.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
+
+    def friends(self, player):
+        pairs = [pair for pair in self.read()["friends"] if player in pair]
+        return sorted({friend for pair in pairs for friend in pair} - {player})
+
+    def add(self, player, friend):
+        data = self.read()
+        if friend not in self.friends(player):
+            data["friends"].append([player, friend])
+            self.write(data)
+
+    def delete(self, player, friend):
+        data = self.read()
+        data["friends"] = [pair for pair in data["friends"] if set(pair) != {player, friend}]
+        self.write(data)
+
+    def see(self, player, at):
+        data = self.read()
+        data["seen"][player] = at
+        self.write(data)
+
+    def forget(self, player):
+        """The player signed out: they are not online any more."""
+        data = self.read()
+        data["seen"].pop(player, None)
+        self.write(data)
+
+    def seen(self, players):
+        return {player: at for player, at in self.read()["seen"].items() if player in players}
+
+    def add_link(self, link):
+        data = self.read()
+        data["links"].append(link)
+        self.write(data)
+
+    def link(self, code):
+        return next((link for link in self.read()["links"] if link["code"] == code), None)
+
+    def newest_link(self, player, after):
+        """The code of a link of the player that still works after this time, or None."""
+        links = [link for link in self.read()["links"] if link["player"] == player and link["until"] > after]
+        return links[-1]["code"] if links else None
+
+    def rename(self, old, new):
+        """The friends and the links of the player `old` are now of `new`."""
+        data = self.read()
+        data["friends"] = [[new if player == old else player for player in pair] for pair in data["friends"]]
+        data["links"] = [{**k, "player": new} if k["player"] == old else k for k in data["links"]]
+        data["seen"].pop(old, None)
+        self.write(data)
+
+    def remove(self, player):
+        data = self.read()
+        data["friends"] = [pair for pair in data["friends"] if player not in pair]
+        data["links"] = [link for link in data["links"] if link["player"] != player]
+        data["seen"].pop(player, None)
+        self.write(data)
+
+
+class MongoFriends:
+    """The same in the collections club_friends, club_links and club_seen."""
+
+    def __init__(self, db):
+        self.pairs, self.links, self.last = db["club_friends"], db["club_links"], db["club_seen"]
+
+    def prepare(self):
+        self.links.create_index("code", unique=True)
+        self.links.create_index("until", expireAfterSeconds=0)  # MongoDB deletes the old ones itself
+
+    def friends(self, player):
+        found = {friend for pair in self.pairs.find({"players": player}) for friend in pair["players"]}
+        return sorted(found - {player})
+
+    def add(self, player, friend):
+        # two clicks at once could add the pair twice: friends() counts it once, and delete() takes them all
+        if friend not in self.friends(player):
+            self.pairs.insert_one({"players": [player, friend]})
+
+    def delete(self, player, friend):
+        self.pairs.delete_many({"players": {"$all": [player, friend]}})
+
+    def see(self, player, at):
+        self.last.update_one({"player": player}, {"$set": {"at": at}}, upsert=True)
+
+    def forget(self, player):
+        self.last.delete_many({"player": player})
+
+    def seen(self, players):
+        return {row["player"]: row["at"] for row in self.last.find({"player": {"$in": players}})}
+
+    def add_link(self, link):
+        self.links.insert_one(dict(link))
+
+    def link(self, code):
+        return self.links.find_one({"code": code}, {"_id": 0})
+
+    def newest_link(self, player, after):
+        link = self.links.find_one({"player": player, "until": {"$gt": after}}, sort=[("until", -1)])
+        return link["code"] if link else None
+
+    def rename(self, old, new):
+        self.pairs.update_many({"players": old}, {"$set": {"players.$": new}})
+        self.links.update_many({"player": old}, {"$set": {"player": new}})
+        self.forget(old)
+
+    def remove(self, player):
+        self.pairs.delete_many({"players": player})
+        self.links.delete_many({"player": player})
+        self.forget(player)
+
+
+@cache  # the indexes are asked for once per program
+def mongo_friends():
+    friends = MongoFriends(database())
+    friends.prepare()
+    return friends
+
+
 class FileFeedback:
     """What people report about the site, in data/feedback.json."""
 
@@ -479,6 +616,10 @@ class MongoFeedback:
 
 def make_feedback():
     return MongoFeedback(database()) if config.MONGODB_URI else FileFeedback()
+
+
+def make_friends():
+    return mongo_friends() if config.MONGODB_URI else FileFriends()
 
 
 def make_accounts():

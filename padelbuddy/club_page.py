@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, field_validator
 
-from padelbuddy import features, names, store
+from padelbuddy import features, friends, names, store
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 PARTS = ("morning", "afternoon", "evening")
@@ -58,6 +58,10 @@ class Seat(BaseModel):
 
 class Row(BaseModel):
     id: int
+
+
+class Friend(BaseModel):
+    player: text(1, 40)
 
 
 class Message(BaseModel):
@@ -126,6 +130,17 @@ def even_pairs(seats):
 
 # ---------------------------------------------------------------- the page
 
+def friends_of(player, saved):
+    """The cards of the player's friends, with the times that suit both. First who is online."""
+    mine, found = card(player, saved)["free"], []
+    for friend, online in friends.of(player).items():
+        them = card(friend, saved)
+        shared = [slot for slot in SLOTS if slot in mine and slot in them["free"]]
+        found.append({"player": friend, "side": them["side"], "mood": them["mood"], "shared": shared,
+                      "online": online})
+    return sorted(found, key=lambda f: (not f["online"], names.simple(names.name(f["player"]))))
+
+
 def slot_of(game):
     """The time of the week of an open game: Thu evening."""
     part = "morning" if game["time"] < "13:00" else "afternoon" if game["time"] < "18:00" else "evening"
@@ -149,6 +164,8 @@ def page_data(me):
         "suggestions": suggestions(me, saved) if me else [],
         "free": {slot: others.count(slot) for slot in SLOTS},  # how many of the others are free
         "messages": [m for room in rooms for m in club.messages(room, MESSAGES)],
+        "friends": friends_of(me, saved) if me else [],
+        "link": friends.link_code(me) if me else None,  # to invite people
         "today": str(datetime.date.today()),
     }
 
@@ -193,6 +210,8 @@ def act(me, action):
                                       "at": now.isoformat(timespec="seconds")})
             case "unsay":
                 club.delete_message(Row(**fields).id, me)
+            case "unfriend":
+                store.make_friends().delete(me, Friend(**fields).player)
     except ValidationError as error:
         problem = error.errors()[0]
         return f"Check the {problem['loc'][0]}: {problem['msg'].removeprefix('Value error, ')}."
