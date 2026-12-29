@@ -2,7 +2,7 @@
 
 const KEPT = [
   ["If you create an account", "Your name, your email and which player you are. With a password, we keep only a code made from it, never the password, and we count wrong tries to stop guessing. With Google, we get your name and email from Google. Your browser keeps a key that leaves you signed in for up to 30 days."],
-  ["If you write in Club", "Your player's name, when you can play, what you say about yourself, the games you open or join, and your messages. Everyone who opens the site can see them, except the chat of a game, which only its players see."],
+  ["If you write in Club, or answer the first steps", "Your player's name, your side, the games you like, when you can play, what you say about yourself, the games you open or join, and your messages. Everyone who opens the site can see them, except the chat of a game, which only its players see."],
   ["If you have friends in Club", "Who your friends are, the links you make to invite people, and the last time you used the site. Only your friends see if you are online, which means in the last two minutes. The link shows your name to who opens it, and works for about a week. You can remove a friend at any time."],
   ["If you save a result or a goal", "The names, the score, the date and the event, or the text of the goal. Everyone who opens the site can see them, and delete the goals. Only the player of a result, signed in, or who saved it, in the same visit, can correct or delete it. A correction reaches the other players of the same match."],
   ["If you upload a photo or PDF", "It is sent to the AI to be read. We do not save the file, only the results that you choose to save."],

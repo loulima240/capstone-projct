@@ -93,7 +93,7 @@ def create(email, name, password):
     if not store.make_accounts().add(account):
         raise Problem("There is already an account with this email. Sign in instead.")
     store.make_club().save_person(player, {})
-    return account
+    return {**account, "new": True}  # "new" is not saved, it only opens the first steps (pages/start.py)
 
 
 def sign_up(fields):

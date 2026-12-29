@@ -15,6 +15,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Page | What it is for |
 |---|---|
 | Welcome | The first page without an account: create one, sign in, or look around first |
+| Start | Three short steps after creating an account: the side of the court, the usual times and what to open first. They can be skipped |
 | Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
 | Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
