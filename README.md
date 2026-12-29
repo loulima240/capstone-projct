@@ -155,7 +155,7 @@ What happens when somebody writes to the coach:
 More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
-- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's twelve tools does, and three real conversations.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's thirteen tools does, and three real conversations.
 
 ## How it is deployed
 
@@ -185,8 +185,8 @@ If a page shows an error right after an update, reboot the app from its menu in 
 ## Good to know
 
 - The coach is an AI and can make mistakes. The app says so on the page.
-- Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can change or
-  delete them. Only writing in Club needs an account. Do not save or write anything private.
+- Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can delete
+  the goals. Writing in Club, and correcting or deleting your own results, needs an account. Do not save or write anything private.
 - The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the

@@ -1,6 +1,6 @@
 # Tools
 
-The coach's twelve tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+The coach's thirteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
 unknown tool, invalid arguments or an exception come back as an `error` result the agent can
 act on, never as a crash. The games are only read. The training goals and
 the saved results live in MongoDB, or in `data/goals.json` and `data/results.json` without it.
