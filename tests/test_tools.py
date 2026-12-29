@@ -263,3 +263,8 @@ def test_a_huge_goal_is_refused_and_a_long_one_is_saved(monkeypatch):
     assert "too long" in run("add_goal", {"player": "P1", "goal": "a" * (config.MAX_TEXT + 1)})["error"]
     assert marked == ["invalid_arguments"]
     assert "saved" in run("add_goal", {"player": "P1", "goal": "a" * config.MAX_TEXT})
+
+
+def test_an_empty_goal_is_refused():
+    assert "Invalid goal" in run("add_goal", {"player": "P1", "goal": "  "})["error"]
+    assert run("list_goals", {})["goals"] == []

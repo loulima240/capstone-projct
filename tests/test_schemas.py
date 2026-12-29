@@ -36,6 +36,11 @@ def test_each_pair_has_two_players():
     assert "team_2 does not have two players" in schemas.check(match((6, 3), (6, 2), team_2=("Eva",)))
 
 
+@pytest.mark.parametrize("team_2", [("Eva", "Eva"), ("Eva", "ana ")])  # in one pair, or in both
+def test_the_same_name_twice_is_a_problem(team_2):
+    assert "the same name appears twice" in schemas.check(match((6, 3), (6, 2), team_2=team_2))[0]
+
+
 def test_nobody_won_two_sets():
     assert schemas.check(match((6, 3), (3, 6))) == ["nobody won two sets"]
 

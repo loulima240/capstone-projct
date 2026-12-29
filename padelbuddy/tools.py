@@ -16,7 +16,7 @@ import datetime
 import json
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, Field, ValidationError
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, ValidationError
 
 from padelbuddy import club_page, config, data, features, names, player_summary, store, tracing
 
@@ -65,7 +65,8 @@ class PairResults(BaseModel):
 
 class AddGoal(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name")
-    goal: str = Field(description="What to practise, in one short sentence")
+    goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+        description="What to practise, in one short sentence")
 
 
 class ListGoals(BaseModel):

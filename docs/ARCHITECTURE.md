@@ -157,8 +157,8 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
    their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
    An order to an AI that is written in the file is not followed: it comes back in `order_to_ai`, and the page warns
    the user.
-2. `schemas.check()` applies the rules of padel in code: two players on each side, two or three finished sets, and a
-   winner that agrees with the score. A valid answer from the model is not always a true one.
+2. `schemas.check()` applies the rules of padel in code: two players on each side, no name twice, two or three finished
+   sets, and a winner that agrees with the score. A valid answer from the model is not always a true one.
 3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
    Save. `results_page.py` checks again before saving. No text can be longer than `MAX_TEXT` (20000 letters), and
    `add_goal` has the same limit.
