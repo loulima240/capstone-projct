@@ -184,7 +184,7 @@ Everyone can look. To write, a person signs in, and what they write is always in
 - **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
   has the closest level (share of points won).
 - **Limits.** A player has at most 5 open games, and writes at most 10 messages a minute in each chat. Each chat shows
-  its last 200 messages. A game leaves the list 90 minutes after it starts, in Portuguese time.
+  its last 200 messages.
 - **News.** The page asks for news every 5 seconds, so a new message appears without a click.
 - **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the
   place, the notes and the messages, because anyone with an account can write there and the text could hold orders
@@ -302,7 +302,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 |---|---|---|
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 40 of our 41 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 39 of our 41 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |

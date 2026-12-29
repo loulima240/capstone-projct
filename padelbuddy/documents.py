@@ -30,8 +30,7 @@ def read_results(data, media_type, client=None):
     """Returns the results in one file, as a schemas.ResultsPhoto. If llm.read_file() raises an error, it is
     not caught here, because the page shows it to the user."""
     photo = None
-    # There is one trace for each file.
-    with tracing.agent_turn("read results photo", name="padelbuddy_results") as turn:
+    with tracing.agent_turn("read results photo") as turn:  # one trace for each file
         try:
             photo = llm.read_file(data, media_type, "Read the padel results in this file.",
                                   prompts.photo_instruction(), schemas.ResultsPhoto, client)

@@ -8,7 +8,6 @@ import json
 import sys
 from functools import cache
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, field_validator
 
@@ -20,14 +19,7 @@ SLOTS = [f"{day} {part}" for day in DAYS for part in PARTS]
 MESSAGES = 200  # the page only shows the last ones of each room
 MAX_GAMES = 5  # maximum open games of one player at a time
 MAX_A_MINUTE = 10  # maximum messages of one player in one room
-LASTS = datetime.timedelta(minutes=90)  # an open game stays in the list until it ends
 EVERYONE = 0  # the room of the whole club, the other rooms have the id of their game
-
-
-def now():
-    """Returns the time in Portugal, because the server can be in another time zone. The days and hours of
-    the games have no zone, so we leave it out."""
-    return datetime.datetime.now(ZoneInfo("Europe/Lisbon")).replace(tzinfo=None)
 
 
 def text(least, most):
@@ -61,17 +53,9 @@ class OpenGame(BaseModel):
     @field_validator("day")
     @classmethod
     def soon(cls, day):
-        if not 0 <= (day - now().date()).days <= 60:
+        if not 0 <= (day - datetime.date.today()).days <= 60:
             raise ValueError("choose a day in the next two months")
         return day
-
-    @field_validator("time")
-    @classmethod
-    def not_yet(cls, time, info):
-        day = info.data.get("day")  # it is missing if the day itself was refused
-        if day and datetime.datetime.combine(day, time) < now():
-            raise ValueError("this hour has already passed")
-        return time
 
 
 class Seat(BaseModel):
@@ -172,11 +156,8 @@ def slot_of(game):
 
 
 def open_games(club):
-    """Returns the games that have not ended, the next one first. During a game its players still see its
-    chat."""
-    games = [game for game in club.games()
-             if datetime.datetime.fromisoformat(f"{game['day']} {game['time']}") + LASTS > now()]
-    return sorted(games, key=lambda g: (g["day"], g["time"]))
+    today = str(datetime.date.today())
+    return sorted((g for g in club.games() if g["day"] >= today), key=lambda g: (g["day"], g["time"]))
 
 
 def page_data(me):
@@ -193,7 +174,7 @@ def page_data(me):
         "messages": [m for room in rooms for m in club.messages(room, MESSAGES)],
         "friends": friends_of(me, saved) if me else [],
         "link": friends.link_code(me) if me else None,  # to invite people
-        "today": str(now().date()),
+        "today": str(datetime.date.today()),
     }
 
 
@@ -229,14 +210,14 @@ def act(me, action):
                 inside = [game["id"] for game in club.games() if me in game["seats"]]
                 if message.room not in (EVERYONE, *inside):
                     return "Only the players of a game can write in its chat."
-                sent = datetime.datetime.now(datetime.UTC)
-                minute_ago = (sent - datetime.timedelta(minutes=1)).isoformat(timespec="seconds")
+                now = datetime.datetime.now(datetime.UTC)
+                minute_ago = (now - datetime.timedelta(minutes=1)).isoformat(timespec="seconds")
                 recent = [m for m in club.messages(message.room, MESSAGES)
                           if m["player"] == me and m["at"] > minute_ago]
                 if len(recent) >= MAX_A_MINUTE:
                     return "That is a lot of messages at once. Wait a minute and try again."
                 club.add("messages", {"room": message.room, "player": me, "text": message.text,
-                                      "at": sent.isoformat(timespec="seconds")})
+                                      "at": now.isoformat(timespec="seconds")})
             case "unsay":
                 club.delete_message(Row(**fields).id, me)
             case "unfriend":

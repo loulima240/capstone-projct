@@ -22,8 +22,8 @@ def offline(tmp_path, monkeypatch):
     monkeypatch.setattr(profile_page, "read", lambda name, player: TOOLS[name])
     monkeypatch.setattr(player_summary, "usual_side", lambda player: "left")
     monkeypatch.setattr(leaders, "rank", lambda player: {"place": 2, "of": 8})
-    store.make_goals().add_goal({"player": "P07", "goal": "Lob deeper"})
-    store.make_goals().add_goal({"player": "P01", "goal": "Someone else's"})
+    store.make_store().add_goal({"player": "P07", "goal": "Lob deeper"})
+    store.make_store().add_goal({"player": "P01", "goal": "Someone else's"})
     store.make_results().add_result({"player": "Ana", "won": True})
 
 

@@ -34,7 +34,7 @@ if newcomer:
 draw.full_window()
 result = draw.draw("coach", {
     "me": me,
-    "goals": [goal for goal in store.make_goals().all_goals() if me in (None, goal["player"])],
+    "goals": [goal for goal in store.make_store().all_goals() if me in (None, goal["player"])],
     "messages": chat["messages"],
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
