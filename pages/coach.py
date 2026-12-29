@@ -29,7 +29,7 @@ who = names.name(me if me in names.NAMES else st.session_state.get("players_name
 hints = [f"What should {who} practise?", f"Who does {who} play best with?", f"Who should {who} play against?",
          f"Did {who} improve during the season?", f"How does {who} move on court?"]
 if newcomer:
-    hints = [*hints[:3], "Save a goal for me: fewer errors at the net"]
+    hints = ["Save a goal for me: fewer errors at the net", *hints[:3]]
 
 draw.full_window()
 result = draw.draw("coach", {

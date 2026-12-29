@@ -35,6 +35,13 @@ class Card(BaseModel):
     free: list[Literal[tuple(SLOTS)]] = Field(max_length=len(SLOTS))
 
 
+class FirstCard(BaseModel):
+    """What the first steps of a new account ask. What the person leaves out is not saved."""
+    side: Literal["left", "right", "both"] | None = None
+    mood: Literal["friendly", "competitive", "training"] | None = None
+    free: list[Literal[tuple(SLOTS)]] = Field(max_length=len(SLOTS))
+
+
 class OpenGame(BaseModel):
     day: datetime.date
     time: datetime.time
@@ -178,6 +185,8 @@ def act(me, action):
         match action["do"]:
             case "card":
                 club.save_person(me, Card(**fields).model_dump())
+            case "start":
+                club.save_person(me, FirstCard(**fields).model_dump(exclude_none=True))
             case "open":
                 game = OpenGame(**fields)
                 if len([g for g in open_games(club) if g["host"] == me]) >= MAX_GAMES:
