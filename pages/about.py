@@ -7,9 +7,9 @@ from functools import cache
 
 from web import draw
 
-# Who helps the project, as {"name": ..., "logo": a .png or .webp in web/about/}. The page only shows this
-# part if the list is not empty.
-PARTNERS = []
+# The partners of the project, each with a name, a logo (a .png or .webp in web/about/) and a site. The page
+# only shows this part if the list is not empty.
+PARTNERS = [{"name": "MatchlyticsAI", "logo": "matchlytics.webp", "site": "https://matchlytics.ai"}]
 PHONES = {"match": "A match in PadelBuddy: the score, and a rally played again on the court",
           "player": "A player in PadelBuddy: where their shots were hit, on the court",
           "season": "A season in PadelBuddy: the points won in each month"}
