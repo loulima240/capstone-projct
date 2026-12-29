@@ -75,7 +75,9 @@ const HELP = {
     { "ask": "Where are my goals and my results?", "at": ".mine, .card",
       "answer": "Under the card, after you choose your player. From there you open the coach, your saved results and your page." },
     { "ask": "Can I delete my account?", "at": ".signed, #pb-me",
-      "answer": "Yes. With an account, Delete my account is next to Sign out, and the page asks before it deletes. Your email and what you wrote in the Club go with it." }
+      "answer": "Yes. With an account, Delete my account is next to Sign out, and the page asks before it deletes. Your email and what you wrote in the Club go with it." },
+    { "ask": "How do I change my password?", "at": ".signed, #pb-me",
+      "answer": "With an account, choose Change password, next to Sign out. If you sign in with Google, you can choose a first password there." }
   ],
   "Welcome": [
     { "ask": "What do I get with an account?", "at": ".firsts",
@@ -83,7 +85,9 @@ const HELP = {
     { "ask": "Can I look without an account?", "at": ".look",
       "answer": "Yes. Choose Look around first. Every page is open to read, and you can create the account later with Join, in the menu." },
     { "ask": "What if I have no recorded matches?", "at": ".later",
-      "answer": "You can still find people to play with, set goals and save your scores. These numbers come when your matches are recorded." }
+      "answer": "You can still find people to play with, set goals and save your scores. These numbers come when your matches are recorded." },
+    { "ask": "What if I forget my password?", "at": ".front .next",
+      "answer": "Choose Sign in: under the password, the window says how to get a new one. To change a password that you know, open Profile." }
   ],
   "About": [
     { "ask": "Where do I start?", "at": ".path button",

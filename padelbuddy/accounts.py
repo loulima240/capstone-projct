@@ -11,25 +11,49 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints, ValidationError
 
-from padelbuddy import names, store
+from padelbuddy import mail, names, store
 
 STAYS = datetime.timedelta(days=30)
 WRONG = 5  # wrong passwords in a row before the account waits
-WAIT = datetime.timedelta(minutes=5)
+WAIT = datetime.timedelta(minutes=5)  # also between two codes for the same email
+CODE_LASTS = datetime.timedelta(minutes=15)
+LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # of a code: no I, O, 0 or 1, which look alike
+EASY = {  # among the first that somebody would try
+    "password", "password1", "password12", "password123", "passw0rd", "12345678", "123456789", "1234567890",
+    "87654321", "987654321", "0987654321", "qwertyui", "qwertyuiop", "qwerty12", "qwerty123", "1q2w3e4r",
+    "1qaz2wsx", "abcd1234", "abc12345", "a1b2c3d4", "iloveyou", "sunshine", "princess", "football",
+    "baseball", "superman", "trustno1", "letmein1", "welcome1", "benfica1904", "portugal", "palavrapasse",
+    "padelbuddy", "padel123", "padel1234", "password2026", "password2027"}
+NOBODY = f"{'0' * 32}:{'0' * 128}"  # a hash that no password has
 
+# a comma or a < would make two addresses of one, when an email is sent
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=200,
-                                         pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")]
+                                         pattern=r"^\s*[^@\s,;:<>()\"]+@[^@\s,;:<>()\"]+\.[^@\s,;:<>()\"]+\s*$")]
+Password = Annotated[str, StringConstraints(min_length=8, max_length=100)]
 WORDS = {"name": "A name has 3 to 40 letters.", "email": "Check the email address.",
-         "password": "A password has 8 to 100 characters."}
+         "password": "A password has 8 to 100 characters.", "old": "Write the password you have now.",
+         "code": "Write the code that is in the email."}
 
 
-class SignIn(BaseModel):
+class Address(BaseModel):
     email: Email
-    password: Annotated[str, StringConstraints(min_length=8, max_length=100)]
+
+
+class SignIn(Address):
+    password: Password
 
 
 class SignUp(SignIn):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=40)]
+
+
+class ByCode(SignIn):
+    code: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+
+
+class Change(BaseModel):
+    old: Annotated[str, StringConstraints(max_length=100)] = ""  # empty: the account has no password yet
+    password: Password
 
 
 class Problem(Exception):
@@ -60,6 +84,30 @@ def same_password(password, saved):
     return hmac.compare_digest(hashed(password, saved.split(":")[0]), saved)
 
 
+def refuse_easy(password, email, name):
+    """Long is not enough: a password that is in every list, or that is the person's name, is a guess."""
+    simple = names.simple(password)
+    known = {*EASY, email, email.split("@")[0], names.simple(name), names.simple(name).replace(" ", "")}
+    if simple in known or len(set(simple)) < 4:  # such as 11111111
+        raise Problem("This password is too easy to guess. Try three or four words together.")
+
+
+def right_password(email, password):
+    """The account with this email, if this is its password, or None. After WRONG tries it has to wait."""
+    accounts = store.make_accounts()
+    account = accounts.by_email(email)
+    if account and account["wrong"] >= WRONG and now() - account["wrong_at"] < WAIT:
+        raise Problem("Too many wrong passwords. Wait five minutes and try again.")
+    # an email without an account takes as long to answer as one with it
+    if not same_password(password, account and account["password"] or NOBODY):
+        if account:
+            accounts.count_wrong(email, now())
+        return None
+    if account["wrong"]:
+        accounts.change(email, {"wrong": 0})
+    return account
+
+
 def token_hash(token):
     return hashlib.sha256(str(token).encode()).hexdigest()
 
@@ -86,10 +134,12 @@ def name_taken(name):
 
 
 def create(email, name, password):
-    """A new account. Its player is the one of the games data with that name, or else a new one, by name."""
+    """A new account. Its player is the one of the games data with that name, or else a new one, by name.
+    Without a password it comes from Google, which already confirmed that the email is theirs."""
     player = names.code(name)
     name = names.name(player)
-    account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0}
+    account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0,
+               "confirmed": password is None}
     if not store.make_accounts().add(account):
         raise Problem("There is already an account with this email. Sign in instead.")
     store.make_club().save_person(player, {})
@@ -100,39 +150,87 @@ def sign_up(fields):
     form = check(SignUp, fields)
     if name_taken(form.name):
         raise Problem(f"There is already a player called {form.name}. Add a surname.")
+    refuse_easy(form.password, form.email, form.name)
     return create(form.email, form.name, hashed(form.password))
 
 
 def sign_in(fields):
-    form, accounts = check(SignIn, fields), store.make_accounts()
-    account = accounts.by_email(form.email)
-    if account and account["wrong"] >= WRONG and now() - account["wrong_at"] < WAIT:
-        raise Problem("Too many wrong passwords. Wait five minutes and try again.")
-    if not account or not account["password"] or not same_password(form.password, account["password"]):
-        if account:
-            accounts.count_wrong(form.email, now())
-        raise Problem("The email or the password is wrong.")
-    if account["wrong"]:
-        accounts.change(form.email, {"wrong": 0})
-    return account
+    form = check(SignIn, fields)
+    if account := right_password(form.email, form.password):
+        return account
+    raise Problem("The email or the password is wrong.")
 
 
 def with_google(email, name):
     """Google already checked who this is. The first time, it makes the account."""
     email, accounts = email.lower(), store.make_accounts()
     account = accounts.by_email(email)
-    if account and account["password"]:
+    if account and account["password"] and not account.get("confirmed"):
         # nobody proved that the person who chose this password owns the email, and now somebody did
         accounts.change(email, {"password": None})
         accounts.end_sessions(email)
         account["password"] = None
     if account:
+        if not account.get("confirmed"):
+            accounts.change(email, {"confirmed": True})
         return account
     name = (name or email.split("@")[0]).strip()[:36]
     free, number = name, 2
     while len(free) < 3 or name_taken(free):
         free, number = f"{name} {number}", number + 1
     return create(email, free, None)
+
+
+# ---------------------------------------------------------------- a new password
+
+def save_password(account, password, confirmed):
+    """The account with its new password. Every browser that was signed in has to sign in again."""
+    refuse_easy(password, account["email"], account["name"])
+    accounts = store.make_accounts()
+    accounts.change(account["email"], {"password": hashed(password), "wrong": 0, "reset": None,
+                                       "confirmed": confirmed})
+    accounts.end_sessions(account["email"])
+    return accounts.by_email(account["email"])
+
+
+def change_password(account, fields):
+    """In Profile. Who came with Google has no password yet, and chooses the first one."""
+    form = check(Change, fields)
+    if account["password"] and not right_password(account["email"], form.old):
+        raise Problem("The password you have now is not that one.")
+    return save_password(account, form.password, account.get("confirmed") or account["password"] is None)
+
+
+def send_code(fields):
+    """Emails a code to choose a new password. It does nothing, and says nothing, when no account has this
+    email or when it got a code less than five minutes ago."""
+    email, accounts = check(Address, fields).email, store.make_accounts()
+    account = accounts.by_email(email)
+    if account is None or (account.get("reset") and now() - account["reset_at"] < WAIT):
+        return
+    code = "".join(secrets.choice(LETTERS) for _ in range(8))
+    try:
+        mail.send(email, "Your PadelBuddy code", f"Hello {account['name']},\n\n"
+                  f"Your code to choose a new password is {code[:4]}-{code[4:]}\n\n"
+                  "It works once, in the next 15 minutes. If you did not ask for it, ignore this email: "
+                  "your password stays the same.\n\nPadelBuddy, a student project at NOVA IMS")
+    except OSError as error:
+        print(f"The email could not be sent ({type(error).__name__}).")  # for the log, without the address
+        raise Problem("The email could not be sent. Try again in a few minutes.") from None
+    accounts.change(email, {"reset": hashed(code), "reset_at": now(), "reset_wrong": 0})
+
+
+def use_code(fields):
+    """The account with its new password. Who has the code can read the email, so the email is theirs."""
+    form, accounts = check(ByCode, fields), store.make_accounts()
+    account = accounts.by_email(form.email)
+    code = "".join(letter for letter in form.code.upper() if letter.isalnum())  # with or without the -
+    waiting = account and account.get("reset")
+    if waiting and now() - account["reset_at"] < CODE_LASTS and account["reset_wrong"] < WRONG:
+        if same_password(code, account["reset"]):
+            return save_password(account, form.password, confirmed=True)
+        accounts.change(form.email, {"reset_wrong": account["reset_wrong"] + 1})
+    raise Problem("This code is wrong or too old. Check the email, or ask for a new code.")
 
 
 def back(token):

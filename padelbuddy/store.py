@@ -305,7 +305,7 @@ class FileAccounts:
             return {"accounts": [], "sessions": []}
         data = json.loads(self.path.read_text(encoding="utf-8"))
         for row in data["accounts"] + data["sessions"]:
-            for key in {"wrong_at", "until"} & row.keys():
+            for key in {"wrong_at", "reset_at", "until"} & row.keys():
                 row[key] = datetime.datetime.fromisoformat(row[key])
         return data
 

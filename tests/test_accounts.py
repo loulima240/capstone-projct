@@ -1,10 +1,11 @@
 """The accounts: signing up and in, staying signed in, and one player for each account."""
 import datetime
+import re
 from types import SimpleNamespace
 
 import pytest
 
-from padelbuddy import accounts, config, store
+from padelbuddy import accounts, config, mail, store
 from web import visitor
 
 ANA = {"name": "Ana Silva", "email": "Ana@mail.pt ", "password": "one long password"}
@@ -198,3 +199,153 @@ def test_the_goals_of_a_recorded_player_stay():
     store.make_store().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})
     accounts.delete(ana)
     assert len(store.make_store().all_goals()) == 1
+
+
+# a new password
+
+NEW = "four words in a row"
+
+
+@pytest.fixture
+def inbox(monkeypatch):
+    """The emails that the app would send: (to, code)."""
+    sent = []
+    monkeypatch.setattr(mail, "send", lambda to, subject, text: sent.append(
+        (to, re.search(r"[A-Z2-9]{4}-[A-Z2-9]{4}", text).group())))
+    return sent
+
+
+def use(code, email="ana@mail.pt", password=NEW):
+    return accounts.use_code({"email": email, "code": code, "password": password})
+
+
+def later(monkeypatch, wait):
+    at = accounts.now() + wait
+    monkeypatch.setattr(accounts, "now", lambda: at)
+
+
+@pytest.mark.parametrize("password", ["password123", "11111111", "Ana Silva", "anasilva", "ana@mail.pt"])
+def test_a_password_that_is_easy_to_guess_is_refused(password):
+    with pytest.raises(accounts.Problem, match="too easy"):
+        accounts.sign_up({**ANA, "password": password})
+    assert store.make_accounts().by_email("ana@mail.pt") is None
+
+
+def test_changing_the_password_needs_the_old_one_and_signs_out_the_others():
+    ana = accounts.sign_up(ANA)
+    token = accounts.new_session("ana@mail.pt")
+    with pytest.raises(accounts.Problem, match="not that one"):
+        accounts.change_password(ana, {"old": "not the password", "password": NEW})
+    with pytest.raises(accounts.Problem, match="too easy"):
+        accounts.change_password(ana, {"old": ANA["password"], "password": "12345678"})
+    assert accounts.back(token)  # nothing changed until here
+    accounts.change_password(ana, {"old": ANA["password"], "password": NEW})
+    assert accounts.back(token) is None and sign_in(ANA, NEW)
+    with pytest.raises(accounts.Problem):
+        sign_in(ANA)
+
+
+def test_who_came_with_google_can_choose_a_password_and_keeps_it():
+    eva = accounts.with_google("eva@mail.pt", "Eva Reis")
+    accounts.change_password(eva, {"password": NEW})
+    accounts.with_google("eva@mail.pt", "Eva Reis")  # the email was already hers
+    assert accounts.sign_in({"email": "eva@mail.pt", "password": NEW})["name"] == "Eva Reis"
+
+
+def test_a_code_gives_a_new_password_once(inbox):
+    accounts.sign_up(ANA)
+    token = accounts.new_session("ana@mail.pt")
+    accounts.send_code({"email": " ANA@mail.pt"})
+    ((to, code),) = inbox
+    assert to == "ana@mail.pt" and code not in str(store.make_accounts().by_email(to))
+    with pytest.raises(accounts.Problem, match="too easy"):  # the code can still be used
+        use(code, password="12345678")
+    assert use(code.lower().replace("-", " "))["name"] == "Ana Silva"
+    assert accounts.back(token) is None and sign_in(ANA, NEW)
+    with pytest.raises(accounts.Problem, match="wrong or too old"):
+        use(code)
+    accounts.with_google("ana@mail.pt", "Ana")  # the code showed that the email is hers
+    assert sign_in(ANA, NEW)
+
+
+def test_an_email_without_an_account_gets_the_same_answer_and_no_email(inbox):
+    accounts.sign_up(ANA)
+    assert accounts.send_code({"email": "ana@mail.pt"}) == accounts.send_code({"email": "rui@mail.pt"})
+    assert [to for to, _ in inbox] == ["ana@mail.pt"]
+    for email in ("ana@mail.pt", "rui@mail.pt"):
+        with pytest.raises(accounts.Problem, match="wrong or too old"):
+            use("AAAA-AAAA", email)
+
+
+def test_a_code_ends_after_five_wrong_tries_or_15_minutes(inbox, monkeypatch):
+    accounts.sign_up(ANA)
+    accounts.send_code({"email": "ana@mail.pt"})
+    accounts.send_code({"email": "ana@mail.pt"})  # too soon: only one email
+    assert len(inbox) == 1
+    for _ in range(accounts.WRONG):
+        with pytest.raises(accounts.Problem):
+            use("AAAA-AAAA")
+    with pytest.raises(accounts.Problem):
+        use(inbox[0][1])
+    later(monkeypatch, accounts.WAIT)
+    accounts.send_code({"email": "ana@mail.pt"})
+    later(monkeypatch, accounts.CODE_LASTS)
+    with pytest.raises(accounts.Problem):
+        use(inbox[1][1])
+    assert sign_in(ANA)  # and the password is still the same
+
+
+def test_after_too_many_wrong_passwords_a_code_opens_the_account(inbox):
+    accounts.sign_up(ANA)
+    for _ in range(accounts.WRONG):
+        with pytest.raises(accounts.Problem):
+            sign_in(ANA, "wrong password")
+    accounts.send_code({"email": "ana@mail.pt"})
+    use(inbox[0][1])
+    assert sign_in(ANA, NEW)
+
+
+def test_when_the_email_does_not_leave_the_person_can_ask_again(inbox, monkeypatch):
+    accounts.sign_up(ANA)
+    works = mail.send
+
+    def fails(*email):
+        raise TimeoutError
+    monkeypatch.setattr(mail, "send", fails)
+    with pytest.raises(accounts.Problem, match="could not be sent"):
+        accounts.send_code({"email": "ana@mail.pt"})
+    monkeypatch.setattr(mail, "send", works)
+    accounts.send_code({"email": "ana@mail.pt"})
+    assert len(inbox) == 1
+
+
+def test_two_addresses_in_one_are_refused():
+    with pytest.raises(accounts.Problem, match="email address"):
+        accounts.sign_up({**ANA, "email": "ana,rui@mail.pt"})
+
+
+def test_the_email_goes_to_gmail_with_the_password_of_the_app(monkeypatch):
+    calls = []
+
+    class Server:
+        def __init__(self, *address, **settings):
+            calls.append((address, settings["context"].check_hostname))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *error):
+            pass
+
+        def login(self, *who):
+            calls.append(who)
+
+        def send_message(self, message):
+            calls.append((message["To"], message["From"], message.get_content().strip()))
+    monkeypatch.setattr(mail.smtplib, "SMTP_SSL", Server)
+    monkeypatch.setattr(config, "EMAIL_ADDRESS", "team@gmail.com")
+    monkeypatch.setattr(config, "EMAIL_PASSWORD", "secret")
+    assert mail.ready()
+    mail.send("ana@mail.pt", "Your code", "Olá")
+    assert calls == [(("smtp.gmail.com", 465), True), ("team@gmail.com", "secret"),
+                     ("ana@mail.pt", "PadelBuddy <team@gmail.com>", "Olá")]

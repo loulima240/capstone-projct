@@ -2,6 +2,14 @@
 // written in the page's own file, with the data from Python and what to do when the user chooses something.
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// a field for a password, with a button to see what was written: seeing() makes the buttons work
+const secretField = (name, label, kind) => `<label class="secret">${label}<input name="${name}" type="password" ${kind === "new" ? 'minlength="8"' : ""} maxlength="100" autocomplete="${kind}-password" required><button type="button" class="plainb see" aria-label="Show the password">Show</button></label>`;
+const seeing = (box) => box.querySelectorAll(".see").forEach((b) => b.onclick = () => {
+  const input = b.previousElementSibling, hidden = input.type === "password";
+  input.type = hidden ? "text" : "password";
+  b.textContent = hidden ? "Hide" : "Show";
+  b.setAttribute("aria-label", `${b.textContent} the password`);
+});
 let people = {};  // code: name, from names.py
 let signedIn = false;  // whether the visitor has an account open
 const called = (player) => esc(people[player] || player);  // a new player is saved by name, not by code

@@ -96,7 +96,8 @@ Never commit `.env`. Git already ignores it.
 
 ### Accounts
 
-Accounts with email and password work without any setup, and can be deleted in Profile. "Continue with Google"
+Accounts with email and password work without any setup. In Profile, the password can be changed and the account
+deleted. "Continue with Google"
 shows only when the secrets of the app have the part below, with the id and the secret of an OAuth client made in
 the Google Cloud Console. On your computer the file is `.streamlit/secrets.toml`, which stays out of Git; online,
 it is the Secrets of Streamlit Cloud. `redirect_uri` has to be the address of the app followed by
@@ -110,6 +111,11 @@ client_id = "..."
 client_secret = "..."
 server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
 ```
+
+"Forgot your password?" emails a code when `EMAIL_ADDRESS` and `EMAIL_PASSWORD` are set: a Gmail account made only for
+the project, and an [app password](https://support.google.com/accounts/answer/185833) of that account, which needs
+2-Step Verification. To try it: `uv run python -m padelbuddy.mail you@example.com`. Without them, the page tells
+people to use Google, which also gives them back an account with the same email.
 
 ## Tests and evaluation
 
@@ -147,7 +153,7 @@ What happens when somebody writes to the coach:
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
-| `padelbuddy/accounts.py`, `web/visitor.py` | Signing up and in, and who is visiting |
+| `padelbuddy/accounts.py`, `mail.py`, `web/visitor.py` | Signing up and in, the email with a code, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
 | `padelbuddy/feedback.py` | What people report about the site; `uv run python -m padelbuddy.feedback` shows it |
 | `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
@@ -173,13 +179,15 @@ The app runs on [Streamlit Community Cloud](https://docs.streamlit.io/deploy/str
    ```toml
    ANTHROPIC_API_KEY = "..."
    MONGODB_URI = "..."
+   EMAIL_ADDRESS = "..."
+   EMAIL_PASSWORD = "..."
    LANGFUSE_PUBLIC_KEY = "..."
    LANGFUSE_SECRET_KEY = "..."
    LANGFUSE_TRACING_ENVIRONMENT = "production"
    TRACE_CONTENT = "false"
    ```
 
-   The four Langfuse lines are only needed for tracing.
+   The two email lines are only needed to recover passwords. The Langfuse lines are only needed for tracing.
 
 3. In MongoDB Atlas, under Network Access, allow `0.0.0.0/0`, because Streamlit has no fixed address. The database is
    then protected by its user and password, so use a strong password.
@@ -192,7 +200,8 @@ If a page shows an error right after an update, reboot the app from its menu in 
 - Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can delete
   the goals. A saved result can be corrected or deleted by who saved it, in the same visit, or by its player, signed in.
   Writing in Club needs an account. Do not save or write anything private.
-- The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
+- The app does not confirm an address when somebody signs up. The code for a forgotten password, or signing in with
+  Google, shows who really owns the email.
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
   users, unless `TRACE_CONTENT` is `true`.

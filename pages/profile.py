@@ -24,16 +24,26 @@ me = st.session_state.get("me")
 draw.full_window()
 profile = profile_page.page_data(me, recorded=me in players) if account or me in names else None
 result = draw.draw("profile", {"names": names, "me": profile, "email": account and account["email"],
-                               "deleting": st.session_state.get("deleting_account", False),
+                               "password": bool(account and account["password"]),
+                               "asking": st.session_state.get("profile_asking"),
+                               "note": st.session_state.pop("profile_note", None),
                                "problem": st.session_state.pop("profile_problem", None)}, key="profile")
 
 if action := result.act:
-    st.session_state.deleting_account = bool(action.get("delete"))  # deleting cannot be undone: ask first
+    # what is open under the email: "delete" asks first, because it cannot be undone; "password" is a form
+    st.session_state.profile_asking = action.get("ask")
     if action.get("leave"):
         visitor.leave()
     elif action.get("really") and account:
         accounts.delete(account)
         visitor.leave()
+    elif "password" in action and account:
+        try:
+            account = accounts.change_password(account, action)
+            visitor.enter(account, accounts.new_session(account["email"]))  # this browser stays signed in
+            st.session_state.profile_note = "Your password was saved. Any other browser has to sign in again."
+        except accounts.Problem as problem:
+            st.session_state.update(profile_problem=str(problem), profile_asking="password")
     elif "me" in action and account:
         try:
             visitor.enter(accounts.play_as(account, action["me"]))

@@ -63,7 +63,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `mail.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | The only modules that import the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -194,7 +194,11 @@ Everyone can look. To write, a person signs in, and what they write is always in
 `accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
 
 - **Passwords.** Only a scrypt hash is saved, with a salt of its own. After five wrong passwords in a row, the account
-  waits five minutes.
+  waits five minutes. New passwords that are easy to guess are refused, such as `12345678` or the person's own name.
+- **A forgotten password.** `mail.py` sends a code of eight characters to the email of the account, from a Gmail account
+  of the project. It works once, for 15 minutes, with five tries, and only its hash is saved. The page answers the same
+  whether the email has an account or not. This part shows only when the Gmail settings exist.
+- **A new password**, by the code or in Profile, signs out every other browser.
 - **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
   Cloud does not pass our cookies to the app. We save only the hash of the token.
 - **A tab left open.** Club, Coach, Results and Profile read the account again each time they run, so a tab cannot write
@@ -206,8 +210,9 @@ Everyone can look. To write, a person signs in, and what they write is always in
   Club go. The goals go too, unless they are of a player with recorded games. Results read from photos stay, because
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
-- **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
-  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them.
+- **Who owns an email.** Nobody confirms it when signing up, so that trying the app is quick. Google or a code shows
+  it later. Signing in with Google ends a password that was chosen before that, because it may be somebody else's.
+- **What is missing.** The first person to choose a recorded player keeps it, and nobody checks that it is really them.
 
 ## The data
 
@@ -284,7 +289,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
 | Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 36 of our 38 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
-| Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
+| Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and need an email account to recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
 | Our own HTML and JavaScript in Streamlit | A court with the shots on it, which the standard components do not offer | More code to maintain, in a second language |

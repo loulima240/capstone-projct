@@ -13,6 +13,9 @@ LANGFUSE_BASE_URL             a URL; https://cloud.langfuse.com the Langfuse reg
 LANGFUSE_TRACING_ENVIRONMENT  a name; default                   a tag on every trace, to filter
 TRACE_CONTENT                 true, false; false                true: traces hold what the user,
                                                                 the model and the tools wrote
+EMAIL_ADDRESS                 a Gmail address; none             with its password: the app can email
+                                                                a code to who forgot the password
+EMAIL_PASSWORD                a Gmail app password; none        keep it secret
 Set in code, below: EFFORT, MAX_TOKENS, FILE_MAX_TOKENS, MAX_ROUNDS, MAX_TEXT, MAX_FILE, MAX_RETRIES,
 APP_NAME, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
 """
@@ -57,6 +60,8 @@ DATA_DIR = ROOT / "data"  # the files, used when MONGODB_URI is not set
 GAMES_FILE = DATA_DIR / "padel_games.xlsx"  # the games data
 MONGODB_URI = os.getenv("MONGODB_URI", "")
 MONGODB_DATABASE = "padelbuddy"
+EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS", "")
+EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD", "").replace(" ", "")  # Google shows it in groups of four
 
 # tracing
 

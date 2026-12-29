@@ -5,7 +5,7 @@ accounts.py checks what was written, web/welcome.js draws the page. It reads no 
 import streamlit as st
 from pymongo.errors import PyMongoError
 
-from padelbuddy import accounts
+from padelbuddy import accounts, mail
 from web import draw, visitor
 
 st.session_state.welcomed = True  # from now on, Home opens as usual
@@ -14,7 +14,8 @@ if st.session_state.get("account"):
     draw.go(came_from if came_from in ("club", "coach", "results") else "home", "welcome")
 
 draw.full_window()
-result = draw.draw("welcome", {"google": visitor.google_ready(),
+result = draw.draw("welcome", {"google": visitor.google_ready(), "emails": mail.ready(),
+                               "sent": st.session_state.pop("welcome_sent", False),
                                "problem": st.session_state.pop("welcome_problem", None)}, key="welcome")
 
 if action := result.act:
@@ -23,7 +24,12 @@ if action := result.act:
         st.stop()
     fields = {key: value for key, value in action.items() if key != "do"}
     try:
-        account = accounts.sign_up(fields) if action["do"] == "sign_up" else accounts.sign_in(fields)
+        if action["do"] == "send_code":
+            accounts.send_code(fields)
+            st.session_state.welcome_sent = True
+            st.rerun()
+        account = {"sign_up": accounts.sign_up, "sign_in": accounts.sign_in,
+                   "use_code": accounts.use_code}[action["do"]](fields)
         token = accounts.new_session(account["email"])
     except accounts.Problem as problem:
         st.session_state.welcome_problem = str(problem)

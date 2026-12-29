@@ -8,8 +8,10 @@ function render(root, data, on) {
   <section class="you">${menu("Profile")}<div class="in youin">
     <div><h1>Your padel,<br>on one card</h1><p>${!data.account ? "Say which player you are. Players, Matches, Coach and Results then open on you." : s ? "This player is yours. In the Club, only you write in this name." : "Were your matches recorded? Say which player you are, and this card fills with your numbers."}</p>
       <div class="go">${picker("pb-me", data.account && !s ? "Find me in the matches" : m ? "Change player" : "Choose your player")}${data.account ? "" : '<button class="next" data-page="Welcome">Create an account</button>'}</div>
-      ${data.account ? `<p class="signed">Signed in as ${esc(data.email)}. <button class="plainb" id="pb-leave">Sign out</button> ${data.deleting ? "" : '<button class="plainb" id="pb-delete">Delete my account</button>'}</p>
-      ${data.deleting ? `<div class="sure" role="alert"><strong>Delete your account? This cannot be undone.</strong><p>Your email, ${s ? "" : "your goals, "}your card, your games and your messages in the Club are deleted. Results saved from photos stay: delete them first in Results.</p><button id="pb-really">Yes, delete</button><button id="pb-keep">No, keep it</button></div>` : ""}` : ""}${data.problem ? `<p class="toast" role="alert">${esc(data.problem)}</p>` : ""}</div>
+      ${data.account ? `<p class="signed">Signed in as ${esc(data.email)}. <button class="plainb" id="pb-leave">Sign out</button> ${data.asking ? "" : `<button class="plainb" id="pb-pass">${data.password ? "Change password" : "Choose a password"}</button> <button class="plainb" id="pb-delete">Delete my account</button>`}</p>
+      ${data.asking === "password" ? `<form class="newpass">${data.password ? secretField("old", "The password you have now", "current") : "<p>You sign in with Google. With a password too, you can also sign in with your email.</p>"}${secretField("password", "New password, 8 characters or more", "new")}
+        <div class="go"><button>Save password</button><button type="button" id="pb-keep">Cancel</button></div></form>` : ""}
+      ${data.asking === "delete" ? `<div class="sure" role="alert"><strong>Delete your account? This cannot be undone.</strong><p>Your email, ${s ? "" : "your goals, "}your card, your games and your messages in the Club are deleted. Results saved from photos stay: delete them first in Results.</p><button id="pb-really">Yes, delete</button><button id="pb-keep">No, keep it</button></div>` : ""}` : ""}${data.problem ? `<p class="toast" role="alert">${esc(data.problem)}</p>` : ""}${data.note ? `<p class="toast" role="status">${esc(data.note)}</p>` : ""}</div>
     <div class="holder"><div class="card"><div class="face">
       <svg viewBox="0 0 400 560" aria-hidden="true" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="3"><path d="M40 -20V580M360 -20V580M40 130H360M200 130V430M40 430H360"/></svg>
       <div class="r"><b>${above[0]}</b><span>${above[1]}</span></div><i class="pball"></i>
@@ -29,8 +31,11 @@ function render(root, data, on) {
   holder.onpointerleave = () => { card.style.transform = ""; };
   root.querySelector("#pb-me").onclick = () => findPlayer(root, (me) => on.act({ me }), { title: "Which player are you?", players: data.names, chosen: m ? m.name : null, more: m && !data.account ? [["", "Nobody"]] : [] });
   root.querySelector("#pb-leave")?.addEventListener("click", () => on.act({ leave: true }));
-  for (const [id, action] of [["delete", { delete: true }], ["keep", { delete: false }], ["really", { really: true }]]) {
+  for (const [id, action] of [["pass", { ask: "password" }], ["delete", { ask: "delete" }], ["keep", { ask: null }], ["really", { really: true }]]) {
     root.querySelector(`#pb-${id}`)?.addEventListener("click", () => on.act(action));
   }
+  seeing(root);
+  const form = root.querySelector(".newpass");
+  if (form) form.onsubmit = (e) => { e.preventDefault(); on.act(Object.fromEntries(new FormData(form))); };
   root.querySelectorAll("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
 }
