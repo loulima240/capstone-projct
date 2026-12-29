@@ -138,10 +138,10 @@ if config.MONGODB_URI:
         # bad auth: check the user and password under Database Access.
         check("MongoDB connection", False, type(e).__name__ + ": " + str(e)[:120])
 else:
-    print("[--  ] MongoDB not set: the games and goals are read from data/")
+    print("[--  ] MongoDB not set")
     found = config.GAMES_FILE.exists()
-    if not check("games data in data/", found, "" if found else f"no {config.GAMES_FILE.name}"):
-        print("       set MONGODB_URI in .env, or copy the file into data/ (ask the team for one of them)")
+    if not check("games data", found, "" if found else "the games are in our MongoDB database"):
+        print("       paste its address after MONGODB_URI= in .env")
 
 print("=" * 60)
 print("ALL GOOD" if ok else "SOMETHING IS MISSING - see the FAIL lines above")

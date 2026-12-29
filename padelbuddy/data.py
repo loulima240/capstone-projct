@@ -80,7 +80,7 @@ def from_mongodb():
 @cache  # reading the file is slow: once per file
 def read_file(path):
     if not path.exists():
-        raise FileNotFoundError(f"No data at {path}. Copy padel_games.xlsx into the data/ folder.")
+        raise FileNotFoundError(f"No data at {path}. Set MONGODB_URI in .env: the games are in the database.")
     return pd.read_excel(path, sheet_name=RAW_TABLES)
 
 
