@@ -1,7 +1,8 @@
-// The questions of the help, for each page of the menu: three to five a page. To give help to a new page, add
-// its name here: help.js puts the ? in its menu. `ask` is the question, `answer` a short answer, and `at` says
-// which part of the page it is about, as in style.css; with a comma, it is the first one that is on the screen.
-// Written as JSON (names in quotes, no comma after the last one), so that tests/test_help.py can read it.
+// The questions of the help, three to five for each page of the menu. To add help to a new page, add its
+// name here, and help.js puts the ? in its menu. `ask` is the question, `answer` is a short answer, and
+// `at` is a CSS selector for the part of the page. If it has a comma, we use the first one that is on the
+// screen. It is written as JSON (names in quotes, no comma after the last one), so that
+// tests/test_help.py can read it.
 const HELP = {
   "Home": [
     { "ask": "Where do I find my matches?", "at": ".front .go [data-find], .search",

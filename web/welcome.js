@@ -1,6 +1,7 @@
-// The Welcome page: what a new player can do from the first day. The window to create the account is in account.js.
+// The Welcome page, with what a new player can do from the first day. The window to create the account is
+// in account.js.
 
-// two rallies, only to show the game: [figure, shot, x, z] in metres
+// Two rallies, only to show the game. Each shot is [figure, shot, x, z] in metres.
 const OPENING = [
   { winner: true, shots: [[0, "serve", 1.8, 7.4], [2, "backhand_lob", -2.8, -8.4], [0, "overhead", 1.2, 4.6], [3, "backhand", 3, -8], [1, "forehand_volley", -2, 2.6], [2, "forehand", -2.4, -8.6], [1, "backhand_volley", -1.6, 2.4], [3, "forehand_lob", 2.6, -7.8], [0, "smash", 1.4, 4]] },
   { winner: true, shots: [[2, "serve", -1.8, -7.4], [1, "forehand", -2.6, 8.4], [2, "forehand_volley", -1.6, -2.6], [0, "backhand_lob", 2.8, 8.2], [3, "overhead", 1.8, -4.4], [1, "backhand", -3, 8], [3, "forehand_volley", 2, -2.4]] },
@@ -10,7 +11,7 @@ const LATER = ["Where on the court you hit each shot", "What to practise next, c
 
 function render(root, data, on) {
   const open = root.querySelector("dialog.account");
-  if (open) {  // the answer to the form: what was written stays
+  if (open) {  // the form got an answer, so we keep what was written
     root.querySelector(".pb").classList.remove("going");
     open.answer(data.problem);
     return;

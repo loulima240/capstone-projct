@@ -1,4 +1,5 @@
-"""What the Players page receives, and that the page opens: two small games, no real data, no network."""
+"""Tests the data that the Players page receives, and that the page opens. It uses two small games,
+without real data or network."""
 from pathlib import Path
 
 import pandas as pd
@@ -25,7 +26,8 @@ def forget():
 
 @pytest.fixture(autouse=True)
 def two_games(tmp_path, monkeypatch):
-    # G1: P1+P2 beat P3+P4, 2 sets to 0. G2, the newest: P3+P5 lose to P1+P2. P4 and P5 hit no shot.
+    # In G1, P1 and P2 beat P3 and P4 by 2 sets to 0. In G2, the newest, P3 and P5 lose to P1 and P2. P4
+    # and P5 hit no shot.
     line_ups = {"G1": ["P1", "P2", "P3", "P4"], "G2": ["P3", "P5", "P1", "P2"]}
     tables = {
         "jogos": pd.DataFrame({"relatorio": ["G1", "G2"],

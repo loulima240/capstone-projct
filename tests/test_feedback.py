@@ -1,4 +1,4 @@
-"""What people report about the site: what is saved, and what is refused."""
+"""Tests the reports about the site, both what is saved and what is refused."""
 import re
 
 import pytest
@@ -10,7 +10,7 @@ from web import feedback as window
 
 
 class SessionState(dict):
-    """st.session_state outside the app: a dict that also takes its keys as attributes."""
+    """Works like st.session_state outside the app, a dict where the keys are also attributes."""
     __getattr__, __setattr__ = dict.__getitem__, dict.__setitem__
 
 

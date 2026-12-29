@@ -1,6 +1,6 @@
-// The Coach page: the conversation, the goals and the questions that wait for Yes or No.
+// The Coach page, with the conversation, the goals and the questions that wait for Yes or No.
 
-// The few things of Markdown the coach writes: paragraphs, lists and bold.
+// The coach only uses a few things from Markdown, which are paragraphs, lists and bold.
 const prose = (text) => text.split("\n").filter((line) => line.trim()).map((line) => {
   const item = /^\s*([-*•]|\d+\.)\s+/.test(line);
   const words = esc(line.replace(/^\s*(#+|[-*•])\s+/, "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
@@ -16,7 +16,8 @@ const chart = (c) => {
     <span>${esc(name)}</span><i><u style="width:${value / top * 100}%"></u></i><b>${value.toFixed(1)}%</b></div>`).join("")}</div>`;
 };
 
-// A message that went out of the court: too long, or with an order to the AI. It never says who wrote the order.
+// The message that replaces one that was too long or had an order to the AI. It never says who wrote the
+// order.
 const OUT = {
   long: ["That message went over the fence.", ""],
   order: ["That order is out.", "This message has a text that gives orders to the AI. If you pasted it, check where it came from. Nothing is deleted without your Yes."],
@@ -26,7 +27,7 @@ const message = (m, cartoon) => m.role === "user" ? `<div class="me">${esc(m.con
   : `<div class="it">${m.out ? outCard(cartoon, `out-${m.out}`, OUT[m.out][0], OUT[m.out][1] || m.content) : ""}${m.out === "long" ? "" : prose(m.content)}${(m.charts || []).map(chart).join("")}
     ${m.tools.length ? `<details><summary>What the coach looked at (${m.tools.length})</summary><ul>${m.tools.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}</div>`;
 
-// The question on the first line, and what a yes deletes on the others, if there are any.
+// The first line is the question, and the others, if there are any, are what will be deleted.
 const question = (q) => {
   const [first, ...rows] = q.split("\n");
   return `<b>${esc(first)}</b>${rows.length ? `<ul tabindex="0" aria-label="What is deleted">${rows.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}`;
@@ -69,7 +70,8 @@ function render(root, data, on) {
     input.value = "";
     ask(text);
   };
-  // show the last question at the top, so that a long answer is read from its start; a Yes or No is at the end
+  // We show the last question at the top, so that a long answer is read from the start. A Yes or No is at
+  // the end.
   const last = all(".me,.out-long").pop(), phone = matchMedia("(max-width:1000px)").matches;
   if (data.questions.length) root.querySelector(phone ? "main" : ".ask1").scrollIntoView({ block: "end" });
   else if (last && phone) last.scrollIntoView({ block: "start" });

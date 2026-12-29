@@ -1,8 +1,8 @@
 """
-Results: the user uploads a photo or PDF of padel results, Claude reads it (documents.py), the code
-checks it (schemas.check), and nothing is saved until the user clicks Save: the matches of everyone on it,
-or of one player. The user does not have to be one of them.
-results_page.py does the work, web/results.js draws the photo, the form and the saved results.
+Results page. The user uploads a photo or PDF of padel results, Claude reads it (documents.py) and the code
+checks it (schemas.check). Nothing is saved until the user clicks Save, and they can save the matches of
+everyone on it or of one player. The user doesn't have to be one of them.
+results_page.py does the work, and web/results.js draws the photo, the form and the saved results.
 """
 import base64
 import datetime
@@ -21,26 +21,26 @@ tracing.setup()
 
 
 def saved_note(words):
-    """What the page says after saving: a match that was already there is not saved twice."""
+    """Returns the message after saving. A match that was already there is not saved twice."""
     added = len(results.all_results()) - len(rows)
     return words.format(added) if added else "These matches were already saved. Nothing was added."
 
 
-# What the user is doing, kept when they open another page.
+# What the user is doing. We keep it when they open another page.
 page = st.session_state.setdefault("results", {
-    "file": None,  # the photo or PDF: its name, media type and content (a data URL)
+    "file": None,  # the photo or PDF, with its name, media type and content (a data URL)
     "photo": None,  # what was read from it, a schemas.ResultsPhoto
     "reading": False, "name": None,  # whose matches to save: a name on the photo, or EVERYONE
     "who": None,  # whose saved results are shown
     "editing": None, "deleting": None,  # the id of a saved result
-    "visit": [],  # the ids of the results saved in this visit: they can be corrected and deleted
+    "visit": [],  # the ids of the results saved in this visit, which can be corrected and deleted
     "note": None, "problems": []})
 account = visitor.account()
-owner = account["player"] if account else None  # not the player chosen in Profile by who has no account
+owner = account["player"] if account else None  # we don't use the player chosen in Profile without an account
 results, today = store.make_results(), datetime.date.today()
 rows = results.all_results()
 saved_names = sorted({row["player"] for row in rows})
-with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
+with draw.loading("Reading the games..."):  # only the first time, because data.py keeps the tables
     players = [row["player"] for row in tools.run_tool("list_players", {}, None).get("players", [])]
 if page["who"] not in saved_names:
     page["who"] = st.session_state.get("me") if st.session_state.get("me") in saved_names else None
@@ -48,7 +48,7 @@ if page["who"] not in saved_names:
 photo = page["photo"]
 read = photo and {
     "kind": photo.kind, "event": photo.event, "date": str(photo.date or today),
-    "order": photo.order_to_ai,  # a text in the file that gives the AI an order: only shown, never followed
+    "order": photo.order_to_ai,  # an order to the AI written in the file, we show it but never follow it
     "problems": schemas.check_photo(photo, today), "names": results_page.names_on(photo),
     "matches": results_page.all_matches(photo) if page["name"] == results_page.EVERYONE
     else results_page.my_matches(photo, page["name"]) if page["name"] else []}
@@ -96,7 +96,7 @@ if action := result.act:
             if not page["problems"]:
                 page.update(editing=None, who=names.code(action["fields"]["player"].strip()),
                             note="The result was changed, in every copy of this match that you can correct.")
-        case "delete":  # deleting cannot be undone, so the page asks first
+        case "delete":  # this can't be undone, so the page asks first
             page.update(deleting=int(action["id"]), editing=None)
         case "answer":
             if action["yes"] and page["deleting"] is not None:
@@ -105,13 +105,13 @@ if action := result.act:
             page["deleting"] = None
     st.rerun()
 
-if page["reading"]:  # the photo is already on the screen: now the AI reads it
-    page["reading"] = False  # first: a second run must not read it again
+if page["reading"]:  # the photo is already on the screen, so now the AI reads it
+    page["reading"] = False  # we change this first, so that a second run doesn't read it again
     try:
         media_type = documents.MEDIA_TYPES[Path(page["file"]["name"]).suffix.lower()]
         content = base64.b64decode(page["file"]["url"].split(",", 1)[1])
         page["photo"] = documents.read_results(content, media_type)
         page["name"] = results_page.EVERYONE  # until the user chooses only one player
-    except Exception as error:  # the page stays up and says what went wrong
+    except Exception as error:  # the page stays open and shows what went wrong
         page.update(file=None, problems=["The file could not be read. " + llm.explain(error)])
     st.rerun()

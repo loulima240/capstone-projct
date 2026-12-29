@@ -1,4 +1,5 @@
-"""What the Profile page receives: a player with games, and a new one with only results from photos."""
+"""Tests the data that the Profile page receives, for a player with games and for a new one with only
+photo results."""
 import pytest
 
 from padelbuddy import config, leaders, player_summary, profile_page, store

@@ -1,6 +1,7 @@
-// The Results page: a photo, what was read from it, and the results saved so far.
+// The Results page, with a photo, what was read from it, and the results saved so far.
 
-// The rules of schemas.py, only to show a problem while the user types: Python checks again before it saves.
+// The rules of schemas.py, only to show a problem while the user types. Python checks again before
+// saving.
 const setWinner = ([a, b]) => {
   const high = Math.max(a, b), low = Math.min(a, b);
   const finished = (high === 6 && high - low >= 2) || (high === 7 && (low === 5 || low === 6)) || (high === 10 && low <= 8) || (high > 10 && high - low === 2);
@@ -15,7 +16,8 @@ function judge(score) {
   return Math.max(mine, sets.length - mine) < 2 ? { problem: "Nobody won two sets" } : { won: mine >= 2 };
 }
 
-// A file as {name, url}. A big photo is made smaller first: it is read as well, and faster.
+// Returns a file as {name, url}. A big photo is made smaller first, because it is faster and Claude reads
+// it just as well.
 async function load(file) {
   const url = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(file); });
   const image = file.type.startsWith("image/") && await createImageBitmap(file).catch(() => null);
@@ -33,7 +35,7 @@ const SHEET = `<svg viewBox="0 0 520 360" role="img" aria-label="A score sheet">
   <path d="M26 ${148 + i * 104}h200M26 ${168 + i * 104}h150" stroke="#1456c4" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M26 ${192 + i * 104}h468" stroke="#07142e" stroke-width="2"/>`).join("")}</g></svg>`;
 
 const cut = (text) => text.length > 300 ? text.slice(0, 300) + "…" : text;
-const yours = (r, data) => r.player === data.owner || data.visit.includes(r.id);  // Python checks it again
+const yours = (r, data) => r.player === data.owner || data.visit.includes(r.id);  // Python checks this again
 const shortDay = (date) => new Date(date + "T12:00").toLocaleString("en", { day: "numeric", month: "short", year: "numeric" });
 const field = (id, name, label, value, more = "") => `<label ${more}>${label}<input id="${id}" name="${name}" value="${esc(value || "")}" ${name === "date" ? 'type="date"' : ""}></label>`;
 
@@ -104,7 +106,7 @@ function render(root, data, on) {
   }
 
   if (!$(".save")) return;
-  // what the user typed is kept while the page draws itself again or another page is open
+  // We keep what the user typed when the page is drawn again or another page is open.
   const form = $(".checkit"), inputs = [...form.querySelectorAll("input[id],select[id]")], key = JSON.stringify([p.event, p.matches, data.name]);
   if (window.pbDraft?.key === key) inputs.forEach((i) => { const kept = window.pbDraft[i.id]; if (kept !== undefined) i[i.type === "checkbox" ? "checked" : "value"] = kept; });
   let ready = [];

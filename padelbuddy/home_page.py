@@ -1,6 +1,6 @@
 """
-What there is to do, on the Home page of who has an account: the next game in the Club, what to practise
-and what came last. For a new player, each one is the first step instead (web/home.js draws them).
+What someone with an account has to do, for the Home page. It shows the next game in the Club, what to
+practise and the last match. A new player sees the first steps instead (web/home.js draws them).
 """
 import json
 import sys
@@ -10,7 +10,8 @@ from padelbuddy.player_page import read
 
 
 def next_game(player):
-    """The player's next game in the Club, or the first one of others with a free seat, or None."""
+    """Returns the player's next game in the Club. If there is none, returns the first game of other
+    players with a free seat, or None."""
     games = club_page.open_games(store.make_club())
     mine = [game for game in games if player in game["seats"]]
     free = [game for game in games if None in game["seats"]]
@@ -22,7 +23,8 @@ def next_game(player):
 
 
 def practice(player):
-    """The newest goal the player saved, and the shot to practise if there are recorded games."""
+    """Returns the newest goal that the player saved, and the shot to practise if there are recorded
+    games."""
     goals = [goal["goal"] for goal in store.make_store().all_goals() if goal["player"] == player]
     weak = None
     if player in names.NAMES:
@@ -34,7 +36,7 @@ def practice(player):
 
 
 def last_match(player):
-    """The newest recorded match of the player, or None."""
+    """Returns the newest recorded match of the player, or None."""
     rows = match_page.match_rows(player) if player in names.NAMES else []
     if not rows:
         return None
@@ -51,5 +53,5 @@ def to_do(player):
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.home_page P67
+    # To test it:  uv run python -m padelbuddy.home_page P67
     print(json.dumps(to_do(sys.argv[1]), indent=1))

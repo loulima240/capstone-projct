@@ -1,4 +1,4 @@
-// The Profile page: the user's player on a card, and what the app keeps for them.
+// The Profile page, with the user's player on a card and what the app saves for them.
 function render(root, data, on) {
   const m = data.me, s = m && m.stats, played = m ? m.won + m.lost : 0;
   const facts = s ? [[`${s.overall.won_points_pct.toFixed(1)}%`, "points won"], [`${s.overall.won_games}/${s.overall.games}`, "matches won"],

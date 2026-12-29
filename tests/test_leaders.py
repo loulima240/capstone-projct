@@ -1,4 +1,4 @@
-"""The table of leaders, with three players and no real data."""
+"""Tests the table of leaders with three players, without the real data."""
 import pandas as pd
 import pytest
 
@@ -7,7 +7,7 @@ from padelbuddy import features, leaders
 
 @pytest.fixture(autouse=True)
 def season(monkeypatch):
-    # A and B play two games, C only one. B never makes an error.
+    # A and B play two games and C only one. B never makes an error.
     tables = {
         "jogadores": pd.DataFrame({
             "relatorio": ["G1", "G2", "G1", "G2", "G1"], "jogador": ["A", "A", "B", "B", "C"],

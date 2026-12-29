@@ -1,10 +1,11 @@
-// The window to report a problem or give an idea. It is a component of its own, over the page: a button with
-// data-report, in any page, sends "pb-report" to the document, and this file opens the window. Closing it keeps
-// what was written. Python answers in `answer`, with the number of the report, and what is wrong, if anything is.
+// The window to report a problem or give an idea. It is a separate component, over the page. Any button
+// with data-report sends "pb-report" to the document, and this file opens the window. If it is closed,
+// the text stays there. Python answers in `answer`, with the number of the report and what is wrong, if
+// there is something.
 
 const KINDS = { problem: ["Something is broken", "What happened?", "What did you do, and what did you expect to see?"],
   idea: ["I have an idea", "What is your idea?", "What would you like the site to do?"] };
-// Welcome and Friend are names of pages in the code, and the site never shows them: the list says what they are for
+// The site never shows the names Welcome and Friend, so the list says what those pages are for.
 const SAID = { Welcome: "Sign up or sign in", Friend: "The link of a friend" };
 const option = (p) => `<option value="${p}">${SAID[p] || p}</option>`;
 
@@ -54,7 +55,7 @@ function create(data) {
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    if (box.number) return;  // one click, one report
+    if (box.number) return;  // one click sends only one report
     box.number = Date.now();
     waiting(true);
     $(".bad").textContent = "";
@@ -62,7 +63,7 @@ function create(data) {
   };
   box.querySelectorAll(".shut,.cross,[data-close]").forEach((b) => b.onclick = () => box.close());
   box.onclick = (e) => { if (e.target === box) box.close(); };  // outside the window
-  box.onkeydown = (e) => e.stopPropagation();  // the / of the page does not open the list of players
+  box.onkeydown = (e) => e.stopPropagation();  // so that / doesn't open the list of players
   return box;
 }
 

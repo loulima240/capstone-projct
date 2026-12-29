@@ -1,9 +1,9 @@
 """
-Tracing with the Langfuse SDK, the only module that imports it. Follows Week 7 and the
+Tracing with Langfuse. This is the only module that imports its SDK. It follows Week 7 and the
 professor's tracing.py:
-- one trace per message: the agent turn is the root, every model call and tool call nests in it;
-- a turn that ends without an answer, and a tool that fails, are marked ERROR with a short name;
-- what the user wrote is recorded only with TRACE_CONTENT=true (off for real users).
+- there is one trace per message. The agent turn is the root, and the model and tool calls are inside it;
+- if a turn ends without an answer or a tool fails, it is marked ERROR with a short name;
+- what the user wrote is only recorded with TRACE_CONTENT=true (it is off for real users).
 """
 import contextlib
 
@@ -13,9 +13,9 @@ from padelbuddy import config
 
 
 def setup():
-    """At start: the process's one Langfuse client, which get_client() returns from now on."""
+    """Creates the Langfuse client when the app starts. After this, get_client() always returns it."""
     Langfuse(
-        # Stand-in keys when there are none: without a key, every get_client() warns.
+        # Without keys we send "none", because an empty key gives a warning on every get_client().
         public_key=config.LANGFUSE_PUBLIC_KEY or "none",
         secret_key=config.LANGFUSE_SECRET_KEY or "none",
         base_url=config.LANGFUSE_BASE_URL,
@@ -25,13 +25,13 @@ def setup():
 
 
 def _content(value):
-    return value if config.TRACE_CONTENT else None  # None: the SDK leaves the field out
+    return value if config.TRACE_CONTENT else None  # with None, the SDK leaves the field out
 
 
 @contextlib.contextmanager
 def _observe(**fields):
-    """One step of a trace. An exception is recorded by its type only, and raised again after the step is
-    closed: left to itself, the SDK records its message too, which can hold what the user wrote."""
+    """One step of a trace. If there is an exception we only record its type, and raise it again after the
+    step is closed. The SDK would also record the message, which can have what the user wrote."""
     failed = None
     with get_client().start_as_current_observation(**fields) as step:
         try:
@@ -45,28 +45,29 @@ def _observe(**fields):
 
 @contextlib.contextmanager
 def agent_turn(message, conversation_id=None):
-    """The root of one message's trace."""
+    """The root of the trace of one message."""
     with (
         _observe(as_type="agent", name="padelbuddy_coach", input=_content(message)) as turn,
-        propagate_attributes(session_id=conversation_id),  # this one and every child
+        propagate_attributes(session_id=conversation_id),  # for this step and the ones inside it
     ):
         yield turn
 
 
 def end_turn(turn, outcome, rounds, reply):
-    """How the turn ended. Anything but an answer is ERROR, so a filter on level finds it."""
-    failed = outcome not in (None, "answer")  # None: an exception ended it, and it is recorded
+    """Records how the turn ended. Anything that is not an answer is ERROR, so we can filter by level."""
+    failed = outcome not in (None, "answer")  # None is an exception, already recorded
     turn.update(output=_content(reply or ""), metadata={"outcome": outcome, "rounds": rounds},
                 level="ERROR" if failed else None, status_message=outcome if failed else None)
 
 
 def model_call(model, sent):
-    """One request to the model, as a generation."""
+    """One request to the model, recorded as a generation."""
     return _observe(as_type="generation", name="messages.create", model=model, input=_content(sent))
 
 
 def model_result(generation, model, text, calls, tokens_in, tokens_out):
-    """The model that answered and the tokens billed, which Langfuse turns into a cost."""
+    """Records the model that answered and the tokens we pay for. Langfuse uses them to calculate the
+    cost."""
     output = {"text": text, "calls": calls} if calls else text
     generation.update(model=model, output=_content(output),
                       usage_details={"input": tokens_in, "output": tokens_out})
@@ -81,11 +82,11 @@ def tool_result(span, result):
 
 
 def tool_failed(kind):
-    """Mark the running tool failed, with a short fixed name such as unknown_tool."""
+    """Marks the tool that is running as failed, with a short fixed name such as unknown_tool."""
     get_client().update_current_span(level="ERROR", status_message=kind)
 
 
 def confirmation(question, approved):
-    """The user's answer to a tool's question. A "no" is an outcome, not an error."""
+    """Records the user's answer to a tool's question. A "no" is a normal result and not an error."""
     answer = "waiting" if approved is None else "approved" if approved else "declined"
     get_client().update_current_span(metadata={"confirmation": answer, "question": _content(question)})

@@ -1,13 +1,13 @@
 """
-Friend: what a person sees when they open the link of a friend. Who has no account creates one here, or signs
-in, and the two are friends. friends.py keeps the rules, web/friend.js draws the page.
+Friend page, which opens with a friend's link. Someone without an account creates one here, or signs in, and
+then the two are friends. friends.py has the rules and web/friend.js draws the page.
 """
 import streamlit as st
 
 from padelbuddy import friends
 from web import draw, visitor
 
-st.session_state.welcomed = True  # this is their first page: Home does not send them to Welcome
+st.session_state.welcomed = True  # this is their first page, so Home doesn't send them to Welcome
 code = st.query_params.get("code") or st.session_state.get("friend_code")
 account = visitor.account()
 me, host = account["player"] if account else None, friends.host(code)

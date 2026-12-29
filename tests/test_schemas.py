@@ -1,4 +1,4 @@
-"""The rules of padel in check(): no model, no network."""
+"""Tests the rules of padel in check(), without the model or network."""
 import datetime
 
 import pytest

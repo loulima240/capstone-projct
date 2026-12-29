@@ -1,7 +1,7 @@
 """
-Friends in the Club: a personal link to invite people, and who is online.
-Who opens the link and says yes is a friend of who sent it, both ways: there are no requests to wait for.
-Only friends see when a player is online, which means that they used the site in the last two minutes.
+Friends in the Club, with a personal link to invite people and a sign of who is online.
+When someone opens the link and says yes, the two players become friends. There are no requests to accept.
+Only friends can see that a player is online, which means they used the site in the last two minutes.
 """
 import datetime
 import secrets
@@ -9,13 +9,14 @@ import secrets
 from padelbuddy import store
 from padelbuddy.accounts import now
 
-WORKS = datetime.timedelta(days=8)  # a link that is up to a day old is shown again, so it works for 7 or more
+WORKS = datetime.timedelta(days=8)  # we show the same link for a day, so it works for 7 days or more
 SAME_LINK = datetime.timedelta(days=1)
 ONLINE = datetime.timedelta(minutes=2)
 
 
 def link_code(player):
-    """The code of the player's link. A new one each day, and the ones already sent still work."""
+    """Returns the code of the player's link. There is a new one each day, and the ones already sent still
+    work."""
     links = store.make_friends()
     code = links.newest_link(player, now() + WORKS - SAME_LINK)
     if code is None:
@@ -25,7 +26,7 @@ def link_code(player):
 
 
 def host(code):
-    """Who sent this link, or None if it is too old or was never made."""
+    """Returns who sent this link, or None if it is too old or doesn't exist."""
     link = store.make_friends().link(str(code))
     return link["player"] if link and link["until"] > now() else None
 
@@ -40,12 +41,12 @@ def accept(code, player):
 
 
 def here(player):
-    """The player is using the site now."""
+    """Saves that the player is using the site now."""
     store.make_friends().see(player, now())
 
 
 def of(player):
-    """The friends of a player, as {friend: whether they are online}."""
+    """Returns the friends of a player, as {friend: True if they are online}."""
     records = store.make_friends()
     friends = records.friends(player)
     seen = records.seen(friends)

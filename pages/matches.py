@@ -1,14 +1,14 @@
 """
-Matches: one match's result, what separated the two teams and what each player did.
-match_page.py works out the numbers, web/matches.js draws them.
+Matches page, with the result of one match, what separated the two teams and what each player did.
+match_page.py calculates the numbers and web/matches.js draws them.
 """
 import streamlit as st
 
 from padelbuddy import match_page, tools
 from web import draw
 
-with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
-    listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads: nothing to confirm
+with draw.loading("Reading the games..."):  # only the first time, because data.py keeps the tables
+    listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads, so nothing to confirm
 if "error" in listed:
     st.title("Matches")
     draw.no_games()
@@ -27,7 +27,7 @@ with draw.loading("Reading the shots..."):  # only the first time for each match
     match = match_page.page_data(st.session_state.matches_match)
 result = draw.draw("matches", {"names": names, "of": player, "match": match, "list": rows,
                                "newcomer": bool(me) and me not in names}, key="matches")
-if result.only is not None:  # an empty text: the matches of all players
+if result.only is not None:  # with an empty text we show the matches of all players
     st.session_state.matches_player = result.only or None
     st.session_state.matches_match = None
     st.rerun()

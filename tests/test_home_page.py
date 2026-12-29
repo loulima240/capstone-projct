@@ -1,4 +1,4 @@
-"""What there is to do on Home: for a player with recorded matches, and for a new one."""
+"""Tests what there is to do on Home, for a player with recorded matches and for a new one."""
 import datetime
 
 import pytest

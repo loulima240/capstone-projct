@@ -1,4 +1,5 @@
-"""The accounts: signing up and in, staying signed in, and one player for each account."""
+"""Tests the accounts, which includes signing up and in, staying signed in, and one player for each
+account."""
 import datetime
 from types import SimpleNamespace
 
@@ -39,7 +40,7 @@ def test_the_password_and_the_token_are_never_saved():
 @pytest.mark.parametrize("change, words", [
     ({"name": "An"}, "3 to 40"),
     ({"email": "ana"}, "email"),
-    ({"email": {"$ne": None}}, "email"),  # not a text: a search of MongoDB
+    ({"email": {"$ne": None}}, "email"),  # not a text, it is a MongoDB search
     ({"password": "short"}, "8 to 100"),
 ])
 def test_what_is_wrong_is_said_in_words(change, words):
@@ -137,21 +138,21 @@ def test_what_is_in_the_club_goes_with_the_account_to_its_new_player():
     ana = accounts.sign_up(ANA)
     club, _ = club_of(ana)
     ana = accounts.play_as(ana, "P07")
-    accounts.play_as(ana, "P07")  # the same again changes nothing
+    accounts.play_as(ana, "P07")  # doing it again changes nothing
     assert "Ana Silva" not in str([club.people(), club.games(), club.messages(0, 9)])
     assert {"player": "P07", "about": "Evenings"} in club.people()
     assert [game["seats"][:2] for game in club.games()] == [["P07", None], ["Rui Sousa", "P07"]]
-    with pytest.raises(accounts.Problem, match="already a player"):  # her own name stays hers
+    with pytest.raises(accounts.Problem, match="already a player"):  # her own name is still hers
         accounts.sign_up({**RUI, "email": "other@mail.pt", "name": "Ana Silva"})
 
 
 class State(dict):
-    """st.session_state: its keys are attributes too."""
+    """Works like st.session_state, where the keys are also attributes."""
     __getattr__, __setattr__ = dict.get, dict.__setitem__
 
 
 def open_tab(account, monkeypatch):
-    """A tab of the browser where this account signed in, as the pages see it."""
+    """Opens a browser tab where this account is signed in, as the pages see it."""
     monkeypatch.setattr(visitor, "st", SimpleNamespace(session_state=State(), user={}))
     visitor.enter(account)
     return visitor.st.session_state
@@ -202,7 +203,7 @@ def test_the_goals_of_a_recorded_player_stay():
 
 def test_who_has_the_name_of_a_player_inside_a_longer_one_is_asked_once():
     account = accounts.with_google("afonso@mail.pt", "Afonso Maria LINCE Fernandes")
-    assert account["player"] == "Afonso Maria LINCE Fernandes"  # nobody becomes a player without a yes
+    assert account["player"] == "Afonso Maria LINCE Fernandes"  # nobody becomes a player without saying yes
     assert accounts.looks_like(account) == "P52"
     assert accounts.looks_like(accounts.not_them(account)) is None
     assert accounts.looks_like(accounts.with_google("afonso@mail.pt", "Afonso")) is None  # the next time

@@ -1,4 +1,4 @@
-"""The Results page with a photo already read: no key, no network, no games data."""
+"""Tests the Results page with a photo that was already read, without a key, network or games data."""
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -78,7 +78,7 @@ def test_the_date_is_checked(day, problem):
 def test_correcting_a_score_changes_who_won():
     results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1], [])
     fields = {name: saved()[0][name] for name in results_page.FIELDS}
-    assert results_page.correct(1, {**fields, "score": "6-3 6-5"}, "P07")  # a problem: nothing changes
+    assert results_page.correct(1, {**fields, "score": "6-3 6-5"}, "P07")  # it has a problem, nothing changes
     assert saved()[0]["score"] == "3-6 4-6"
     assert results_page.correct(1, {**fields, "score": "6-3 6-4"}, "P07") == []
     assert saved()[0]["won"] is True
@@ -118,7 +118,7 @@ def test_what_was_saved_before_the_visit_stays_as_it_is():
 
 def test_a_sheet_is_saved_for_everyone_on_it_and_only_once():
     rows = [results_page.all_matches(PHOTO)[i] for i in (0, 2)]  # the group match has a wrong set
-    rows[0]["partner"] = "Marco Pires, Rui"  # corrected by the user: a player of the games data
+    rows[0]["partner"] = "Marco Pires, Rui"  # corrected by the user, to a player of the games data
     for _ in range(2):  # the same photo twice
         assert results_page.save_everyone(PHOTO, DAY, rows, []) == []
     by_player = {row["player"]: row for row in saved() if row["round"] == "semi-final"}
@@ -168,7 +168,7 @@ def test_with_one_problem_nobody_gets_a_result():
     assert saved() == []
 
 
-# the page
+# Tests for the page.
 
 def test_a_result_corrected_by_name_keeps_the_code():
     assert results_page.save(PHOTO, "Ana", "P07", DAY, results_page.my_matches(PHOTO, "Ana")[:1], []) == []
@@ -214,7 +214,7 @@ def test_an_order_in_the_file_reaches_the_page_and_deletes_nothing(monkeypatch):
 @pytest.mark.parametrize("account, left", [(None, 1), ({**ANA, "player": "P07"}, 1), (ANA, 0)])
 def test_only_the_player_of_a_result_signed_in_can_delete_it(monkeypatch, account, left):
     results_page.save(PHOTO, "Ana", "Ana", DAY, results_page.my_matches(PHOTO, "Ana")[:1], [])
-    clicks = [{"do": "answer", "yes": True}]  # sent by hand: the page shows no Delete to the others
+    clicks = [{"do": "answer", "yes": True}]  # sent directly, the page doesn't show Delete to the others
     monkeypatch.setattr(draw, "draw",
                         lambda *args, **kwargs: SimpleNamespace(act=clicks.pop() if clicks else None))
     if account:

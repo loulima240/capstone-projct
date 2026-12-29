@@ -1,8 +1,8 @@
-"""The table of leaders: the players in order, for each of a few numbers of the season."""
+"""The table of leaders, with the players in order for some numbers of the season."""
 from padelbuddy import features
 
-MIN_GAMES = 20  # with fewer games, one good week would lead the table
-# key: (title, unit, decimals)
+MIN_GAMES = 20  # with fewer games, one good week could put a player first
+# key -> (title, unit, decimals)
 METRICS = {
     "points": ("Points won", "%", 1),
     "matches": ("Matches won", "%", 0),
@@ -12,19 +12,19 @@ METRICS = {
 
 
 def table():
-    """One row per player with enough games: the games played and the numbers in METRICS."""
+    """Returns one row per player with enough games, with the games played and the numbers in METRICS."""
     seats, shots = features.table("jogadores"), features.table("pancadas_por_tipo")
     players = seats.groupby("jogador").agg(
         games=("relatorio", "nunique"), points=("pct_pontos", "mean"), matches=("ganhou", "mean"),
         distance=("metros_por_minuto", "mean"))
     players["matches"] *= 100
     totals = shots.groupby("jogador")[["winners", "erros"]].sum()
-    players["winners"] = totals["winners"] / totals["erros"].where(totals["erros"] > 0)  # no errors: empty
+    players["winners"] = totals["winners"] / totals["erros"].where(totals["erros"] > 0)  # empty if no errors
     return players[players["games"] >= MIN_GAMES]
 
 
 def leaders(metric, count=8):
-    """The first players of one metric, best first."""
+    """Returns the first players of one metric, best first."""
     rows = table().dropna(subset=metric).sort_values(metric, ascending=False).head(count)
     decimals = METRICS[metric][2]
     return [{"player": player, "games": int(row["games"]), "value": f"{row[metric]:.{decimals}f}"}
@@ -32,7 +32,8 @@ def leaders(metric, count=8):
 
 
 def rank(player):
-    """The player's place by points won and how many are in the table, or None without enough games."""
+    """Returns the player's place by points won and how many players are in the table. None without enough
+    games."""
     order = list(table().sort_values("points", ascending=False).index)
     return {"place": order.index(player) + 1, "of": len(order)} if player in order else None
 
@@ -45,7 +46,7 @@ def season_totals():
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.leaders
+    # To test it:  uv run python -m padelbuddy.leaders
     print(season_totals())
     for name in METRICS:
         print(name, leaders(name, 3))

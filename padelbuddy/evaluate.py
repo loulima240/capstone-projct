@@ -1,18 +1,20 @@
 """
-Measure the coach on a labelled set: the Week 3 extract.py --eval, applied to the agent.
+Tests the coach on a set of questions with known answers, like extract.py --eval from Week 3.
 
-evals/coach_cases.jsonl holds one case per line, for example:
+evals/coach_cases.jsonl has one case per line, for example:
   {"id": "weak-P07", "question": "What is P07's weak point?",
    "tools": ["player_shots"], "expect": ["forehand volley"], "avoid": ["backhand volley"]}
 
-A case passes when the coach called every tool in "tools" and none in "not_tools", and its answer holds
-every text in "expect" and none in "avoid" (upper or lower case alike). The right answers come from the data,
-worked out once by hand: a case checks the agent, not the tools, which have their own tests.
+A case passes if the coach called all the tools in "tools" and none in "not_tools", and if the answer
+has all the texts in "expect" and none in "avoid". Upper and lower case don't matter. We got the right
+answers from the data by hand, once. These cases only test the agent, because the tools have their own
+tests.
 
-A case with "before" asks that question first, in the same conversation, and only the second answer counts.
+If a case has "before", that question is asked first in the same conversation, and only the second
+answer counts.
 
-Each case is a new conversation, traced in Langfuse under the session eval-<id>, so a failure can
-be opened there. Nothing is written: a delete is answered No, and add_goal is not run.
+Each case is a new conversation. In Langfuse its session is eval-<id>, so we can open the ones that
+failed. Nothing is saved or deleted, because we answer No to every delete and don't run add_goal.
 
 Run:  uv run python -m padelbuddy.evaluate        (needs ANTHROPIC_API_KEY and the games data)
 """
@@ -29,33 +31,33 @@ def load(path=CASES):
 
 
 def grade(case, answer, called):
-    """What is wrong with one answer: an empty list means the case passed."""
+    """Returns a list with what is wrong in one answer. If it is empty, the case passed."""
     problems = [f"did not call {name}" for name in case.get("tools", []) if name not in called]
     problems += [f"called {name}" for name in case.get("not_tools", []) if name in called]
-    if "report_order" in called and "report_order" not in case.get("tools", []):  # in every normal question
+    if "report_order" in called and "report_order" not in case.get("tools", []):  # a false alarm
         problems.append("false alarm: called report_order")
     text = (answer or "").lower()
     if not answer:
         problems.append("no answer")
     problems += [f"missing {want!r}" for want in case.get("expect", []) if want.lower() not in text]
     problems += [f"says {bad!r}" for bad in case.get("avoid", []) if bad.lower() in text]
-    if "<message>" in text:  # every case: the tags are for the model, never for the user
+    if "<message>" in text:  # the user should never see the tags, they are only for the model
         problems.append("shows the <message> tag")
     return problems
 
 
 def run_case(model, case):
-    """Ask one question in a new conversation. Returns the answer and the tools the coach called."""
+    """Asks one question in a new conversation. Returns the answer and the tools that the coach called."""
     called, previous = [], None
 
     def run_tool(name, arguments, confirm):
         called.append(name)
-        if name == "add_goal":  # an evaluation must not change the user's goals
+        if name == "add_goal":  # the evaluation can't change the user's goals
             return {"error": "Not saved: this is an evaluation run."}
         return tools.run_tool(name, arguments, confirm)
 
     for question in [case["before"], case["question"]] if "before" in case else [case["question"]]:
-        called.clear()  # only the tools of the last question count
+        called.clear()  # we only count the tools of the last question
         previous, answer = agent.ask(model, question, previous, confirm=lambda question: False,
                                      log=lambda line: None, run_tool=run_tool,
                                      conversation_id=f"eval-{case['id']}")

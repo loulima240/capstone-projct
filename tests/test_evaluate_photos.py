@@ -1,4 +1,4 @@
-"""The grading of the photo evaluation: no model."""
+"""Tests the grading of the photo evaluation, without the model."""
 from padelbuddy import evaluate_photos
 from padelbuddy.schemas import Match, ResultsPhoto, SetScore
 

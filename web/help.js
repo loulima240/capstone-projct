@@ -1,13 +1,13 @@
-// The help, one component for every page. The ? of the menu darkens the page and opens a box with its questions.
-// A question scrolls to the part of the page it is about, lights it up and shows a short answer. The questions
-// are in help_questions.js. The box is a <dialog>: the browser keeps the keyboard inside it, closes it with
-// Esc and goes back to the ? at the end.
+// The help, one component for every page. The ? in the menu makes the page darker and opens a box with
+// questions. Each question scrolls to a part of the page, lights it up and shows a short answer. The
+// questions are in help_questions.js. The box is a <dialog>, so the browser keeps the keyboard inside it,
+// closes it with Esc and then goes back to the ?.
 
-const FIRST = "Home", SEEN = "pb-help-seen";  // where it opens by itself, only once in each browser
+const FIRST = "Home", SEEN = "pb-help-seen";  // it opens by itself on this page, only once in each browser
 const CROSS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg>';
 const helpButton = (here) => HELP[here] ? `<button class="helpb" data-help="${here}" aria-label="Help with this page" aria-haspopup="dialog">?</button>` : "";
 
-// A page can be drawn in two parts, as Home is, and what the help talks about can be in any of them.
+// A page can be drawn in two parts, like Home, so we look for the element in all of them.
 function findPart(selectors) {
   const parts = [...document.querySelectorAll('[data-testid^="stBidiComponent"]')].map((e) => e.shadowRoot).filter(Boolean);
   for (const selector of selectors.split(",")) for (const part of parts) {
@@ -53,11 +53,11 @@ function openHelp(parent, here, scroller, welcome) {
   const bring = (part) => {
     const r = part.getBoundingClientRect(), phone = matchMedia("(max-width:700px)").matches;
     const { offsetWidth: w, offsetHeight: h } = panel, side = 16, top = 90;  // the menu is above `top`
-    // the box goes below what is as wide as the page, and next to the rest
+    // if that part is as wide as the page the box goes below it, and if not it goes next to it
     const beside = Math.max(r.left, innerWidth - r.right) > w + side * 2, room = innerHeight - side * 2 - h;
     const bottom = phone || (!beside && r.height < room - top) ? room : innerHeight - side;
     const want = r.height < bottom - top ? (top + bottom - r.height) / 2 : top;
-    let still = false;  // what stays in its place while the page scrolls
+    let still = false;  // parts that don't move when the page scrolls
     for (let e = part; e; e = e.parentElement) still ||= /sticky|fixed/.test(getComputedStyle(e).position);
     const most = scroller.scrollHeight - scroller.clientHeight;
     const by = still ? 0 : Math.min(most, Math.max(0, scroller.scrollTop + r.top - want)) - scroller.scrollTop;
@@ -69,7 +69,8 @@ function openHelp(parent, here, scroller, welcome) {
     panel.style.inset = `${y}px auto auto ${x}px`;
   };
 
-  // While the box is open the light follows the page, which can still be scrolling or be drawn again.
+  // While the box is open the light follows the page, because it can still be scrolling or be drawn
+  // again.
   const follow = () => {
     if (!box.isConnected) return;
     const part = now === null ? null : findPart(questions[now].at), window_ = `${innerWidth} ${innerHeight}`;
@@ -90,14 +91,15 @@ function openHelp(parent, here, scroller, welcome) {
   $(".cross").onclick = () => box.close();
   $(".tell").onclick = () => { box.close(); document.dispatchEvent(new Event("pb-report")); };
   box.onclick = (e) => { if (e.target === box || e.target === spot) box.close(); };
-  box.onkeydown = (e) => e.stopPropagation();  // the / of the page does not open the list of players over the help
+  box.onkeydown = (e) => e.stopPropagation();  // so that / doesn't open the list of players over the help
   box.onclose = () => box.remove();
   box.showModal();
   list();
   follow();
 }
 
-// Joins the ? to the box, and opens it by itself the first time somebody sees FIRST. Gives back how to stop.
+// Connects the ? to the box, and opens it by itself the first time somebody sees FIRST. Returns a
+// function to stop it.
 function help(root, parent, scroller) {
   const button = root.querySelector("[data-help]"), here = button?.dataset.help;
   if (!button) return () => {};
@@ -109,7 +111,7 @@ function help(root, parent, scroller) {
     try {
       if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden])")) return;
       localStorage.setItem(SEEN, "yes");
-    } catch { return; }  // a browser that keeps nothing would open it every time
+    } catch { return; }  // without storage it would open every time
     openHelp(parent, here, scroller, true);
   }, 1200);
   return () => clearTimeout(timer);

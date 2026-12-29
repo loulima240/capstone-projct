@@ -1,6 +1,6 @@
 """
-Everything the Players page shows about one player, in one dictionary. The page (web/players.js) only
-draws it: the statistics come from the coach's tools, and the choices from player_summary.py.
+Puts everything that the Players page shows about one player in one dictionary. The statistics come from
+the coach's tools and the choices from player_summary.py. The page (web/players.js) only draws it.
 """
 import json
 import sys
@@ -10,12 +10,12 @@ import numpy as np
 
 from padelbuddy import data, features, leaders, player_summary, tools
 
-SQUARES = 20  # the player's half of the court, 10 x 10 metres, in squares of half a metre
+SQUARES = 20  # half of the court is 10 x 10 metres, and we split it into squares of half a metre
 ZONES = [f"{depth}_{side}" for depth in ("net", "transition", "back") for side in ("left", "middle", "right")]
 
 
 def read(name, **arguments):
-    """One tool's result. These tools only read, so there is never anything to confirm."""
+    """Returns the result of one tool. These tools only read, so there is nothing to confirm."""
     result = tools.run_tool(name, arguments, confirm=lambda question: False)
     if "error" in result:
         raise ValueError(result["error"])
@@ -23,14 +23,15 @@ def read(name, **arguments):
 
 
 def squares(shots):
-    """How many shots were hit in each square of the court, row by row from the net."""
+    """Counts the shots hit in each square of the court, row by row from the net."""
     edges = np.linspace(0, 10, SQUARES + 1)
     x, y = (shots["x"] + 5).clip(0, 10), shots["y"].clip(0, 10)  # a ball hit outside counts at the edge
     return np.histogram2d(y, x, bins=[edges, edges])[0].astype(int).ravel().tolist()
 
 
 def court(player):
-    """The squares and the nine zones, for all shots, the winners, the errors and each type of shot."""
+    """Returns the squares and the nine zones, for all the shots, the winners, the errors and each shot
+    type."""
     shots = data.positions(player).dropna(subset=["x", "y"])
     groups = {"all": shots, "winners": shots[shots["winner"].eq(True)],
               "errors": shots[shots["erro"].eq(True)], **dict(list(shots.groupby("pancada")))}
@@ -39,7 +40,8 @@ def court(player):
 
 
 def last_dots(player, count=5):
-    """Where the winners and the errors of the last games were hit, one dot each: [x, y] in metres."""
+    """Returns where the winners and errors of the last games were hit, with one dot each, [x, y] in
+    metres."""
     shots = data.positions(player).dropna(subset=["x", "y"])
     seats = features.table("jogadores")
     newest = seats[seats["jogador"] == player].sort_values("data", ascending=False).head(count)
@@ -49,8 +51,8 @@ def last_dots(player, count=5):
 
 
 def season_change(player):
-    """The first half of the player's months next to the second: the points won, and the shots whose share
-    of errors fell and rose the most. None with fewer than two months."""
+    """Compares the first half of the player's months with the second. Returns the points won, and the
+    shots where the share of errors went down and up the most. None with fewer than two months."""
     months = player_summary.by_month(player)["points_won_pct"]
     if len(months) < 2:
         return None
@@ -73,14 +75,15 @@ def season_change(player):
 
 
 def last_games(player, count=5):
-    """The player's last games: the score from their side, who they played with and against."""
+    """Returns the player's last games, with the score from their side, their partner and the
+    opponents."""
     seats = features.table("jogadores").dropna(subset="jogador")
     games = features.table("jogos").set_index("relatorio")
     rows = []
     newest = seats[seats["jogador"] == player].sort_values("data", ascending=False).head(count)
     for _, mine in newest.iterrows():
         game, others = games.loc[mine["relatorio"]], seats[seats["relatorio"] == mine["relatorio"]]
-        order = 1 if mine["equipa"] == 1 else -1  # the data has team 1 first
+        order = 1 if mine["equipa"] == 1 else -1  # the data always has team 1 first
         if "resultado" in game:
             score = " ".join("-".join(one_set.split("-")[::order]) for one_set in game["resultado"].split())
         else:
@@ -94,7 +97,7 @@ def last_games(player, count=5):
     return rows
 
 
-@cache  # once per player: the games do not change while the app runs
+@cache  # only calculated once per player, because the games don't change while the app runs
 def page_data(player):
     partners = read("player_partners", player=player)
     shots = read("player_shots", player=player)["shots"]
@@ -124,5 +127,5 @@ def page_data(player):
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.player_page P67
+    # To test it:  uv run python -m padelbuddy.player_page P67
     print(json.dumps(page_data(sys.argv[1]), indent=1)[:3000])

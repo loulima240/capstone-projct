@@ -132,8 +132,8 @@ if config.MONGODB_URI:
         missing = [name for name in data.RAW_TABLES if store.database()[name].estimated_document_count() == 0]
         check("games data in MongoDB", not missing, f"empty: {', '.join(missing)}" if missing else "")
     except Exception as e:
-        # A DNS error: the string is wrong. A timeout: add 0.0.0.0/0 under Network Access.
-        # bad auth: check the user and password under Database Access.
+        # If it is a DNS error, the string is wrong. If it is a timeout, add 0.0.0.0/0 under Network Access.
+        # If it says bad auth, check the user and password under Database Access.
         check("MongoDB connection", False, type(e).__name__ + ": " + str(e)[:120])
 else:
     print("[--  ] MongoDB not set: the games and goals are read from data/")

@@ -1,5 +1,5 @@
 """
-The player's report: one A4 page in PDF, to download from the Players page.
+The player's report, one A4 page in PDF that can be downloaded from the Players page.
 
 ## About this file
 
@@ -9,9 +9,9 @@ each number comes from.
 
 ## How it works
 
-It decides no number of its own. They all come from player_page.page_data(), and the shots to practise
+It doesn't calculate any number. They all come from player_page.page_data(), and the shots to practise come
 from player_summary.strong_and_weak(), so the report says the same as the page, the chart and the coach.
-No AI writes in it: the sentences are below, with the player's numbers in them.
+The report itself is not written by AI. The sentences are below, and we put the player's numbers in them.
 """
 import sys
 from datetime import date
@@ -21,10 +21,10 @@ from fpdf import FPDF
 
 from padelbuddy import config, names, player_page, player_summary
 
-FONTS = config.ROOT / "web" / "fonts"  # Archivo, the letters of the site
+FONTS = config.ROOT / "web" / "fonts"  # Archivo, the font of the site
 NAVY, BLUE, BALL = (7, 20, 46), (20, 86, 196), (220, 255, 60)  # the colours of web/style.css
 WHITE, GREY, PALE = (255, 255, 255), (84, 98, 128), (230, 237, 251)
-LEFT, RIGHT, MIDDLE = 15, 195, 109  # millimetres: the margins, and where the second column starts
+LEFT, RIGHT, MIDDLE = 15, 195, 109  # in millimetres, the margins and where the second column starts
 COLUMN = 86  # the width of each of the two columns
 
 
@@ -39,12 +39,12 @@ def together(players):
 
 
 def month(text):
-    """2026-03 -> March 2026"""
+    """'2026-03' -> 'March 2026'"""
     return f"{date.fromisoformat(text + '-01'):%B %Y}"
 
 
 def about(page):
-    """What the report is based on."""
+    """Says what the report is based on."""
     first, last = page["months"][0]["month"], page["months"][-1]["month"]
     when = f"in {month(first)}" if first == last else f"from {month(first)} to {month(last)}"
     shots = sum(s["shots"] for s in page["shots"])
@@ -54,7 +54,7 @@ def about(page):
 
 
 def sure(shot):
-    """A warning when the shot was played few times, as the coach gives."""
+    """Returns a warning if the shot was played few times, like the coach does."""
     return " Few shots, so this is less certain." if shot["shots"] < player_summary.MIN_PLAN_SHOTS else ""
 
 
@@ -68,13 +68,13 @@ def practise_text(shot):
     average = shot["all_players_error_pct"]
     if shot["error_vs_average"] > 1:
         text += f"The goal: get down to the average of all players, {average:.1f}%."
-    else:  # a strong player: every shot is at least as good as the average
+    else:  # for a strong player, when every shot is at least as good as the average
         text += f"No worse than the average of all players, {average:.1f}%, but the closest to it."
     return text + sure(shot)
 
 
 def season_text(change):
-    """How the second half of the season compares with the first."""
+    """Says how the second half of the season compares with the first."""
     if change is None:
         return "Only one month with matches: too little to compare."
     text = f"Points won went from {change['points_before']:.1f}% in the first half to " \
@@ -96,7 +96,7 @@ def partner_text(best, min_games):
 # ---------------------------------------------------------------- how it looks
 
 def write(pdf, x, y, text, size=9.5, font="regular", color=NAVY, width=0, align="L"):
-    """Text with its top left corner at x, y. With a width, it breaks into lines."""
+    """Writes text with its top left corner at x, y. If it has a width, the text breaks into lines."""
     pdf.set_font(font, size=size)
     pdf.set_text_color(color)
     pdf.set_xy(x, y)
@@ -149,7 +149,7 @@ def draw_games(pdf, games, y):
 
 
 def draw_points(pdf, x, y, title, shots, explain, empty):
-    """One column: the strong points, or what to practise."""
+    """Draws one column, with the strong points or with what to practise."""
     write(pdf, x, y, title, 13, "wide")
     if not shots:
         write(pdf, x, y + 9, empty, color=GREY, width=COLUMN)
@@ -159,12 +159,12 @@ def draw_points(pdf, x, y, title, shots, explain, empty):
 
 
 def draw_shots(pdf, shots, weakest, y):
-    """One bar per type of shot: the share that were errors, next to the average of all players."""
+    """Draws one bar per shot type, with the share that were errors next to the average of all players."""
     write(pdf, LEFT, y, "Errors on each shot", 13, "wide")
     write(pdf, LEFT, y + 7, "The upright line is the average of all players.", 8.5, color=GREY)
     longest = max([1] + [max(s["error_pct"], s["all_players_error_pct"]) for s in shots])
     start, length = 46, 40
-    step = min(5.7, 52 / max(1, len(shots)))  # with more types of shot, the rows get closer
+    step = min(5.7, 52 / max(1, len(shots)))  # with more shot types, the rows are closer together
     for i, shot in enumerate(shots):
         row = y + 14 + i * step
         write(pdf, LEFT, row, nice(shot["shot_type"]).capitalize(), 9)
@@ -179,7 +179,8 @@ def draw_shots(pdf, shots, weakest, y):
 
 
 def draw_court(pdf, court, shot_type, y):
-    """The player's half of the court, the net at the top, with the share of the shots in each zone."""
+    """Draws the player's half of the court, with the net at the top and the share of the shots in each
+    zone."""
     zones = court.get(shot_type, court["all"])["zones"]
     total = sum(zones) or 1
     title = f"{nice(shot_type)}: where it's hit" if shot_type in court else "Where the shots are hit"
@@ -196,22 +197,22 @@ def draw_court(pdf, court, shot_type, y):
     most = max(zones)
     for i, count in enumerate(zones):
         height = [0.25, 0.55, 0.85][i // 3]  # the middle of the net, in between and back zones
-        if i in (1, 4):  # the line in the middle of the court stops around the number
+        if i in (1, 4):  # the line in the middle of the court stops before and after the number
             box(pdf, x + size / 2 - 1, top + size * height - 4, 2, 8, BLUE)
         chosen = count == most and count > 0
         write(pdf, x + (i % 3) * size / 3, top + size * height - 2.5, f"{count / total * 100:.0f}%",
               14 if chosen else 10, "wide", BALL if chosen else WHITE, width=size / 3, align="C")
 
 
-@cache  # once per player, as page_data
+@cache  # only calculated once per player, like page_data
 def make(player):
-    """The PDF, in bytes."""
+    """Returns the PDF, in bytes."""
     page = player_page.page_data(player)
     strong, weak = player_summary.strong_and_weak(page["shots"])
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(False)
     pdf.set_margin(0)
-    pdf.c_margin = 0  # no space around the text: x is where it starts
+    pdf.c_margin = 0  # no space around the text, so it starts exactly at x
     for font, file in {"regular": "Regular", "bold": "Bold", "wide": "Wide"}.items():
         pdf.add_font(font, fname=FONTS / f"Archivo-{file}.ttf")
     pdf.set_title(f"PadelBuddy: {names.name(player)}")
@@ -236,7 +237,7 @@ def make(player):
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.report P52   (writes P52.pdf in the data/ folder)
+    # To test it:  uv run python -m padelbuddy.report P52   (writes P52.pdf in the data/ folder)
     path = config.ROOT / "data" / f"{sys.argv[1]}.pdf"
     path.write_bytes(make(sys.argv[1]))
     print(path)

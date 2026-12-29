@@ -1,6 +1,8 @@
-// The Home page, in parts: the top needs no data, what there is to do needs an account, the season the games.
+// The Home page, in parts. The top needs no data, what there is to do needs an account, and the season
+// needs the games.
 
-// The rallies played at the top of the page, only to show the game: [figure, shot, x, z] in metres.
+// The rallies at the top of the page are only to show the game. Each shot is [figure, shot, x, z] in
+// metres.
 const SHOW = [
   { winner: true, shots: [[0, "serve", 1.6, 7.6], [2, "backhand", -2.6, -8.2], [1, "forehand_volley", -1.8, 2.8], [3, "forehand", 2.8, -8.6], [0, "forehand_lob", 2.4, 8.4], [2, "overhead", -2.2, -4.4], [1, "backhand", -3.4, 8.2], [3, "backhand_volley", 2.2, -2.6], [0, "forehand", 3.2, 8.8], [2, "forehand_lob", -2.8, -7.6], [0, "smash", 1.6, 3.8]] },
   { winner: true, shots: [[3, "serve", 2.4, -7.6], [1, "forehand", -2.8, 8.2], [3, "backhand_volley", 1.8, -2.6], [0, "backhand_lob", 3, 8.6], [2, "backhand", -3, -8.4], [0, "forehand_volley", 2, 2.4], [3, "backhand_lob", 3.2, -8.8], [1, "overhead", -1.4, 4.2], [2, "forehand", -2, -8], [1, "backhand_volley", -2.4, 1.8]] },
@@ -19,7 +21,8 @@ const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "
 
 const ARROW = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M7 27 26 8M11 7h16v16"/></svg>';
 
-// What there is to do: the next game, what to practise and the last match. A new player sees the first steps.
+// What there is to do, with the next game, what to practise and the last match. A new player sees the
+// first steps.
 const when = (date) => new Date(`${date}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 function todayPart({ game, practice, last, results }) {
   const seats = game && (game.seats_left ? `${game.seats_left} ${game.seats_left === 1 ? "seat" : "seats"} left` : "All four are in");
@@ -35,7 +38,7 @@ function todayPart({ game, practice, last, results }) {
       : box("Your matches", results ? `${results} ${results === 1 ? "result" : "results"} saved` : "Save your first result", results ? "Add the next one from a photo of the score." : "Take a photo of the score sheet. It is read for you.", "Open the results", 'data-page="Results"')}</section>`;
 }
 
-// one picture for each page of the site; the heat and the score are of the newest match
+// One picture for each page of the site. The heat map and the score are from the newest match.
 const pictures = (m) => ({
   Players: `<canvas id="pb-heat"></canvas>`,
   Matches: `<div class="mini">${[0, 1].map((t) => `<div class="team ${m.winner === t + 1 ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${(m.sets.length ? m.sets : [m.points]).map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}</div>`,

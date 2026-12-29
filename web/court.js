@@ -1,13 +1,15 @@
-// The court in real 3D, made with the three.js library. There is only one for the whole site: each page puts
-// it in its first screen and says what to show there (the heat of the shots, dots, or rallies being played).
-// Without the library or without a graphics card the page keeps the simpler court of common.js.
-// Metres: x goes from the left wall (-5) to the right one (5), z from the far wall (-10) to the near one (10).
+// The 3D court, made with the three.js library. There is only one for the whole site. Each page puts it
+// on its first screen and says what to show (the heat map, dots, or rallies being played). Without the
+// library or a graphics card, the page uses the simpler court of common.js. The positions are in metres.
+// x goes from the left wall (-5) to the right one (5), and z from the far wall (-10) to the near one
+// (10).
 
 const LIBRARY = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const court = () => window.pbCourt ??= import(LIBRARY).then(buildCourt);
 
-// Puts the court in a hero. `then` receives it, to say what to show. Gives back how to leave.
+// Puts the court at the top of a page. `then` receives the court, to say what to show. Returns a function
+// to remove it.
 function onCourt(hero, view, then) {
   let left = false, leave = () => {};
   court().then((c) => { if (!left) { leave = c.enter(hero, view); then?.(c); } }).catch(() => {});
@@ -36,7 +38,7 @@ function buildCourt(T) {
     return m;
   };
 
-  // light: a night match under floodlights
+  // the light, like a night match
   scene.add(new T.HemisphereLight("#cfe0ff", "#12306e", 1.5));
   const sun = new T.DirectionalLight("#ffffff", 2.4);
   sun.position.set(-9, 17, 5);
@@ -46,7 +48,7 @@ function buildCourt(T) {
   sun.shadow.radius = 5;
   scene.add(sun);
 
-  // the floor: the turf with its lines, and the ground around it that fades into the page
+  // the floor, with the turf, the lines and the ground around it that fades into the page
   const turf = paint(1024, 2048, (c, w, h) => {
     c.fillStyle = "#1a63dc"; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 60000; i++) {
@@ -70,7 +72,8 @@ function buildCourt(T) {
   ground.rotation.x = -Math.PI / 2;
   add(new T.BoxGeometry(10.5, .14, 20.5), new T.MeshStandardMaterial({ color: "#0b2f77" }), 0, -.08);
 
-  // glass and metal net around the court, as in a real one: 3 m of glass at the back, 2 m of it on the sides
+  // The glass and the metal net around the court, like a real one, with 3 m of glass at the back and 2 m
+  // at the sides.
   const steel = new T.MeshStandardMaterial({ color: "#5b86dc", metalness: .2, roughness: .5 });
   const glass = new T.MeshBasicMaterial({ transparent: true, side: T.DoubleSide, depthWrite: false,
     map: paint(256, 384, (c, w, h) => {
@@ -133,7 +136,7 @@ function buildCourt(T) {
   scene.add(dots);
   let spots = [], spotsAt = 0;
 
-  // the players: a simple figure with a racket, in the colour of the team
+  // the players, a simple figure with a racket, in the colour of the team
   const skin = new T.MeshStandardMaterial({ color: "#e9b795", roughness: .8 }), dark = new T.MeshStandardMaterial({ color: "#07142e", roughness: .8 });
   const figures = [0, 1, 2, 3].map((i) => {
     const shirt = new T.MeshStandardMaterial({ color: i < 2 ? "#dcff3c" : "#ffffff", roughness: .75 }), body = new T.Group(), turned = new T.Group();
@@ -167,8 +170,8 @@ function buildCourt(T) {
   ring.rotation.x = -Math.PI / 2;
   ball.visible = tail.visible = ring.visible = false;
 
-  // A rally is a list of shots [figure, type, x, z] and how it ended. This adds when each one is hit, how high,
-  // and where the ball bounces on its way: the data has only where each ball was hit, so the path is ours.
+  // A rally is a list of shots [figure, type, x, z] and how it ended. Here we add when each ball is hit,
+  // how high, and where it bounces. The data only has where each ball was hit, so we made up the path.
   const HIGH = { smash: 2.5, overhead: 2.4, serve: .9, forehand_volley: 1.3, backhand_volley: 1.3 };
   function plan(rally) {
     let t = .7;
@@ -190,7 +193,7 @@ function buildCourt(T) {
     if (i < 0) return [hits[0].x, hits[0].y + .1, hits[0].z];
     const from = hits[i], to = hits[i + 1] || end, k = Math.min(1, (t - from.at) / (to.at - from.at));
     const lob = from.type.endsWith("lob"), up = lob ? 4.2 : from.type === "smash" ? .1 : 1.05;
-    if (t > end.at) {  // after the point: it rolls away, or falls by the net
+    if (t > end.at) {  // after the point, the ball rolls away or falls by the net
       const s = Math.min(1.2, t - end.at);
       return r.winner ? [end.x, Math.abs(Math.sin(s * 5)) * (1.3 - s) + .13, end.z + Math.sign(end.z) * s * 2] : [end.x, Math.max(.13, end.y - 4 * s * s), end.z - Math.sign(from.z) * -s * .5];
     }
@@ -234,7 +237,8 @@ function buildCourt(T) {
   }
   const start = (i) => { now = (i + list.length) % list.length; show = plan(list[now]); clock = 0; told("start", now); };
 
-  // the camera turns around a point; every page has its own view and the camera travels from one to the next
+  // The camera turns around a point. Each page has its own view, and the camera moves from one to the
+  // next.
   let view = { turn: 30, tilt: 30, away: 34, x: 0, y: 0, up: 0 }, seen = { ...view }, box = null, frame = 0, before = 0, visible = true, first = true, heatOn = 0, slow = 0;
   function look() {
     const a = seen.turn * Math.PI / 180, b = seen.tilt * Math.PI / 180;
@@ -283,7 +287,7 @@ function buildCourt(T) {
     if (slow > 45 && renderer.getPixelRatio() > 1) { slow = 0; renderer.setPixelRatio(1); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); }
   }
 
-  // dragging turns the court; on a phone, up and down still scrolls the page
+  // Dragging turns the court. On a phone, moving up and down still scrolls the page.
   let held = null;
   canvas.onpointerdown = (e) => { held = [e.clientX, e.clientY, view.turn, view.tilt]; seen.turn = view.turn; canvas.setPointerCapture(e.pointerId); canvas.classList.add("held"); };
   canvas.onpointermove = (e) => {
@@ -306,7 +310,7 @@ function buildCourt(T) {
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         view = { up: 0, ...(w <= 1000 ? views.phone : views.wide) };
-        if (w > 1000) view.away *= Math.max(1, 1.62 / (w / h));  // a narrow window: further away
+        if (w > 1000) view.away *= Math.max(1, 1.62 / (w / h));  // on a narrow window the camera is further away
       };
       const sized = new ResizeObserver(size), watched = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
       sized.observe(hero);
@@ -331,7 +335,8 @@ function buildCourt(T) {
       spots.forEach(([, , color], i) => dots.setColorAt(i, colors[color]));
       if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
     },
-    // plays rallies one after the other; `names` go above the players; `tell` hears when each one starts and ends
+    // Plays the rallies one after the other. `names` are shown above the players, and `tell` is called
+    // when each rally starts and ends.
     play(rallies, { names = [], tell = () => {}, pace = 1 } = {}) {
       quiet();
       this.dots([]);

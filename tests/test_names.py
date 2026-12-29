@@ -1,4 +1,4 @@
-"""names.py: one fixed name for each code, and the way back from a name to the code."""
+"""Tests names.py, which has one fixed name for each code, and finds the code from the name."""
 from padelbuddy import names, store
 from tests.test_tools import run, two_games  # noqa: F401  (the two small games)
 
@@ -14,7 +14,7 @@ def test_a_code_or_a_full_name_gives_the_code():
 
 def test_anything_else_stays_as_it_was():
     assert names.code("João") == names.name("João") == "João"  # a new player, saved by name
-    assert names.code("Lídia") == "Lídia"  # it can also be a new player: the coach looks in list_players
+    assert names.code("Lídia") == "Lídia"  # it can also be a new player, so the coach looks in list_players
 
 
 def test_a_goal_asked_by_name_is_saved_with_the_code(monkeypatch):

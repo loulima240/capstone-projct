@@ -1,4 +1,4 @@
-"""The app starts and every page renders, without a key and without network."""
+"""Tests that the app starts and every page opens, without a key or network."""
 from pathlib import Path
 
 import pytest
@@ -21,7 +21,7 @@ PAGES = {
 
 @pytest.fixture(autouse=True)
 def no_data(tmp_path, monkeypatch):
-    # The pages must open even without the games, and a test never reads the real database.
+    # The pages must open even without the games, and a test should never read the real database.
     monkeypatch.setattr(config, "MONGODB_URI", "")
     monkeypatch.setattr(config, "GAMES_FILE", tmp_path / "missing.xlsx")
     monkeypatch.setattr(warm_up, "start", lambda: None)
@@ -45,7 +45,7 @@ def test_then_the_app_opens_on_home():
     app.session_state["welcomed"] = True
     app.run()
     assert not app.exception
-    assert "could not be read" in app.error[0].value  # no games here: the page still opens
+    assert "could not be read" in app.error[0].value  # there are no games here, but the page still opens
 
 
 @pytest.mark.parametrize("page, title", PAGES.items())

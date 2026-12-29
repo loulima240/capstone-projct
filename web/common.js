@@ -1,27 +1,29 @@
-// What the drawn pages share. Streamlit calls the function at the end of this file, which calls render(),
-// written in the page's own file, with the data from Python and what to do when the user chooses something.
+// What all our pages share. Streamlit calls the function at the end of this file, and that function calls
+// render(), which is in the file of each page, with the data from Python and what to do when the user
+// chooses something.
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-let people = {};  // code: name, from names.py
+let people = {};  // code -> name, from names.py
 let signedIn = false;  // whether the visitor has an account open
 const called = (player) => esc(people[player] || player);  // a new player is saved by name, not by code
-// the choices of a list of players, from A to Z: it shows the names and answers with the codes
+// The options of a list of players, from A to Z. It shows the names and returns the codes.
 const options = (players, chosen) => players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))
   .map(([name, p]) => `<option value="${esc(p)}" ${p === chosen ? "selected" : ""}>${name}</option>`).join("");
 const nice = (t) => t.replaceAll("_", " ");
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" });
 const PAGES = ["Home", "Players", "Matches", "Club", "Coach", "Results", "Profile"];
-const ALL = [...PAGES, "About", "Privacy"];  // no room for the last two at the top: they are in the phone menu and at the end
+const ALL = [...PAGES, "About", "Privacy"];  // the last two don't fit at the top, so they are in the phone menu and at the end
 
-// a player as a circle with the first letters of the name, and a court lying down to put players on
+// A player as a circle with their initials, and a court on its side to put players on.
 const fullName = (player) => people[player] || player;
 const face = (player) => {
   const words = fullName(player).split(" "), tone = [...fullName(player)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4;
   return `<i class="who t${tone}" aria-hidden="true">${esc(words[0][0] + (words.length > 1 ? words.at(-1)[0] : ""))}</i>`;
 };
 const LINES = '<svg viewBox="0 0 1000 500" fill="none" stroke="#fff" stroke-width="5" preserveAspectRatio="none" aria-hidden="true"><path d="M153 0V500M847 0V500M153 250H847"/><path d="M500 -10V510" stroke="#dcff3c" stroke-width="7"/></svg>';
-// where each seat is on a court lying down, in % (each pair faces the net): 0 and 1 against 2 and 3
+// Where each seat is on that court, in %. Each pair faces the net, and seats 0 and 1 play against 2 and
+// 3.
 const SEATS = [["left", 24, 27], ["right", 24, 73], ["left", 76, 73], ["right", 76, 27]];
 
 const LENS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>';
@@ -60,11 +62,11 @@ function findPlayer(root, then, { title = "Find a player", players = Object.keys
   list();
   box.showModal();
 }
-// For who has no recorded matches: whose numbers these are, and what to do next.
+// For someone without recorded matches, says whose numbers these are and what to do next.
 const newcomer = (text) => `<p class="newcomer">You have no recorded matches yet. ${text} <button class="plainb" data-page="Profile">Find me in the matches</button> <button class="plainb" data-page="Club">Find a game</button></p>`;
 const picker = (id, text) => `<button class="pick" id="${id}">${text}</button>`;
 
-// Each block with data-in comes up a little the first time it is seen, and the bars inside it grow.
+// Each block with data-in moves up a little the first time it is seen, and the bars inside it grow.
 function reveal(root) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
   const watch = new IntersectionObserver((seen) => seen.filter((e) => e.isIntersecting).forEach(({ target }) => {
@@ -77,7 +79,7 @@ function reveal(root) {
   return () => watch.disconnect();
 }
 
-// The court in 3D: a floor of 10 x 20 metres (50 pixels a metre), the net and the glass walls.
+// The court in 3D, with a floor of 10 x 20 metres (50 pixels per metre), the net and the glass walls.
 const court3d = (onFloor = "") => {
   const side = (x, y) => `<div class="wall s" style="left:${x}px;top:${y}px;transform:rotateZ(90deg) rotateX(-90deg)"></div>`;
   return `<div class="scene"><div class="court"><div class="floor">
@@ -85,7 +87,8 @@ const court3d = (onFloor = "") => {
     <div class="wall t"></div>${side(0, -150)}${side(500, -150)}${side(0, 650)}${side(500, 650)}<div class="net"></div><div class="wall b"></div></div></div>`;
 };
 
-// The heat of 20 x 20 squares of half a metre: smoothed, then coloured from the court's blue to the ball's yellow.
+// The heat map, with 20 x 20 squares of half a metre. We smooth it and colour it from the blue of the
+// court to the yellow of the ball.
 function heat(canvas, squares) {
   const N = 20, S = 160, sigma = 1.15;
   const kernel = [-3, -2, -1, 0, 1, 2, 3].map((d) => Math.exp(-(d * d) / (2 * sigma * sigma)));
@@ -124,8 +127,9 @@ function turnable(root, turn = -24, tilt = 60) {
   return () => court.style.setProperty("--k", Math.min(1.05, Math.max(.5, root.clientWidth / 1480)));
 }
 
-// The browser keeps the token of who signed in, and gives it back on the next visit. Streamlit Cloud does not
-// let our cookies through, so it is in localStorage. A token from Python is a new one; an empty one: forget it.
+// The browser keeps the token of the person who signed in, and gives it back on the next visit. We use
+// localStorage because Streamlit Cloud doesn't let our cookies through. If Python sends a token, it is a
+// new one, and if it is empty we delete the old one.
 function remember({ token, account }, back) {
   if (token) localStorage.setItem("padelbuddy", token);
   else if (token === "") localStorage.removeItem("padelbuddy");
@@ -133,13 +137,13 @@ function remember({ token, account }, back) {
 }
 
 export default function ({ data, parentElement, setTriggerValue }) {
-  // the letters come from Google Fonts: asked for once, in the page's head
+  // the fonts come from Google Fonts, and we only ask for them once, in the head of the page
   if (!document.getElementById("pb-font")) document.head.append(Object.assign(document.createElement("link"), {
     id: "pb-font", rel: "stylesheet",
     href: "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap" }));
   let root = parentElement.querySelector(".root");
   if (!root) { root = Object.assign(document.createElement("div"), { className: "root" }); parentElement.append(root); }
-  // what the user chose goes to Python; a line runs at the top until the page is drawn again
+  // What the user chose is sent to Python, and a line moves at the top until the page is drawn again.
   const tell = (what) => (value) => {
     const page = root.querySelector(".pb");
     page.classList.add("going");
@@ -172,5 +176,5 @@ export default function ({ data, parentElement, setTriggerValue }) {
   return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); };
 }
 
-// The warning with the cartoon, in Coach and Results: something went out of the court.
+// The warning with the cartoon, used in Coach and Results.
 const outCard = (cartoon, kind, title, text) => `<figure class="out ${kind}"><img src="${cartoon}" alt="Two padel players point at a third, who shrugs with a racket in the hand"><figcaption><q>It was him!</q><b>${title}</b><p>${esc(text)}</p></figcaption></figure>`;

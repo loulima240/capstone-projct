@@ -1,11 +1,12 @@
 """
-A name for each player, so the pages and the coach are easier to follow. The games data has only codes
-(P01 to P80): these names were invented with AI and drawn at random, once, except three that we chose:
-Lourenço Lima (P01), Afonso Lince (P52) and Miguel Cardoso (P80). They are written here so that a player
-always keeps the same one. The data does not say who is a man or a woman: 72 names are men's and 8 are
-women's, given to players who often meet, so that most of their matches are mixed, one woman in each pair.
+A name for each player, so that the pages and the coach are easier to follow. The games data only has
+codes (P01 to P80). We made up these names with AI and gave them out at random, once, except for three
+that we chose, Lourenço Lima (P01), Afonso Lince (P52) and Miguel Cardoso (P80). They are written here so
+that a player always has the same name. The data doesn't say who is a man or a woman. We used 72 men's
+names and 8 women's names, and gave the women's names to players who often meet, so that most of their
+matches are mixed, with one woman in each pair.
 
-The code is still what identifies a player in the data, the goals and the saved results.
+The data, the goals and the saved results still use the code to identify a player.
 """
 import unicodedata
 
@@ -34,18 +35,19 @@ NAMES = {
 
 
 def name(player):
-    """The name to show. A new player, saved by name from a photo, is already a name."""
+    """Returns the name to show. A new player, saved by name from a photo, already has a name."""
     return NAMES.get(player, player)
 
 
 def simple(text):
-    """Small letters without accents: 'Inês' and 'ines' are the same."""
+    """Returns the text in small letters without accents, so 'Inês' and 'ines' are the same."""
     letters = unicodedata.normalize("NFD", text.strip().lower())
     return "".join(letter for letter in letters if not unicodedata.combining(letter))
 
 
 def code(text):
-    """The code of a player given by code or by full name. Any other text comes back as it was."""
+    """Returns the code of a player, from the code or the full name. Any other text is returned as it
+    is."""
     for player, full_name in NAMES.items():
         if simple(text) in (simple(player), simple(full_name)):
             return player

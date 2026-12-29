@@ -1,8 +1,8 @@
 """
-What the model reads from a photo of padel results, and check(). Follows Weeks 3 and 4:
-- the schema mirrors the document: an event, a date, and the matches it shows;
-- what may not be printed is optional (None), and a Literal has an escape value ("not shown");
-- the rules are checked in code, not in the schema: a valid answer is not a true one.
+What the model reads from a photo of padel results, and check(). It follows Weeks 3 and 4:
+- the schema has the same things as the document, which are an event, a date and the matches;
+- what may not be printed is optional (None), and the Literals have an extra value ("not shown");
+- the rules are checked in code and not in the schema, because a valid answer can still be wrong.
 """
 import datetime
 from typing import Literal
@@ -39,8 +39,8 @@ class ResultsPhoto(BaseModel):
 
 
 def set_winner(score):
-    """Who won a finished padel set: 6 with two games clear, 7-5, 7-6, or a tie-break to 10, or to two points
-    clear after 9-9. None if not."""
+    """Returns who won a finished padel set, or None. A set ends at 6 with two games more, 7-5 or 7-6. A
+    tie-break played as a set ends at 10, or after 9-9 with two points more."""
     high, low = max(score.team_1, score.team_2), min(score.team_1, score.team_2)
     finished = ((high == 6 and high - low >= 2) or (high == 7 and low in (5, 6))
                 # a super tie-break, often played instead of a third set
@@ -51,7 +51,8 @@ def set_winner(score):
 
 
 def match_winner(match):
-    """The pair that won two or more sets, from the score alone. None if the score does not decide it."""
+    """Returns the pair that won two or more sets, using only the score. None if the score doesn't decide
+    it."""
     won = [set_winner(score) for score in match.sets]
     for team in ("team_1", "team_2"):
         if won.count(team) >= 2:  # some leagues play the third set even at 2-0
@@ -60,7 +61,7 @@ def match_winner(match):
 
 
 def check(match):
-    """The rules of padel. An empty list means the match may be saved."""
+    """Checks the rules of padel. If the list is empty, the match can be saved."""
     problems = []
     for team in ("team_1", "team_2"):
         if len(getattr(match, team)) != 2:
@@ -79,7 +80,7 @@ def check(match):
 
 
 def check_photo(photo, today):
-    """Rules for the whole document."""
+    """Checks the rules for the whole document."""
     problems = []
     if photo.date and photo.date > today:
         problems.append(f"date {photo.date} is in the future")

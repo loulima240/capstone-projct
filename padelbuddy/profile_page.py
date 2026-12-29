@@ -1,4 +1,5 @@
-"""Everything the Profile page shows about the user's player, in one dictionary (web/profile.js draws it)."""
+"""Puts everything that the Profile page shows about the user's player in one dictionary (web/profile.js
+draws it)."""
 import json
 import sys
 
@@ -7,7 +8,7 @@ from padelbuddy.player_page import read
 
 
 def page_data(player, recorded=True):
-    """recorded=False: a new player, saved by name, who has at most results from photos."""
+    """With recorded=False it is a new player, saved by name, who can only have results from photos."""
     results = [row for row in store.make_results().all_results() if row["player"] == player]
     kept = {"name": player, "goals": [g for g in store.make_store().all_goals() if g["player"] == player],
             "won": sum(row["won"] for row in results), "lost": sum(not row["won"] for row in results)}
@@ -28,5 +29,5 @@ def page_data(player, recorded=True):
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.profile_page P67
+    # To test it:  uv run python -m padelbuddy.profile_page P67
     print(json.dumps(page_data(sys.argv[1]), indent=1))

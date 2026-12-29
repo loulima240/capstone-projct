@@ -1,23 +1,23 @@
 """
-About: what PadelBuddy is for, how to start, who made it and who helps. The drawing is in web/about.js.
-It reads no games, so it opens even without the data.
+About page, with what PadelBuddy is for, how to start, who made it and who helps. web/about.js draws it.
+It doesn't read the games, so it opens even without the data.
 """
 import base64
 from functools import cache
 
 from web import draw
 
-# who helps the project, as {"name": ..., "logo": a .png or .webp in web/about/}: the page shows this
-# part only when there is somebody
+# Who helps the project, as {"name": ..., "logo": a .png or .webp in web/about/}. The page only shows this
+# part if the list is not empty.
 PARTNERS = []
 PHONES = {"match": "A match in PadelBuddy: the score, and a rally played again on the court",
           "player": "A player in PadelBuddy: where their shots were hit, on the court",
           "season": "A season in PadelBuddy: the points won in each month"}
 
 
-@cache  # the files do not change while the app runs
+@cache  # the files don't change while the app runs
 def picture(name):
-    """A picture of web/about/, as an address that the page can show."""
+    """Returns a picture of web/about/ as an address that the page can show."""
     path = draw.WEB / "about" / name
     return f"data:image/{path.suffix[1:]};base64,{base64.b64encode(path.read_bytes()).decode()}"
 

@@ -1,10 +1,9 @@
 """
-Where the records live: the only module that knows.
+Saves and reads the records of the app. The other modules don't know if they are in MongoDB or in files.
 
-Week 10: one MongoDB client per program, the four operations a tool needs behind one
-module, ids from a counter so they are never reused, and a file store beside the
-database store, chosen by whether MONGODB_URI is set, so the tests and a teammate
-without an account still run offline.
+From Week 10 we use one MongoDB client per program, one module with the operations that the tools need,
+and ids from a counter, so that they are never used twice. There is also a version that saves in files,
+used when MONGODB_URI is not set, so the tests and a teammate without an account can work offline.
 """
 import datetime
 import json
@@ -16,9 +15,9 @@ from pymongo.errors import DuplicateKeyError
 from padelbuddy import config
 
 
-@cache  # one client per program: it keeps a pool of connections
+@cache  # one client per program, because it keeps a pool of connections
 def database():
-    client = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=5000)  # 5 s, not the default 30
+    client = MongoClient(config.MONGODB_URI, serverSelectionTimeoutMS=5000)  # 5 s, the default is 30
     return client[config.MONGODB_DATABASE]
 
 
@@ -58,20 +57,21 @@ class FileGoals:
         self.write({**data, "goals": [g for g in data["goals"] if g["id"] != goal_id]})
 
     def rename(self, old, new):
-        """The goals of the player `old` are now of `new`."""
+        """Gives the goals of the player `old` to `new`."""
         data = self.read()
         goals = [{**g, "player": new} if g["player"] == old else g for g in data["goals"]]
         self.write({**data, "goals": goals})
 
 
 class MongoGoals:
-    """The training goals in the goals collection, ids from a counter in the ids collection."""
+    """The training goals in the goals collection, with ids from a counter in the ids collection."""
 
     def __init__(self, db):
         self.goals, self.ids = db["goals"], db["ids"]
 
     def next_id(self):
-        # $inc on the server, in one step: two users adding at once never get the same number.
+        # $inc runs on the server in one step, so two users adding at the same time never get the same
+        # number.
         counter = self.ids.find_one_and_update({"_id": "goals"}, {"$inc": {"next": 1}}, upsert=True,
                                                return_document=ReturnDocument.AFTER)
         return counter["next"]
@@ -84,7 +84,7 @@ class MongoGoals:
 
     def add_goal(self, fields):
         row = {"id": self.next_id(), **fields}
-        self.goals.insert_one(dict(row))  # a copy: the row returned has no _id
+        self.goals.insert_one(dict(row))  # we insert a copy, so the row we return has no _id
         return row
 
     def delete_goal(self, goal_id):
@@ -95,8 +95,8 @@ class MongoGoals:
 
 
 class FileResults:
-    """The results read from photos, in data/results.json. Kept apart from the games data:
-    they have the score only, no shot or movement stats."""
+    """The results read from photos, in data/results.json. They are not mixed with the games data because
+    they only have the score, with no shot or movement stats."""
 
     def __init__(self, path=None):
         self.path = path or config.DATA_DIR / "results.json"
@@ -130,14 +130,15 @@ class FileResults:
         self.write(data)
 
     def rename(self, old, new):
-        """The results of the player `old` are now of `new`. The names read from the photo stay."""
+        """Gives the results of the player `old` to `new`. The names read from the photo don't change."""
         data = self.read()
         data["results"] = [{**r, "player": new} if r["player"] == old else r for r in data["results"]]
         self.write(data)
 
 
 class MongoResults:
-    """The results read from photos, in the results collection, ids from the same counter collection."""
+    """The results read from photos, in the results collection, with ids from the same counter
+    collection."""
 
     def __init__(self, db):
         self.results, self.ids = db["results"], db["ids"]
@@ -163,7 +164,8 @@ class MongoResults:
 
 
 class FileClub:
-    """What the Club page keeps, in data/club.json: each player's card, the open games and the messages."""
+    """What the Club page saves, in data/club.json. It has each player's card, the open games and the
+    messages."""
 
     def __init__(self, path=None):
         self.path = path or config.DATA_DIR / "club.json"
@@ -190,17 +192,17 @@ class FileClub:
         return self.read()["games"]
 
     def messages(self, room, count):
-        """The last ones of a room, oldest first."""
+        """Returns the last messages of a room, oldest first."""
         return [m for m in self.read()["messages"] if m["room"] == room][-count:]
 
-    def add(self, kind, fields):  # kind: "games" or "messages"
+    def add(self, kind, fields):  # kind is "games" or "messages"
         data = self.read()
         row = {"id": data["next_id"], **fields}
         self.write({**data, "next_id": row["id"] + 1, kind: data[kind] + [row]})
         return row
 
     def take_seat(self, game_id, seat, player):
-        """False if somebody took the seat first, or if the player already has one."""
+        """Returns False if somebody took the seat first, or if the player already has one."""
         data = self.read()
         game = next((g for g in data["games"] if g["id"] == game_id), None)
         if game is None or game["seats"][seat] is not None or player in game["seats"]:
@@ -217,7 +219,7 @@ class FileClub:
         self.write(data)
 
     def delete_game(self, game_id, host):
-        """The game goes with its messages. Only its host may do it."""
+        """Deletes the game and its messages. Only the host can do it."""
         data = self.read()
         if any(g["id"] == game_id and g["host"] == host for g in data["games"]):
             data["games"] = [g for g in data["games"] if g["id"] != game_id]
@@ -230,7 +232,7 @@ class FileClub:
         self.write(data)
 
     def rename(self, old, new):
-        """All that the player `old` has here is now of `new`."""
+        """Gives everything that the player `old` has here to `new`."""
         data = self.read()
         data["people"] = [p for p in data["people"] if p["player"] != new]
         for row in data["people"] + data["messages"]:
@@ -242,7 +244,7 @@ class FileClub:
         self.write(data)
 
     def remove(self, player):
-        """The player's card, messages and seats, and the games they opened, with their chats."""
+        """Deletes the player's card, messages and seats, and the games they opened, with their chats."""
         for game in self.games():
             self.delete_game(game["id"], player)
         data = self.read()
@@ -254,8 +256,9 @@ class FileClub:
 
 
 class MongoClub:
-    """The same in the collections club_people, club_games and club_messages. Many people use the page at
-    once, so each change is one operation: the filter says what must still be true when it happens."""
+    """The same, in the collections club_people, club_games and club_messages. Many people use the page at
+    the same time, so each change is a single operation, and its filter checks that the change is still
+    possible."""
 
     def __init__(self, db):
         self.db, self.ids = db, db["ids"]
@@ -281,7 +284,7 @@ class MongoClub:
         return row
 
     def take_seat(self, game_id, seat, player):
-        # two people may click the same seat at once: only the first still finds it empty
+        # if two people click the same seat, only the first one finds it empty
         free = {"id": game_id, f"seats.{seat}": None, "seats": {"$ne": player}}
         return self.db["club_games"].update_one(free, {"$set": {f"seats.{seat}": player}}).modified_count == 1
 
@@ -301,7 +304,7 @@ class MongoClub:
         self.db["club_people"].update_many({"player": old}, {"$set": {"player": new}})
         self.db["club_messages"].update_many({"player": old}, {"$set": {"player": new}})
         self.db["club_games"].update_many({"host": old}, {"$set": {"host": new}})
-        self.db["club_games"].update_many({"seats": old}, {"$set": {"seats.$": new}})  # $: the seat found
+        self.db["club_games"].update_many({"seats": old}, {"$set": {"seats.$": new}})  # $ is the seat found
 
     def remove(self, player):
         for game in self.db["club_games"].find({"host": player}):
@@ -312,7 +315,7 @@ class MongoClub:
 
 
 class FileAccounts:
-    """The accounts and who is signed in, in data/accounts.json. No two accounts have the same email or
+    """The accounts and who is signed in, in data/accounts.json. Two accounts can't have the same email or
     the same player."""
 
     def __init__(self, path=None):
@@ -349,7 +352,7 @@ class FileAccounts:
         return True
 
     def change(self, email, fields):
-        """False if the new player already has another account."""
+        """Returns False if the new player already has another account."""
         data = self.read()
         if any(a["player"] == fields.get("player") and a["email"] != email for a in data["accounts"]):
             return False
@@ -379,7 +382,7 @@ class FileAccounts:
         self.write(data)
 
     def delete(self, email):
-        """The account, and it is signed out everywhere."""
+        """Deletes the account and signs it out everywhere."""
         self.end_sessions(email)
         data = self.read()
         data["accounts"] = [a for a in data["accounts"] if a["email"] != email]
@@ -387,8 +390,8 @@ class FileAccounts:
 
 
 class MongoAccounts:
-    """The same in the collections accounts and sessions. The unique indexes are what refuses a second
-    account with the same email or player, even when two people sign up at once."""
+    """The same, in the collections accounts and sessions. The unique indexes refuse a second account with
+    the same email or player, even when two people sign up at the same time."""
 
     def __init__(self, db):
         self.accounts, self.sessions = db["accounts"], db["sessions"]
@@ -397,7 +400,7 @@ class MongoAccounts:
         self.accounts.create_index("email", unique=True)
         self.accounts.create_index("player", unique=True)
         self.sessions.create_index("token", unique=True)
-        self.sessions.create_index("until", expireAfterSeconds=0)  # MongoDB deletes the old ones itself
+        self.sessions.create_index("until", expireAfterSeconds=0)  # MongoDB deletes the old ones by itself
 
     def by_email(self, email):
         return self.accounts.find_one({"email": email}, {"_id": 0})
@@ -442,7 +445,7 @@ class MongoAccounts:
         self.end_sessions(email)
 
 
-@cache  # the indexes are asked for once per program
+@cache  # the indexes are only created once per program
 def mongo_accounts():
     accounts = MongoAccounts(database())
     accounts.prepare()
@@ -490,7 +493,7 @@ class FileFriends:
         self.write(data)
 
     def forget(self, player):
-        """The player signed out: they are not online any more."""
+        """The player signed out, so they are not online any more."""
         data = self.read()
         data["seen"].pop(player, None)
         self.write(data)
@@ -507,12 +510,12 @@ class FileFriends:
         return next((link for link in self.read()["links"] if link["code"] == code), None)
 
     def newest_link(self, player, after):
-        """The code of a link of the player that still works after this time, or None."""
+        """Returns the code of a link of the player that still works after this time, or None."""
         links = [link for link in self.read()["links"] if link["player"] == player and link["until"] > after]
         return links[-1]["code"] if links else None
 
     def rename(self, old, new):
-        """The friends and the links of the player `old` are now of `new`."""
+        """Gives the friends and the links of the player `old` to `new`."""
         data = self.read()
         data["friends"] = [[new if player == old else player for player in pair] for pair in data["friends"]]
         data["links"] = [{**k, "player": new} if k["player"] == old else k for k in data["links"]]
@@ -528,21 +531,22 @@ class FileFriends:
 
 
 class MongoFriends:
-    """The same in the collections club_friends, club_links and club_seen."""
+    """The same, in the collections club_friends, club_links and club_seen."""
 
     def __init__(self, db):
         self.pairs, self.links, self.last = db["club_friends"], db["club_links"], db["club_seen"]
 
     def prepare(self):
         self.links.create_index("code", unique=True)
-        self.links.create_index("until", expireAfterSeconds=0)  # MongoDB deletes the old ones itself
+        self.links.create_index("until", expireAfterSeconds=0)  # MongoDB deletes the old ones by itself
 
     def friends(self, player):
         found = {friend for pair in self.pairs.find({"players": player}) for friend in pair["players"]}
         return sorted(found - {player})
 
     def add(self, player, friend):
-        # two clicks at once could add the pair twice: friends() counts it once, and delete() takes them all
+        # Two clicks at the same time could add the pair twice. That is fine, because friends() counts it
+        # once and delete() removes them all.
         if friend not in self.friends(player):
             self.pairs.insert_one({"players": [player, friend]})
 
@@ -579,7 +583,7 @@ class MongoFriends:
         self.forget(player)
 
 
-@cache  # the indexes are asked for once per program
+@cache  # the indexes are only created once per program
 def mongo_friends():
     friends = MongoFriends(database())
     friends.prepare()
@@ -593,7 +597,7 @@ class FileFeedback:
         self.path = path or config.DATA_DIR / "feedback.json"
 
     def all(self):
-        """The oldest first."""
+        """Returns all the reports, oldest first."""
         return json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else []
 
     def add(self, report):
@@ -602,7 +606,7 @@ class FileFeedback:
 
 
 class MongoFeedback:
-    """The same in the feedback collection."""
+    """The same, in the feedback collection."""
 
     def __init__(self, db):
         self.feedback = db["feedback"]

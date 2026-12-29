@@ -1,4 +1,5 @@
-"""The goal stores. The file store always; the MongoDB store only when MONGODB_URI is set (Week 10)."""
+"""Tests where the goals are saved. The file version always runs, and the MongoDB one only if MONGODB_URI
+is set (Week 10)."""
 import pytest
 
 from padelbuddy import config, store
@@ -10,7 +11,7 @@ def check_the_four_operations(goals):
     goals.delete_goal(first["id"])
     assert goals.get_goal(first["id"]) is None
     second = goals.add_goal({"player": "P1", "goal": "More lobs"})
-    assert second["id"] > first["id"]  # never reused
+    assert second["id"] > first["id"]  # ids are never used twice
     assert second in goals.all_goals()
     goals.delete_goal(second["id"])
 
