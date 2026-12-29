@@ -57,6 +57,12 @@ class FileGoals:
         data = self.read()
         self.write({**data, "goals": [g for g in data["goals"] if g["id"] != goal_id]})
 
+    def rename(self, old, new):
+        """The goals of the player `old` are now of `new`."""
+        data = self.read()
+        goals = [{**g, "player": new} if g["player"] == old else g for g in data["goals"]]
+        self.write({**data, "goals": goals})
+
 
 class MongoGoals:
     """The training goals in the goals collection, ids from a counter in the ids collection."""
@@ -83,6 +89,9 @@ class MongoGoals:
 
     def delete_goal(self, goal_id):
         self.goals.delete_one({"id": goal_id})
+
+    def rename(self, old, new):
+        self.goals.update_many({"player": old}, {"$set": {"player": new}})
 
 
 class FileResults:
@@ -120,6 +129,12 @@ class FileResults:
         data["results"] = [r for r in data["results"] if r["id"] != result_id]
         self.write(data)
 
+    def rename(self, old, new):
+        """The results of the player `old` are now of `new`. The names read from the photo stay."""
+        data = self.read()
+        data["results"] = [{**r, "player": new} if r["player"] == old else r for r in data["results"]]
+        self.write(data)
+
 
 class MongoResults:
     """The results read from photos, in the results collection, ids from the same counter collection."""
@@ -142,6 +157,9 @@ class MongoResults:
 
     def delete_result(self, result_id):
         self.results.delete_one({"id": result_id})
+
+    def rename(self, old, new):
+        self.results.update_many({"player": old}, {"$set": {"player": new}})
 
 
 class FileClub:

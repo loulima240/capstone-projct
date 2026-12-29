@@ -6,9 +6,11 @@ const SHOW = [
   { winner: true, shots: [[3, "serve", 2.4, -7.6], [1, "forehand", -2.8, 8.2], [3, "backhand_volley", 1.8, -2.6], [0, "backhand_lob", 3, 8.6], [2, "backhand", -3, -8.4], [0, "forehand_volley", 2, 2.4], [3, "backhand_lob", 3.2, -8.8], [1, "overhead", -1.4, 4.2], [2, "forehand", -2, -8], [1, "backhand_volley", -2.4, 1.8]] },
 ];
 
-const topPart = (me) => me ? `<section class="hero home mine1">${menu("Home")}
+const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "asking" : ""}">${menu("Home")}
   <div class="front"><h1>Hello,<br>${called(me).split(" ")[0]}</h1>
-    <div class="go"><button class="next" data-page="About">How PadelBuddy works</button></div></div>
+    ${maybe ? `<p><b>Are you ${called(maybe)}?</b> This player has recorded matches. If it is you, they become yours, and your goals stay with you.</p>
+    <div class="go"><button class="lime" data-yes="1">Yes, that is me</button><button class="next" data-yes="">No, I am new here</button></div>`
+      : '<div class="go"><button class="next" data-page="About">How PadelBuddy works</button></div>'}</div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>` : `<section class="hero home">${menu("Home")}
   <div class="front"><h1>See how<br>you play</h1>
     <p>Where you hit the ball, what goes wrong and who you win with.</p>
@@ -69,8 +71,9 @@ function countUp(root) {
 }
 
 function render(root, data, on) {
-  root.innerHTML = `<div class="pb">${data.part === "top" ? topPart(data.me) : data.part === "today" ? todayPart(data) : seasonPart(data)}</div>`;
+  root.innerHTML = `<div class="pb">${data.part === "top" ? topPart(data.me, data.maybe) : data.part === "today" ? todayPart(data) : seasonPart(data)}</div>`;
   if (data.part === "top") {
+    root.querySelectorAll("[data-yes]").forEach((b) => b.onclick = () => on.act({ yes: !!b.dataset.yes }));
     const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
     watch.observe(root);
     const leave = onCourt(hero, { wide: { turn: 34, tilt: 27, away: 36, x: .2, y: .01 }, phone: { turn: 32, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(SHOW));
