@@ -1,3 +1,7 @@
 # Streamlit does not collect how the app is used
 [browser]
 gatherUsageStats = false
+
+# The technical details of an error stay in the log: the user does not see them
+[client]
+showErrorDetails = "none"

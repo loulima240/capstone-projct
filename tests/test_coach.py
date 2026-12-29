@@ -11,6 +11,7 @@ from web import draw
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "coach.py")
 SCRIPT = []  # the replies the fake model gives, in order
+ANA = {"email": "ana@mail.pt", "name": "Ana", "player": "Ana", "password": None}
 QUESTION = "Delete goal 1 of Marco Pires: Lob deeper?"
 # default_timeout=30: the first run imports pandas and anthropic, slow on a cold PC.
 
@@ -62,6 +63,13 @@ def test_the_page_answers_the_message_that_waits_and_only_once():
     chat = app.session_state.chat
     assert [m["content"] for m in chat["messages"]] == ["P07 plays best with P02."]
     assert chat["waiting"] is None and SCRIPT == []
+
+
+def test_a_huge_message_is_not_sent_to_the_ai(chat):
+    coach_page.take(chat, "a" * (config.MAX_TEXT + 1))
+    assert chat["waiting"] is None and "too long" in chat["messages"][0]["content"]
+    coach_page.take(chat, "a" * config.MAX_TEXT)
+    assert len(chat["waiting"]) == config.MAX_TEXT
 
 
 def test_a_delete_waits_for_the_yes(chat):
@@ -192,8 +200,9 @@ def test_an_old_yes_deletes_nothing_after_signing_out(chat):
     assert "only Vasco, signed in" in chat["messages"][-1]["content"]
 
 
-@pytest.mark.parametrize("account, owner", [(None, None), ({"player": "Ana"}, "Ana")])
+@pytest.mark.parametrize("account, owner", [(None, None), (ANA, "Ana")])
 def test_the_owner_is_the_account_and_not_the_player_chosen_in_profile(account, owner):
+    store.make_accounts().add(ANA)
     app = AppTest.from_file(PAGE, default_timeout=30)
     app.session_state["me"], app.session_state["account"] = "Vasco", account
     app.run()

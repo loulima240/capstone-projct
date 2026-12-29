@@ -19,6 +19,16 @@ MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
                ".gif": "image/gif", ".pdf": "application/pdf"}
 
 
+def file_problem(file):
+    """What is wrong with a file the page sent, {"name", "url"}, before anything is paid for. None if nothing.
+    The url has the content in base64: 4 letters for each 3 bytes."""
+    if Path(file["name"]).suffix.lower() not in MEDIA_TYPES:
+        return "Choose a photo (PNG, JPG, WEBP or GIF) or a PDF."
+    if len(file["url"]) * 3 / 4 > config.MAX_FILE:
+        return f"This file is too big: at most {config.MAX_FILE // 1_000_000} MB. Try a photo of the page."
+    return None
+
+
 def read_results(data, media_type, client=None):
     """The results in one file, as a schemas.ResultsPhoto. Raises if the API fails,
     and llm.CutOff if the answer does not fit in FILE_MAX_TOKENS."""

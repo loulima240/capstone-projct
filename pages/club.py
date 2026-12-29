@@ -7,9 +7,9 @@ seconds (the trigger `news`), and each time this file runs again from the start,
 import streamlit as st
 
 from padelbuddy import club_page
-from web import draw
+from web import draw, visitor
 
-account = st.session_state.get("account")
+account = visitor.account()
 me = account["player"] if account else None  # never the player chosen in Profile by who has no account
 if "club_open" not in st.session_state:  # once per browser tab: the first time, the games take a while
     try:

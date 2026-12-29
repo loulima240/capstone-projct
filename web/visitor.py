@@ -6,7 +6,7 @@ that the pages open on) and `token` (what the browser must keep; empty: it must 
 import streamlit as st
 from pymongo.errors import PyMongoError
 
-from padelbuddy import accounts, names
+from padelbuddy import accounts, names, store
 
 
 def google_ready():
@@ -48,6 +48,21 @@ def enter(account, token=None):
     if token:
         st.session_state.token = token
     become(account["player"], recorded=account["player"] in names.NAMES)
+
+
+def account():
+    """The account as it is now, for the pages that write. In another tab or computer it may have been
+    deleted, taken back by the owner of the email with Google, or given another player."""
+    known = st.session_state.get("account")
+    if known is None:
+        return None
+    now = store.make_accounts().by_email(known["email"])
+    if now is None or now["password"] != known["password"]:
+        leave()
+        return None
+    if now["player"] != known["player"]:
+        enter(now)
+    return now
 
 
 def leave():

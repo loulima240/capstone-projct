@@ -3,7 +3,7 @@
 // The rules of schemas.py, only to show a problem while the user types: Python checks again before it saves.
 const setWinner = ([a, b]) => {
   const high = Math.max(a, b), low = Math.min(a, b);
-  const finished = (high === 6 && high - low >= 2) || (high === 7 && (low === 5 || low === 6)) || (high >= 10 && high - low >= 2);
+  const finished = (high === 6 && high - low >= 2) || (high === 7 && (low === 5 || low === 6)) || (high === 10 && low <= 8) || (high > 10 && high - low === 2);
   return finished ? (a > b ? 1 : 2) : 0;
 };
 function judge(score) {

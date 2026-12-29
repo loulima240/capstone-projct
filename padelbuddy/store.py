@@ -171,9 +171,9 @@ class FileClub:
     def games(self):
         return self.read()["games"]
 
-    def messages(self, count):
-        """The last ones, oldest first."""
-        return self.read()["messages"][-count:]
+    def messages(self, room, count):
+        """The last ones of a room, oldest first."""
+        return [m for m in self.read()["messages"] if m["room"] == room][-count:]
 
     def add(self, kind, fields):  # kind: "games" or "messages"
         data = self.read()
@@ -251,8 +251,9 @@ class MongoClub:
     def games(self):
         return list(self.db["club_games"].find({}, {"_id": 0}).sort("id"))
 
-    def messages(self, count):
-        return list(self.db["club_messages"].find({}, {"_id": 0}).sort("id", -1).limit(count))[::-1]
+    def messages(self, room, count):
+        found = self.db["club_messages"].find({"room": room}, {"_id": 0})
+        return list(found.sort("id", -1).limit(count))[::-1]
 
     def add(self, kind, fields):
         counter = self.ids.find_one_and_update({"_id": "club"}, {"$inc": {"next": 1}}, upsert=True,

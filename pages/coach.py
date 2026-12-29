@@ -4,7 +4,7 @@ coach_page.py talks to the agent, web/coach.js draws the conversation and the go
 """
 import streamlit as st
 
-from web import draw
+from web import draw, visitor
 
 with draw.loading("Calling the coach..."):  # the first time, the libraries of the agent take a while
     from padelbuddy import coach_page, config, llm, names, store, tools, tracing
@@ -19,7 +19,7 @@ tracing.setup()  # on every run: the same one Langfuse client for the whole proc
 if "chat" not in st.session_state:  # once per browser tab
     st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
 chat = st.session_state.chat
-account = st.session_state.get("account")
+account = visitor.account()
 chat["owner"] = account["player"] if account else None  # not the player chosen in Profile without an account
 me = st.session_state.get("me")  # the player the user chose in Profile
 newcomer = bool(me) and me not in names.NAMES
@@ -43,8 +43,7 @@ result = draw.draw("coach", {
 
 if action := result.act:
     if action["do"] == "ask" and chat["waiting"] is None:
-        chat["messages"].append({"role": "user", "content": action["text"], "tools": []})
-        chat["waiting"] = action["text"]
+        coach_page.take(chat, action["text"])
     elif action["do"] == "new":  # a new id and an empty list: the saved goals stay
         st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
     elif action["do"] == "delete":

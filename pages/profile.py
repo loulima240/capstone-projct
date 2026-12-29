@@ -15,7 +15,7 @@ if "error" in listed:
     draw.no_games()
     st.stop()
 
-players, account = [row["player"] for row in listed["players"]], st.session_state.get("account")
+players, account = [row["player"] for row in listed["players"]], visitor.account()
 if account:
     names = [account["name"], *accounts.free_players(players)]
 else:  # and who has only results from photos, or entered in the Club page

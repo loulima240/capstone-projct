@@ -13,7 +13,8 @@ def match(*sets, winner="not shown", team_1=("Ana", "Rui"), team_2=("Eva", "Tom"
 
 
 @pytest.mark.parametrize("a, b, won", [(6, 3, "team_1"), (4, 6, "team_2"), (7, 5, "team_1"), (6, 7, "team_2"),
-                                       (10, 8, "team_1"), (6, 5, None), (8, 6, None), (5, 3, None)])
+                                       (10, 8, "team_1"), (6, 5, None), (8, 6, None), (5, 3, None),
+                                       (12, 10, "team_1"), (10, 9, None), (50, 3, None), (12, 3, None)])
 def test_which_scores_finish_a_set(a, b, won):
     assert schemas.set_winner(SetScore(team_1=a, team_2=b)) == won
 

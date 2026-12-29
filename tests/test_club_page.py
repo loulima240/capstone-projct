@@ -56,7 +56,7 @@ def test_only_the_host_cancels_and_the_chat_goes_with_the_game():
     club_page.act("P02", {"do": "cancel", "id": game_id})
     assert len(games()) == 1
     club_page.act("P01", {"do": "cancel", "id": game_id})
-    assert games() == [] and store.make_club().messages(10) == []
+    assert games() == [] and store.make_club().messages(game_id, 10) == []
 
 
 def test_the_chat_of_a_game_is_only_for_its_players():
@@ -80,10 +80,38 @@ def test_only_the_author_deletes_a_message():
 @pytest.mark.parametrize("action, wrong", [
     ({**GAME, "day": "2020-01-01"}, "day"), ({**GAME, "place": " "}, "place"), ({**GAME, "seat": 3}, "seat"),
     ({"do": "say", "room": 0, "text": "x" * 401}, "text"), ({"do": "say", "room": 0, "text": "  "}, "text"),
+    ({"do": "card", "side": "left", "mood": "friendly", "about": "", "free": ["Mon morning"] * 22}, "free"),
     ({"do": "cancel", "id": {"$gt": 0}}, "id")])
 def test_what_the_page_sends_is_checked_before_it_is_saved(action, wrong):
     assert club_page.act("P01", action).startswith(f"Check the {wrong}")
-    assert games() == [] and store.make_club().messages(10) == []
+    assert games() == [] and store.make_club().messages(0, 10) == []
+
+
+def test_a_player_opens_only_a_few_games_at_a_time():
+    for _ in range(club_page.MAX_GAMES):
+        assert club_page.act("P01", GAME) is None
+    assert "already have 5 open games" in club_page.act("P01", GAME)
+    assert club_page.act("P02", GAME) is None  # the others still can
+    club_page.act("P01", {"do": "cancel", "id": games()[0]["id"]})
+    assert club_page.act("P01", GAME) is None
+
+
+def test_a_player_cannot_fill_the_chat():
+    say = {"do": "say", "room": 0, "text": "Hello"}
+    for _ in range(club_page.MAX_A_MINUTE):
+        assert club_page.act("P01", say) is None
+    assert "Wait a minute" in club_page.act("P01", say)
+    assert club_page.act("P02", say) is None
+
+
+def test_many_messages_to_everyone_do_not_hide_the_chat_of_a_game():
+    club_page.act("P01", GAME)
+    club_page.act("P01", {"do": "say", "room": games()[0]["id"], "text": "Bring balls"})
+    for _ in range(club_page.MESSAGES + 1):
+        store.make_club().add("messages", {"room": 0, "player": "P02", "text": "Hello", "at": "2026-12-01"})
+    messages = club_page.page_data("P01")["messages"]
+    assert "Bring balls" in [message["text"] for message in messages]
+    assert len(messages) == club_page.MESSAGES + 1
 
 
 def test_suggestions_are_free_at_the_same_time_and_the_other_side_comes_first():
