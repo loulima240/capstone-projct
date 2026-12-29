@@ -66,6 +66,9 @@ def check(match):
     for team in ("team_1", "team_2"):
         if len(getattr(match, team)) != 2:
             problems.append(f"{team} does not have two players")
+    players = [name.strip().lower() for name in match.team_1 + match.team_2]
+    if len(set(players)) < len(players):
+        problems.append("the same name appears twice: each player needs a different name")
     if not 2 <= len(match.sets) <= 3:
         problems.append(f"{len(match.sets)} sets: a match has two or three")
     for number, score in enumerate(match.sets, 1):
