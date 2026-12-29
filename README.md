@@ -23,6 +23,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours |
 | About | What the app is for, how to start, and who made it |
+| Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of the other pages, except Coach |
 
 Questions to try in Coach:
 
@@ -35,8 +36,9 @@ Questions to try in Coach:
 
 The **?** at the top of each page answers questions about that page.
 
-For Results there are three examples to upload in `examples/results/`. One of them, `hidden_text.pdf`, hides an order to
-the AI in white letters, to show that it is not followed.
+For Results there are seven examples to upload in `examples/results/`. One of them, `hidden_text.pdf`, hides an order to
+the AI in white letters, to show that it is not followed. In another, `wrong_score.jpg`, one score is not possible, to
+show that the page notices.
 
 ## Set up on your computer
 
@@ -68,7 +70,7 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
    uv run python check_setup.py
    ```
 
-   It does not check `padel_games.xlsx`. For that, run `uv run python -m padelbuddy.data`, which lists the tables.
+   To see the tables of the games too, run `uv run python -m padelbuddy.data`.
 
 5. Start the app:
 
@@ -114,7 +116,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
 uv run python -m padelbuddy.evaluate    # 36 questions to the real coach; needs the key and the games
-uv run python -m padelbuddy.evaluate_photos    # reads 3 files of results; needs the key
+uv run python -m padelbuddy.evaluate_photos    # reads 7 files of results; needs the key
 ```
 
 Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.
@@ -139,7 +141,7 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the nine pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the ten pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
