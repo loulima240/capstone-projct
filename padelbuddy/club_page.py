@@ -1,7 +1,7 @@
 """
-The Club page: players find a fourth, say when they can play and talk (web/club.js draws it).
-Everybody with an account writes here, so what arrives from the page is checked with Pydantic before it is
-saved, and every rule (who may cancel a game, who may read its chat) is here and not in the page.
+The Club page, where players find a fourth player, say when they can play and talk (web/club.js draws it).
+Everybody with an account can write here, so we check what comes from the page with Pydantic before saving
+it. All the rules, like who can cancel a game or read its chat, are here and not in the page.
 """
 import datetime
 import json
@@ -16,10 +16,10 @@ from padelbuddy import features, friends, names, store
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 PARTS = ("morning", "afternoon", "evening")
 SLOTS = [f"{day} {part}" for day in DAYS for part in PARTS]
-MESSAGES = 200  # the last ones of each room are enough for the page
-MAX_GAMES = 5  # open games of one player at a time
-MAX_A_MINUTE = 10  # messages of one player in one room
-EVERYONE = 0  # the room of the whole club; the other rooms have the id of their game
+MESSAGES = 200  # the page only shows the last ones of each room
+MAX_GAMES = 5  # maximum open games of one player at a time
+MAX_A_MINUTE = 10  # maximum messages of one player in one room
+EVERYONE = 0  # the room of the whole club, the other rooms have the id of their game
 
 
 def text(least, most):
@@ -36,7 +36,7 @@ class Card(BaseModel):
 
 
 class FirstCard(BaseModel):
-    """What the first steps of a new account ask. What the person leaves out is not saved."""
+    """The answers to the first steps of a new account. If the person skips one, it is not saved."""
     side: Literal["left", "right", "both"] | None = None
     mood: Literal["friendly", "competitive", "training"] | None = None
     free: list[Literal[tuple(SLOTS)]] = Field(max_length=len(SLOTS))
@@ -48,7 +48,7 @@ class OpenGame(BaseModel):
     place: text(2, 60)
     note: text(0, 140)
     mood: Literal["friendly", "competitive", "training"]
-    seat: Literal[0, 1]  # the host is in the first pair: 0 plays the left side, 1 the right
+    seat: Literal[0, 1]  # the host is in the first pair, 0 is the left side and 1 the right
 
     @field_validator("day")
     @classmethod
@@ -80,38 +80,38 @@ class Message(BaseModel):
 
 @cache
 def seasons():
-    """Per player: the side they play most and the share of points they win."""
+    """Returns, for each player, the side they play most and the share of points they win."""
     seats = features.table("jogadores").groupby("jogador")
     return seats.agg(side=("lado", lambda sides: sides.mode()[0]), level=("pct_pontos", "mean"))
 
 
 def level(player):
-    """None for a new player, who has no games recorded."""
+    """Returns None for a new player, who has no recorded games."""
     return round(float(seasons()["level"][player]), 1) if player in seasons().index else None
 
 
 def games_together(player):
-    """How many games the player had with each partner."""
+    """Returns how many games the player had with each partner."""
     seats = features.table("jogadores")[["relatorio", "equipa", "jogador"]]
     pairs = seats[seats["jogador"] == player].merge(seats, on=["relatorio", "equipa"], suffixes=("", "_2"))
     return pairs["jogador_2"].value_counts().to_dict()
 
 
 def card(player, saved):
-    """The player's card: what they saved, or the side of their games until they save one."""
+    """Returns the player's card. Until they save one, we use the side of their games."""
     side = seasons()["side"][player] if player in seasons().index else "both"
     return {"player": player, "side": side, "mood": "friendly", "about": "", "free": [],
             **saved.get(player, {}), "level": level(player)}
 
 
 def suggestions(player, saved, wanted=None, count=6):
-    """Who the player could play with: free at the same time. First who plays the other side, then who
-    shares more times, then who has the closest level. wanted: the times to look at, if the player asked
-    for some."""
+    """Returns the players who are free at the same time as this one. The first ones play the other side,
+    then come the ones with more times in common, and then the ones with the closest level. If the player
+    asked for some times, they are in wanted."""
     me, together, found = card(player, saved), games_together(player), []
     times = [slot for slot in wanted or SLOTS if slot in me["free"]]
     if wanted and len(wanted) < len(SLOTS):
-        times = wanted  # asking for a day says that the player is free then
+        times = wanted  # if they ask for a day, they are free then
     for other in saved:
         them = card(other, saved)
         shared = [slot for slot in times if slot in them["free"]]
@@ -126,7 +126,7 @@ def suggestions(player, saved, wanted=None, count=6):
 
 
 def even_pairs(seats):
-    """The split of four players where the two pairs win the most similar share of points in the season."""
+    """Splits four players into the two pairs with the most similar share of points won in the season."""
     levels = [level(player) for player in seats if player]
     if len(levels) < 4 or None in levels:
         return None
@@ -138,7 +138,8 @@ def even_pairs(seats):
 # ---------------------------------------------------------------- the page
 
 def friends_of(player, saved):
-    """The cards of the player's friends, with the times that suit both. First who is online."""
+    """Returns the cards of the player's friends, with the times that suit both. The ones online come
+    first."""
     mine, found = card(player, saved)["free"], []
     for friend, online in friends.of(player).items():
         them = card(friend, saved)
@@ -149,7 +150,7 @@ def friends_of(player, saved):
 
 
 def slot_of(game):
-    """The time of the week of an open game: Thu evening."""
+    """Returns the time of the week of an open game, like Thu evening."""
     part = "morning" if game["time"] < "13:00" else "afternoon" if game["time"] < "18:00" else "evening"
     return f"{DAYS[datetime.date.fromisoformat(game['day']).weekday()]} {part}"
 
@@ -178,7 +179,7 @@ def page_data(me):
 
 
 def act(me, action):
-    """Does what the player asked for. Returns what is wrong, in words for the page, or None."""
+    """Does what the player asked for. Returns a message for the page if something is wrong, or None."""
     club = store.make_club()
     fields = {key: value for key, value in action.items() if key != "do"}
     try:
@@ -228,11 +229,11 @@ def act(me, action):
 
 
 def members():
-    """The names of who entered here and has no games recorded."""
+    """Returns the names of the people who joined the Club and have no recorded games."""
     return sorted(person["player"] for person in store.make_club().people()
                   if person["player"] not in names.NAMES)
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.club_page P52
+    # To test it:  uv run python -m padelbuddy.club_page P52
     print(json.dumps(page_data(sys.argv[1]), indent=1))

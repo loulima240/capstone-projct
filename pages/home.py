@@ -1,7 +1,7 @@
 """
-Home: what the app does, the season in numbers and the leaders. Who has an account also sees what there is
-to do: the next game, what to practise and the last match (home_page.py). The drawing is in web/home.js.
-Who signed up with a name like the one of a recorded player is asked at the top if they are that player.
+Home page, with what the app does, the season in numbers and the leaders. With an account it also shows what
+there is to do, which is the next game, what to practise and the last match (home_page.py). web/home.js
+draws it. If someone signed up with a name similar to a recorded player's, we ask at the top if it is them.
 The top is drawn first, because reading the games takes a while the first time.
 """
 import streamlit as st
@@ -10,7 +10,7 @@ from padelbuddy import accounts
 from web import draw, visitor
 
 if not st.session_state.get("account") and not st.session_state.get("welcomed"):
-    st.switch_page("pages/welcome.py")  # the first page of who arrives without an account, once per visit
+    st.switch_page("pages/welcome.py")  # the first page for someone without an account, once per visit
 
 draw.full_window()
 account = st.session_state.get("account")
@@ -35,21 +35,22 @@ if me:
 
             to_do = home_page.to_do(me)
         draw.draw("home", {"part": "today", "me": me, **to_do}, key="home_today")
-    except Exception:  # the games cannot be read: what comes next says it
+    except Exception:  # we can't read the games, and the code below shows the message
         pass
 
 try:
     with draw.loading("Reading the season...", whole=False):
-        # here and not at the top: loading these takes seconds the first time, and the page is already open
+        # We import these here because they take seconds to load the first time, and this way the page is
+        # already open.
         from padelbuddy import data, leaders, match_page, player_page
 
-        newest = dict(match_page.match_rows()[0])  # the match in the pictures of the last part
+        newest = dict(match_page.match_rows()[0])  # the match used in the pictures of the last part
         newest["squares"] = player_page.squares(data.game_positions(newest["id"]).dropna(subset=["x", "y"]))
         season = {"part": "season", "totals": leaders.season_totals(), "min_games": leaders.MIN_GAMES,
                   "newest": newest,
                   "metrics": [{"title": title, "unit": unit, "rows": leaders.leaders(key)}
                               for key, (title, unit, _) in leaders.METRICS.items()]}
-except Exception:  # no file or no database: the page still opens
+except Exception:  # no file or no database, but the page still opens
     draw.no_games()
     st.stop()
 draw.draw("home", season, key="home_season")

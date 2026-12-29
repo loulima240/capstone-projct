@@ -70,7 +70,7 @@
 .foot nav button{background:none;border:0;padding:8px 0;font-weight:600}.foot nav button:hover{color:var(--ball)}
 .foot p{width:100%;font-size:15px;color:#b9c8ea}
 
-/* the help: the ? of the menu, the box with the questions and the light on what they are about */
+/* the help, with the ? of the menu, the box with the questions and the light on what they are about */
 .helpb{flex:none;width:44px;height:44px;border:1.5px solid currentColor;border-radius:50%;background:none;padding:0;font-size:19px!important;font-weight:800!important;line-height:1}
 .helpb:hover{background:var(--ball);color:var(--navy)!important;border-color:var(--navy)}
 .helper{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;overflow:hidden;background:#07142ed1;animation:pb-in .25s both}
@@ -306,7 +306,7 @@
 .talk .me{font-size:16px;padding:10px 18px}.talk .it{max-width:680px;font-size:17px}
 .it{max-width:640px;font-size:19px;line-height:1.5}.it p+p{margin-top:12px}.it b{font-weight:800}
 .it details{margin-top:14px;font-size:16px}.it summary{cursor:pointer;color:var(--court);font-weight:600;list-style:none}.it summary::-webkit-details-marker{display:none}
-/* a triangle of ours: the iPhone shows the one of the browser as an emoji */
+/* we draw the triangle, because the iPhone shows the browser's one as an emoji */
 .it summary::before{content:"";display:inline-block;border:solid transparent;border-width:.32em 0 .32em .5em;border-left-color:currentColor;margin-right:.5em;transition:transform .15s}.it details[open] summary::before{transform:rotate(90deg)}
 .it ul{padding-left:20px;margin-top:6px}
 .out{display:grid;grid-template-columns:3fr 2fr;align-items:center;background:var(--navy);color:#fff;border-radius:18px;overflow:hidden}.out img{display:block;width:100%;height:auto}.out+p{margin-top:16px}
@@ -458,7 +458,7 @@
 .path em{font-style:normal;font-weight:700;text-align:right;text-decoration:underline;text-underline-offset:4px}.about1 .more :focus-visible{outline-color:var(--court)}
 @media(max-width:1000px){.helpers div{gap:22px 28px}.helpers img{height:62px;max-width:42%}.withapp{grid-template-columns:minmax(0,1fr)}.trio,.know{grid-template-columns:minmax(0,1fr)}.path button{grid-template-columns:34px minmax(0,1fr);gap:6px 10px;padding-inline:4px}.path span,.path em{grid-column:2;text-align:left}}
 @media(prefers-reduced-motion:reduce){.pb *{transition:none!important;animation:none!important}}
-/* accounts: the welcome page and its window */
+/* accounts, with the welcome page and its window */
 .drop .bar:not(.on,.open) .join,.you .bar:not(.on,.open) .join{background:var(--navy);color:#fff!important}
 .pb .join{margin-left:10px;padding:11px 20px}.pb .signed{margin-top:22px;font-size:17px}.you .go .next:hover{background:var(--navy);color:#fff!important;border-color:var(--navy)}
 .look{margin-top:16px;color:#fff!important}.welcome :focus-visible{outline-color:var(--ball)}.begin :focus-visible,.later :focus-visible{outline-color:var(--court)}
@@ -477,10 +477,10 @@
 .lime:disabled{opacity:.6;cursor:default}
 @media(max-width:1320px){.bar .search span{display:none}.bar .search{padding:12px}}
 @media(max-width:1000px){.firsts,.later .in,.sides{grid-template-columns:minmax(0,1fr)}.firsts button{min-height:0}.sides .holder{display:none}.pb .join{margin-left:0;padding:10px 18px}.bar .search{margin-left:auto}}
-/* the menu of who has not joined has one more button: on a phone everything gets a little smaller */
+/* without an account the menu has one more button, so on a phone everything is a little smaller */
 @media(max-width:480px){.bar:has(.join) .logo{font-size:15px!important}.bar:has(.join) :is(.join,.burger){padding-inline:11px;font-size:15px!important}}
 @media(max-width:380px){.bar:has(.join) .logo{font-size:0!important}}
-/* what there is to do, on Home, and the words for who has no recorded matches */
+/* what there is to do on Home, and the text for people without recorded matches */
 .home.mine1{height:clamp(480px,calc(100vh - 280px),720px)}
 .todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .todo button{border:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:280px;padding:clamp(24px,2.4vw,38px) max(20px,2.6vw);background:var(--navy);color:#fff!important;font-size:18px}
@@ -509,7 +509,7 @@
 .sheet nav [data-report]{white-space:normal;font-size:clamp(24px,7vw,34px)!important}
 @media(max-width:700px){.report{padding:20px 18px 22px}.report .last{display:block}.report .does{margin-top:18px}.pb.report h2{font-size:25px}}
 .helpbox .tell{display:block;margin-top:18px;padding:0;font-size:16px!important}
-/* friends in the Club: the bar at the side (on a phone, a row at the top), the friend's card and the invitation */
+/* friends in the Club, with the bar at the side (a row at the top on a phone), the friend's card and the invitation */
 .pals{position:fixed;z-index:21;inset:0 0 0 auto;width:76px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 70px;overflow-y:auto;scrollbar-width:none}
 .club.with:not(.thin){padding-right:76px}.club.with:not(.thin) .bar{right:76px}
 .pal{position:relative;flex:none;display:grid;justify-items:center;gap:4px;border:0;background:none;padding:0;color:#fff!important;font-size:13px;line-height:1.2}

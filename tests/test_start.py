@@ -1,4 +1,4 @@
-"""The first steps of a new account: who sees them, and only once."""
+"""Tests the first steps of a new account, which only appear once."""
 from pathlib import Path
 
 import pytest
@@ -17,7 +17,8 @@ def no_games(tmp_path, monkeypatch):
 
 
 def opened(account):
-    """If the app opens on the first steps. Home, without games here, shows an error, and they do not."""
+    """Checks if the app opens on the first steps. Home shows an error here because there are no games,
+    and the first steps don't."""
     app = AppTest.from_file(APP, default_timeout=30)
     app.session_state["welcomed"] = True
     app.session_state["account"] = account

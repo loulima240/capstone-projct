@@ -1,4 +1,5 @@
-// The Privacy page: what is kept about a person, in plain words. It has to say what the code really does.
+// The Privacy page, with what we save about a person, in simple words. It has to match what the code
+// really does.
 
 const KEPT = [
   ["If you create an account", "Your name, your email and which player you are. With a password, we keep only a code made from it, never the password, and we count wrong tries to stop guessing. With Google, we get your name and email from Google. Your browser keeps a key that leaves you signed in for up to 30 days."],
