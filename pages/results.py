@@ -33,6 +33,7 @@ page = st.session_state.setdefault("results", {
     "reading": False, "name": None,  # whose matches to save: a name on the photo, or EVERYONE
     "who": None,  # whose saved results are shown
     "editing": None, "deleting": None,  # the id of a saved result
+    "visit": [],  # the ids of the results saved in this visit: they can be corrected and deleted
     "note": None, "problems": []})
 account = st.session_state.get("account")
 owner = account["player"] if account else None  # not the player chosen in Profile by who has no account
@@ -57,7 +58,7 @@ result = draw.draw("results", {
     "me": st.session_state.get("me"), "owner": owner, "today": str(today), "players": players,
     "new_players": [name for name in saved_names if name not in players], "saved_names": saved_names,
     "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
-    "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
+    "visit": page["visit"], "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
     "problems": page["problems"]}, key="results_page")
 
 if action := result.act:
@@ -70,13 +71,14 @@ if action := result.act:
         case "name":
             page["name"] = action["name"]
         case "save" if photo and page["name"] == results_page.EVERYONE:
-            page["problems"] = results_page.save_everyone(photo, action["date"], action["rows"])
+            page["problems"] = results_page.save_everyone(photo, action["date"], action["rows"],
+                                                            page["visit"])
             if not page["problems"]:
                 page.update(file=None, photo=None, name=None, who=None,
                             note=saved_note("Saved for everyone on the sheet. Choose a player below."))
         case "save" if photo and page["name"]:
             page["problems"] = results_page.save(
-                photo, page["name"], action["player"], action["date"], action["rows"],
+                photo, page["name"], action["player"], action["date"], action["rows"], page["visit"],
                 taken=players + list(names.NAMES.values()) + saved_names if action["is_new"] else None)
             if not page["problems"]:
                 page.update(file=None, photo=None, name=None, who=action["player"].strip(),
@@ -86,15 +88,15 @@ if action := result.act:
         case "edit":
             page.update(editing=action["id"] and int(action["id"]), deleting=None)
         case "correct":
-            page["problems"] = results_page.correct(page["editing"], action["fields"], owner)
+            page["problems"] = results_page.correct(page["editing"], action["fields"], owner, page["visit"])
             if not page["problems"]:
                 page.update(editing=None, who=names.code(action["fields"]["player"].strip()),
-                            note="The result was changed, for everyone who has this match saved.")
+                            note="The result was changed, in every copy of this match that you can correct.")
         case "delete":  # deleting cannot be undone, so the page asks first
             page.update(deleting=int(action["id"]), editing=None)
         case "answer":
             if action["yes"] and page["deleting"] is not None:
-                page["problems"] = results_page.delete(page["deleting"], owner)
+                page["problems"] = results_page.delete(page["deleting"], owner, page["visit"])
                 page["note"] = None if page["problems"] else "The result was deleted."
             page["deleting"] = None
     st.rerun()

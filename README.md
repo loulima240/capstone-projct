@@ -189,7 +189,8 @@ If a page shows an error right after an update, reboot the app from its menu in 
 
 - The coach is an AI and can make mistakes. The app says so on the page.
 - Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can delete
-  the goals. Writing in Club, and correcting or deleting your own results, needs an account. Do not save or write anything private.
+  the goals. A saved result can be corrected or deleted by who saved it, in the same visit, or by its player, signed in.
+  Writing in Club needs an account. Do not save or write anything private.
 - The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the

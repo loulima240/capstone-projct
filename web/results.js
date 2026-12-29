@@ -33,6 +33,7 @@ const SHEET = `<svg viewBox="0 0 520 360" role="img" aria-label="A score sheet">
   <path d="M26 ${148 + i * 104}h200M26 ${168 + i * 104}h150" stroke="#1456c4" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M26 ${192 + i * 104}h468" stroke="#07142e" stroke-width="2"/>`).join("")}</g></svg>`;
 
 const cut = (text) => text.length > 300 ? text.slice(0, 300) + "…" : text;
+const yours = (r, data) => r.player === data.owner || data.visit.includes(r.id);  // Python checks it again
 const shortDay = (date) => new Date(date + "T12:00").toLocaleString("en", { day: "numeric", month: "short", year: "numeric" });
 const field = (id, name, label, value, more = "") => `<label ${more}>${label}<input id="${id}" name="${name}" value="${esc(value || "")}" ${name === "date" ? 'type="date"' : ""}></label>`;
 
@@ -67,14 +68,14 @@ function render(root, data, on) {
 
   <section class="kept"><div class="in">${data.note ? `<p class="done" role="status">${esc(data.note)}</p>` : ""}
     <h2>${!data.saved_names.length ? "Nothing saved yet." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : data.me && !data.saved_names.includes(data.me) ? "No results of yours yet." : "Whose results?"}</h2>
-    <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? `These results have the score only, no shot statistics.${data.who && data.who !== data.owner ? ` Only ${called(data.who)}, signed in, can correct or delete them.` : ""}` : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
+    <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? `These results have the score only, no shot statistics.${data.saved.every((r) => yours(r, data)) ? "" : ` You can correct or delete only what you save in this visit. ${called(data.who)}, signed in, always can.`}` : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
     ${data.saved_names.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}
     <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
-      <output></output><small>The other players of this match get the correction too.</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
+      <output></output><small>${r.player === data.owner ? "The other players of this match get the correction too." : "The other players you saved this match for get the correction too."}</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
       <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
       ${data.deleting === r.id ? `<div class="sure"><strong>Delete this result? This cannot be undone.</strong><button data-really="1">Yes, delete</button><button data-really="">No, keep it</button></div>`
-        : r.player === data.owner ? `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>` : ""}</article>`).join("")}</div></div></section>${footer()}</div>`;
+        : yours(r, data) ? `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>` : ""}</article>`).join("")}</div></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   if ($("#pb-file")) $("#pb-file").onchange = async (e) => { if (e.target.files[0]) act("read", { file: await load(e.target.files[0]) }); };
