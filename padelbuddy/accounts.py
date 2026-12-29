@@ -168,14 +168,34 @@ def free_players(players):
     return [player for player in players if player not in taken]
 
 
+def looks_like(account):
+    """The recorded player that this person may be, to ask them, or None. The full name of a person has the
+    name of the player in it: 'Afonso Lince Fernandes' may be 'Afonso Lince'. They are asked only once."""
+    if account["player"] in names.NAMES or account.get("asked"):
+        return None
+    words = set(names.simple(account["name"]).split())
+    alike = [player for player, name in names.NAMES.items() if words >= set(names.simple(name).split())]
+    free = free_players(alike) if alike else []
+    return free[0] if free else None
+
+
+def not_them(account):
+    """The person said that they are not that player."""
+    store.make_accounts().change(account["email"], {"asked": True})
+    return {**account, "asked": True}
+
+
 def play_as(account, player):
     """The person says which player of the games data they are, or goes back to their own name.
     Each player belongs to one account only: that is what keeps others from writing in their name."""
     player = names.code(player)  # their own name may be the one of a recorded player
     if player != account["name"] and player not in names.NAMES:
         raise Problem("Choose a player from the list.")
-    if not store.make_accounts().change(account["email"], {"player": player}):
+    if not store.make_accounts().change(account["email"], {"player": player, "asked": True}):
         raise Problem(f"Another account is already {names.name(player)}.")
     if player != account["player"]:  # their card, games and messages in the Club go with them
         store.make_club().rename(account["player"], player)
-    return {**account, "player": player}
+        if account["player"] not in names.NAMES:  # what was saved in their own name is of the same person
+            store.make_store().rename(account["player"], player)
+            store.make_results().rename(account["player"], player)
+    return {**account, "player": player, "asked": True}

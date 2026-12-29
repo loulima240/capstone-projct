@@ -1,11 +1,13 @@
 """
 Home: what the app does, the season in numbers and the leaders. Who has an account also sees what there is
 to do: the next game, what to practise and the last match (home_page.py). The drawing is in web/home.js.
+Who signed up with a name like the one of a recorded player is asked at the top if they are that player.
 The top is drawn first, because reading the games takes a while the first time.
 """
 import streamlit as st
 
-from web import draw
+from padelbuddy import accounts
+from web import draw, visitor
 
 if not st.session_state.get("account") and not st.session_state.get("welcomed"):
     st.switch_page("pages/welcome.py")  # the first page of who arrives without an account, once per visit
@@ -13,7 +15,16 @@ if not st.session_state.get("account") and not st.session_state.get("welcomed"):
 draw.full_window()
 account = st.session_state.get("account")
 me = account["player"] if account else None
-draw.draw("home", {"part": "top", "me": me}, key="home_top")
+maybe = accounts.looks_like(account) if account else None
+top = draw.draw("home", {"part": "top", "me": me, "maybe": maybe}, key="home_top")
+
+if maybe and (action := top.act):
+    try:
+        account = accounts.play_as(account, maybe) if action["yes"] else accounts.not_them(account)
+    except accounts.Problem:  # somebody else took that player a moment ago
+        account = accounts.not_them(account)
+    visitor.enter(account)
+    st.rerun()
 
 if me:
     try:
