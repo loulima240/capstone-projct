@@ -196,6 +196,8 @@ If a page shows an error right after an update, reboot the app from its menu in 
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
   users, unless `TRACE_CONTENT` is `true`.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
-- The project started from the course template and follows the examples from the classes. The court in 3D uses the
+- The project started from the course template and follows the examples from the classes. Part of the structure
+  comes from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`,
+  `llm.py`, `tools.py`, `tracing.py` and `store.py`. The court in 3D uses the
   [three.js](https://threejs.org) library, and the letters are [Archivo](https://github.com/Omnibus-Type/Archivo), with its
   licence in `web/fonts/`.
