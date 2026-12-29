@@ -216,6 +216,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `club_people` | player in Club: side, free times, what they look for | yes |
 | `club_games` | open game: day, time, place, four seats | yes |
 | `club_messages` | message, to everyone or to one game | yes |
+| `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 
 - **MongoDB counts, the app receives totals.** There are too many shots and rallies to bring them all into the

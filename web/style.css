@@ -490,3 +490,10 @@
 .privacy ul{margin-top:20px;padding-left:22px}.privacy li{margin-top:8px}.privacy a{color:inherit;font-weight:700}
 .pb .drop .mind{font-size:15px;margin:22px 0 0}.mind .plainb{padding:0;font-size:inherit}.account .private{padding:0;font-size:inherit;color:inherit}
 @media(max-width:700px){.privacy dl div{grid-template-columns:minmax(0,1fr)}}
+/* report a problem */
+.feedback .intro{min-height:0;padding-top:clamp(120px,12vw,170px);padding-block-end:clamp(36px,4vw,60px)}.pb.feedback h1{font-size:clamp(40px,5vw,76px);font-stretch:125%;font-weight:900;letter-spacing:-.06em;line-height:.95}
+.feedback .intro p{margin-top:20px;font-size:19px;max-width:60ch}.feedback .more{padding-block:clamp(32px,4vw,56px)}.feedback form{max-width:760px}.feedback .chips{margin:0}
+.feedback form label{display:block;margin-top:26px;font-weight:600}.feedback select,.feedback textarea{display:block;width:100%;margin-top:8px;font:inherit;font-weight:500;font-size:19px;color:inherit;background:#fff;border:2px solid var(--navy);border-radius:14px;padding:12px 16px}.pb.feedback select{font-size:19px;font-weight:500}
+.feedback textarea{resize:vertical;min-height:130px}.feedback .bad{color:#b3261e;font-weight:700;margin-top:16px}.feedback .bad:empty{display:none}.feedback .dark{margin-top:24px}
+.feedback .mind{font-size:15px;margin-top:20px;max-width:62ch}.feedback .more p{margin-top:14px}.foot nav [data-page=Feedback]{border:1.5px solid #ffffff80;border-radius:99px;padding:8px 18px}
+.helpbox .tell{display:block;margin-top:18px;padding:0;font-size:16px!important}
