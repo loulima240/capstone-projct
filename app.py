@@ -24,12 +24,14 @@ PAGES = [
     st.Page("pages/results.py", title="Results", icon=":material/photo_camera:"),
     st.Page("pages/profile.py", title="Profile", icon=":material/person:"),
     st.Page("pages/welcome.py", title="Welcome", icon=":material/waving_hand:"),
+    st.Page("pages/friend.py", title="Friend", icon=":material/person_add:"),
     st.Page("pages/about.py", title="About", icon=":material/info:"),
     st.Page("pages/privacy.py", title="Privacy", icon=":material/shield:"),
 ]
 
 try:
     visitor.arrive()
+    visitor.here()
     page = st.navigation(PAGES)
     feedback.window(page.title)
     page.run()

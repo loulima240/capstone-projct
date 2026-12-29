@@ -14,6 +14,16 @@ const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" }
 const PAGES = ["Home", "Players", "Matches", "Club", "Coach", "Results", "Profile"];
 const ALL = [...PAGES, "About", "Privacy"];  // no room for the last two at the top: they are in the phone menu and at the end
 
+// a player as a circle with the first letters of the name, and a court lying down to put players on
+const fullName = (player) => people[player] || player;
+const face = (player) => {
+  const words = fullName(player).split(" "), tone = [...fullName(player)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 4;
+  return `<i class="who t${tone}" aria-hidden="true">${esc(words[0][0] + (words.length > 1 ? words.at(-1)[0] : ""))}</i>`;
+};
+const LINES = '<svg viewBox="0 0 1000 500" fill="none" stroke="#fff" stroke-width="5" preserveAspectRatio="none" aria-hidden="true"><path d="M153 0V500M847 0V500M153 250H847"/><path d="M500 -10V510" stroke="#dcff3c" stroke-width="7"/></svg>';
+// where each seat is on a court lying down, in % (each pair faces the net): 0 and 1 against 2 and 3
+const SEATS = [["left", 24, 27], ["right", 24, 73], ["left", 76, 73], ["right", 76, 27]];
+
 const LENS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>';
 const links = (here, pages = PAGES) => pages.map((p) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p}</button>`).join("");
 const report = '<button data-report>Report a problem</button>';  // opens the window of feedback.js
@@ -21,7 +31,7 @@ const report = '<button data-report>Report a problem</button>';  // opens the wi
 // The menu stays at the top while the page scrolls. On a phone the pages are behind the Menu button.
 const menu = (here) => `<header class="bar"><button class="logo" data-page="Home"><i></i>PadelBuddy</button>
   <nav>${links(here)}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
-  ${signedIn || here === "Welcome" ? "" : '<button class="lime join" data-page="Welcome">Join</button>'}
+  ${signedIn || here === "Welcome" || here === "Friend" ? "" : '<button class="lime join" data-page="Welcome">Join</button>'}
   <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here, ALL)}${report}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
@@ -141,6 +151,8 @@ export default function ({ data, parentElement, setTriggerValue }) {
   signedIn = data.account;
   const stop = render(root, data, on), rest = reveal(root);
   if (remember(data, (token) => setTriggerValue("back", token))) root.querySelector(".pb").classList.add("leaving");
+  const invited = data.account && localStorage.getItem("padelbuddy-friend");
+  if (invited) { localStorage.removeItem("padelbuddy-friend"); setTriggerValue("friend", invited); }  // back from Google: friend.js
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
   root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {
     root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page

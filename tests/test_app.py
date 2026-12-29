@@ -61,6 +61,12 @@ def test_about_opens_without_the_games():
     assert not app.error
 
 
+def test_the_page_of_an_old_link_opens_without_the_games():
+    app = AppTest.from_file(str(ROOT / "pages" / "friend.py"), default_timeout=30).run()
+    assert not app.exception
+    assert not app.error
+
+
 def test_privacy_opens_without_the_games():
     app = AppTest.from_file(str(ROOT / "pages" / "privacy.py"), default_timeout=30).run()
     assert not app.exception

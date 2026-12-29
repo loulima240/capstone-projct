@@ -190,6 +190,17 @@ Everyone can look. To write, a person signs in, and what they write is always in
   place, the notes and the messages, because anyone with an account can write there and the text could hold orders
   meant for the model.
 
+### Friends
+
+`friends.py` holds the rules, and `pages/friend.py` is the page that a link opens.
+
+- **One link does everything.** Each player has a link to send, by WhatsApp or any other way: the app sends nothing.
+  Who opens it creates an account or signs in, and the two are friends. There is no search and no request to wait for.
+- **The link is random and ends.** It works for at least a week, for anyone who has it, so it always asks before it makes
+  two people friends. Either of them can remove the other.
+- **Online means active in the last two minutes.** The site cannot know when somebody closes the page. We save only the
+  last time, at most every 45 seconds, and only friends see it. Signing out deletes it.
+
 ## Accounts
 
 `accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
@@ -202,11 +213,11 @@ Everyone can look. To write, a person signs in, and what they write is always in
   in the name of an account that was deleted meanwhile.
 - **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
   two people sign up at the same time.
-- **Changing player** in Profile takes the card, the games, the seats and the messages in Club to the new player.
+- **Changing player** in Profile takes the card, the games, the seats, the messages and the friends in Club to the new player.
   Goals and results saved in the person's own name go too.
 - **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
   once, if the person is that player. It never decides alone.
-- **Deleting the account** asks first. The email, the hash of the password, the sessions and what the person wrote in
+- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends and what the person wrote in
   Club go. The goals go too, unless they are of a player with recorded games. Results read from photos stay, because
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
@@ -234,6 +245,9 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `club_people` | player in Club: side, free times, what they look for | yes |
 | `club_games` | open game: day, time, place, four seats | yes |
 | `club_messages` | message, to everyone or to one game | yes |
+| `club_friends` | two players who are friends | yes |
+| `club_links` | link to invite people: random code, player, until when | yes |
+| `club_seen` | player: the last time they used the site | yes |
 | `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 
@@ -305,7 +319,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
 | Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, About and Privacy |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Friend, About and Privacy |
 
 ## Testing
 

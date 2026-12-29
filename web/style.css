@@ -509,3 +509,40 @@
 .sheet nav [data-report]{white-space:normal;font-size:clamp(24px,7vw,34px)!important}
 @media(max-width:700px){.report{padding:20px 18px 22px}.report .last{display:block}.report .does{margin-top:18px}.pb.report h2{font-size:25px}}
 .helpbox .tell{display:block;margin-top:18px;padding:0;font-size:16px!important}
+/* friends in the Club: the bar at the side (on a phone, a row at the top), the friend's card and the invitation */
+.pals{position:fixed;z-index:21;inset:0 0 0 auto;width:76px;background:var(--navy);color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0 70px;overflow-y:auto;scrollbar-width:none}
+.club.with:not(.thin){padding-right:76px}.club.with:not(.thin) .bar{right:76px}
+.pal{position:relative;flex:none;display:grid;justify-items:center;gap:4px;border:0;background:none;padding:0;color:#fff!important;font-size:13px;line-height:1.2}
+.pal .who{width:46px;height:46px;font-size:16px}.pal .who.t2{background:var(--court)}.pal:not(.on) .who{opacity:.42}
+.pal span{display:none}.pal:hover .who{opacity:1;box-shadow:0 0 0 3px var(--ball)}
+.pal u,.friend u{position:absolute;left:33px;top:33px;width:15px;height:15px;border-radius:50%;background:#8b97b3;border:3px solid var(--navy)}.pal.on u,.friend .on u{background:#2fd36b}
+.pal.add .who{opacity:1;background:var(--ball);color:var(--navy);font-size:27px;font-weight:600}
+.pal.new .who{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both .3s}@keyframes pop{from{transform:scale(0)}}
+.fold{flex:none;width:44px;height:36px;border:0;background:none;color:#fff;display:grid;place-items:center}.fold svg{width:20px;height:20px}
+.unfold{position:fixed;z-index:19;right:0;top:120px;background:var(--navy);color:#fff!important;border:0;border-radius:14px 0 0 14px;padding:12px 14px;font-weight:700!important;font-size:15px!important;display:flex;gap:9px;align-items:center}
+.unfold i{width:10px;height:10px;border-radius:50%;background:#2fd36b}.thin .pals{display:none}.club:not(.thin) .unfold{display:none}
+.club .pals :focus-visible{outline-color:var(--ball)}
+.friend{border:0;margin:auto;padding:28px;width:min(430px,100vw - 32px);background:#fff;color:var(--navy);border-radius:22px;font:inherit}.friend::backdrop{background:#07142ed1}
+.friend header{display:flex;gap:18px;align-items:center;padding-right:44px}.friend .at{position:relative}.friend .who{width:68px;height:68px;font-size:23px}.friend .who.t1{background:#d3def3}.friend .at u{left:49px;top:49px;width:20px;height:20px;border-color:#fff}
+.pb .friend h2{font-size:27px}.friend header p{margin-top:5px;font-weight:600}.friend .info{margin-top:18px}.friend .dark{margin:0}.friend .does{margin-top:22px}
+.friend .on p{color:#0b7a37}
+.good{background:var(--navy)!important;color:#fff!important;border:2px solid var(--ball)}
+.invite .two3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:clamp(32px,6vw,90px);align-items:center;max-width:1180px;min-height:100%;margin:auto;padding:48px max(5vw,16px) 70px}
+.invite h2{font-size:clamp(38px,4.6vw,66px)!important}.invite .lead-in{color:#dbe6ff}.invite small{display:block;margin-top:24px;font-size:16px;color:#b9c8ea;max-width:50ch}
+.copy{display:flex;gap:8px;align-items:center;border:2px solid #fff;border-radius:99px;padding:6px 6px 6px 22px;margin-top:28px}
+.pb .copy input{flex:1;font-size:17px;font-weight:600;font-stretch:100%;letter-spacing:0;text-overflow:ellipsis}.invite .does{margin-top:16px}
+.sent{background:#fff;color:var(--navy);border-radius:22px 22px 4px 22px;padding:20px 22px;font-size:18px}.sent b{display:block;margin-top:10px;color:var(--court);overflow-wrap:anywhere}.sentby{margin-bottom:12px;color:#b9c8ea}
+.invited .seat .who{width:66px;height:66px;font-size:22px}.invited .seat{font-size:17px}.invited .seat.free .who{font-size:30px;animation:call 1.5s ease-in-out infinite alternate}@keyframes call{to{transform:scale(1.13);background:#ffffff30}}
+.invited .seat.just .who{animation:pop .6s cubic-bezier(.3,1.6,.5,1) both .2s}
+.invited .dark{margin:0}.invited .firsts{margin-top:0}.invited .firsts div{padding:clamp(26px,2.6vw,40px);background:var(--navy);color:#fff;font-size:19px}.invited .firsts div:nth-child(2){background:var(--court)}.invited .firsts div:nth-child(3){background:#0c3a8c}.invited .firsts p{margin-top:14px}
+.invited .you .plainb{margin-top:16px}
+.bringin .lead-in{color:#fff}
+@media(max-width:1000px){
+ .club.with:not(.thin){padding-right:0}.club.with:not(.thin) .bar{right:0}.fold,.unfold{display:none!important}
+ .pals{position:relative;z-index:1;inset:auto;width:100%;flex-direction:row;align-items:flex-start;gap:14px;margin-top:64px;padding:16px 16px 14px;overflow:auto hidden}.thin .pals{display:flex}
+ .pal{width:68px}.pal .who{width:54px;height:54px}.pal span{display:block;max-width:68px;overflow:hidden;text-overflow:ellipsis}.pal u{left:42px;top:39px}
+ .with .youin{margin-top:0}
+ .invite .two3{grid-template-columns:minmax(0,1fr);align-content:start;padding-top:28px}.copy{padding-left:16px}.copy .lime{padding-inline:16px}
+ .invited .youin{gap:36px;padding-block:28px 60px}}
+@media(min-width:1001px){.with .clubtop h1{font-size:clamp(56px,6.3vw,120px)}}
+@media(max-width:700px){.invited .seat .who{width:46px;height:46px;font-size:16px}.invited .seat{font-size:15px}}

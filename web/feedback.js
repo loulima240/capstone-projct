@@ -4,8 +4,9 @@
 
 const KINDS = { problem: ["Something is broken", "What happened?", "What did you do, and what did you expect to see?"],
   idea: ["I have an idea", "What is your idea?", "What would you like the site to do?"] };
-// Welcome is the name of a page in the code, and the site never shows it: the list says what the page is for
-const option = (p) => `<option value="${p}">${p === "Welcome" ? "Sign up or sign in" : p}</option>`;
+// Welcome and Friend are names of pages in the code, and the site never shows them: the list says what they are for
+const SAID = { Welcome: "Sign up or sign in", Friend: "The link of a friend" };
+const option = (p) => `<option value="${p}">${SAID[p] || p}</option>`;
 
 function create(data) {
   const box = Object.assign(document.createElement("dialog"), { className: "pb report" });

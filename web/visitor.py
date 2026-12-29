@@ -3,10 +3,14 @@ Who is visiting: signed in or not, and which player they are. The rules are in a
 keeps the answer in st.session_state, for the pages: `account` (None: nobody signed in), `me` (the player
 that the pages open on) and `token` (what the browser must keep; empty: it must forget it).
 """
+import datetime
+
 import streamlit as st
 from pymongo.errors import PyMongoError
 
-from padelbuddy import accounts, names, store
+from padelbuddy import accounts, friends, names, store
+
+NEWS = datetime.timedelta(seconds=45)  # between two times that we save that a person is here
 
 
 def google_ready():
@@ -62,10 +66,46 @@ def account():
         return None
     if now["player"] != known["player"]:
         enter(now)
+    if news_due():
+        friends.here(now["player"])
+        st.session_state.here_at = accounts.now()
     return now
 
 
+def here():
+    """On each run of the app: who is signed in is online, for their friends, also on the pages that do not
+    call account()."""
+    if st.session_state.get("account") and news_due():
+        account()
+
+
+def news_due():
+    last = st.session_state.get("here_at")
+    return last is None or accounts.now() - last >= NEWS
+
+
+def join(action):
+    """What the form of account.js asks for: to sign up, to sign in or to go to Google. Returns what is
+    wrong, in words for the page, or None when the person is in."""
+    if action["do"] == "google":
+        st.login()
+        st.stop()
+    fields = {key: value for key, value in action.items() if key != "do"}
+    try:
+        known = accounts.sign_up(fields) if action["do"] == "sign_up" else accounts.sign_in(fields)
+        token = accounts.new_session(known["email"])
+    except accounts.Problem as problem:
+        return str(problem)
+    except PyMongoError:  # no database: the form says it, and the rest of the site can still be tried
+        return "The accounts cannot be reached now. Try again in a minute."
+    enter(known, token)
+    return None
+
+
 def leave():
+    if known := st.session_state.get("account"):
+        store.make_friends().forget(known["player"])
+        st.session_state.here_at = None
     if token := st.session_state.get("token"):
         accounts.sign_out(token)
     st.session_state.account, st.session_state.token = None, ""
