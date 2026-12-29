@@ -5,8 +5,9 @@ the system, it is used instead of the one in .env.
 Setting                       Values; default                   What it does
 ANTHROPIC_API_KEY             a key; none                       needed to call Claude
 MODEL                         a model name; claude-haiku-5-5    the model we use
-MONGODB_URI                   a connection string; none         if set, the games and the goals
-                                                                are in MongoDB and not in data/
+MONGODB_URI                   a connection string; none         if set, the games and all that
+                                                                the users save are in MongoDB and
+                                                                not in data/
 LANGFUSE_PUBLIC_KEY           a key; none                       turns on tracing, with the secret key
 LANGFUSE_SECRET_KEY           a key; none                       turns on tracing, with the public key
                                                                 (don't share it)

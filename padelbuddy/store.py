@@ -611,5 +611,5 @@ def make_results():
     return MongoResults(database()) if config.MONGODB_URI else FileResults()
 
 
-def make_store():
+def make_goals():
     return MongoGoals(database()) if config.MONGODB_URI else FileGoals()

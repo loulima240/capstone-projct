@@ -156,7 +156,7 @@ def player_shots(args):
     columns = ["pancadas", "erros", "winners", "velocidade_total", "com_velocidade"]
     table = mine.groupby("pancada")[columns].sum()
     table = table.rename(columns={"pancadas": "shots", "erros": "errors"})
-    table["avg_ball_speed_kmh"] = table.pop("velocidade_total") / table.pop("com_velocidade")
+    speed = (table.pop("velocidade_total") / table.pop("com_velocidade")).round(1)
     table["error_pct"] = table["errors"] / table["shots"] * 100
     table["winner_pct"] = table["winners"] / table["shots"] * 100
     table["all_players_error_pct"] = everyone["erros"] / everyone["pancadas"] * 100
@@ -165,7 +165,9 @@ def player_shots(args):
     # value is their worst shot, compared with their own other shots.
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
     ratio = ratio.astype(object).where(ratio.notna(), None)  # no ratio if nobody makes errors (lobs)
-    table = table.round(1).assign(error_vs_average=ratio).sort_values("shots", ascending=False).reset_index()
+    speed = speed.astype(object).where(speed.notna(), None)  # no speed if none was measured
+    table = table.round(1).assign(error_vs_average=ratio, avg_ball_speed_kmh=speed)
+    table = table.sort_values("shots", ascending=False).reset_index()
     rows = table.rename(columns={"pancada": "shot_type"}).to_dict("records")
     # The code picks them and not the model, so the answer says the same as the chart and the Players
     # page.
@@ -235,6 +237,7 @@ def best_and_worst_shots(player):
     shots = player_shots(PlayerShots(player=player))["shots"]
     shots = [s for s in shots if s["shots"] >= player_summary.MIN_PLAN_SHOTS]
     strong, weak = player_summary.strong_and_weak(shots)
+    shots = [s for s in shots if s["all_players_winner_pct"]]  # nobody wins with the others
     for s in shots:
         s["winners_vs_average"] = round(s["winner_pct"] / s["all_players_winner_pct"], 2)
     winners = [s for s in shots if s["winners_vs_average"] > 1]  # only better than the average player
@@ -290,6 +293,9 @@ def pair_results(args):
 def add_goal(args):
     new = args.player in club_page.members()  # has an account, but no recorded games yet
     if not new and (error := unknown_player(args.player)):
+        if args.player in {row["player"] for row in store.make_results().all_results()}:  # only from photos
+            return {"error": f"Nothing was saved: {args.player} has no recorded games, and needs an account "
+                             "to save a goal. They can create one in the app."}
         return error
     if len(args.goal) > config.MAX_TEXT:
         tracing.tool_failed("invalid_arguments")
@@ -297,14 +303,15 @@ def add_goal(args):
                          "Write it in one short sentence."}
     # The ids come from a counter and are never used twice, so repeating a delete can't remove a newer
     # goal.
-    row = store.make_store().add_goal({"player": args.player, "goal": args.goal,
+    row = store.make_goals().add_goal({"player": args.player, "goal": args.goal,
                                        "date": str(datetime.date.today())})
     return {"saved": named([row])[0]}
 
 
 def list_goals(args):
-    rows = [g for g in store.make_store().all_goals() if args.player is None or g["player"] == args.player]
-    return {"goals": named(rows)}
+    rows = [g for g in store.make_goals().all_goals() if args.player is None or g["player"] == args.player]
+    # The name is also here because the list can be empty, and the coach uses it in the answer.
+    return {"player": names.name(args.player) if args.player else None, "goals": named(rows)}
 
 
 def no_results(player, saved):
@@ -370,7 +377,7 @@ def not_approved(question, confirm, kept):
 
 
 def delete_goal(args, confirm):
-    goals = store.make_store()
+    goals = store.make_goals()
     row = goals.get_goal(args.id)
     if row is None:
         tracing.tool_failed("not_found")
