@@ -297,8 +297,14 @@ def list_results(args):
 
 def who_can_play(args):
     """Only names, times and numbers: the notes and messages people write in the Club page stay out,
-    because the model would read them and anyone can write there."""
+    because the model would read them and anyone with an account can write there."""
     club = store.make_club()
+    new = {person["player"] for person in club.people()} | {
+        row["player"] for row in store.make_results().all_results()}  # no games recorded yet
+    if args.player not in club_page.seasons().index and args.player not in new:
+        tracing.tool_failed("not_found")
+        return {"error": f"There is no player {args.player}. Nothing was read. "
+                         "Call list_players to see the players' codes and names."}
     wanted = [f"{day} {part}" for day in club_page.DAYS for part in club_page.PARTS
               if args.day in (None, day) and args.part in (None, part)]
     people = club_page.suggestions(args.player, {p["player"]: p for p in club.people()}, wanted, count=8)

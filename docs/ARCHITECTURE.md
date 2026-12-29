@@ -1,0 +1,295 @@
+# Architecture
+
+How PadelBuddy is built, and why. The coach's tools have their own document, [`TOOLS.md`](TOOLS.md).
+
+PadelBuddy is one Python program run by Streamlit. It has no separate server or API of its own: the
+pages, the agent, the tools and the data access are modules of the same program, and each has one job.
+
+## The layers
+
+```mermaid
+flowchart TB
+    user([User]) --> ui
+    subgraph ui [Interface]
+        pages["app.py, pages/, web/"]
+    end
+    subgraph logic [Application logic]
+        page["*_page.py, report.py, accounts.py<br/>what each page shows or does"]
+        agent["agent.py<br/>tool loop"]
+        prompts["prompts.py<br/>instructions for the model"]
+        stats["features.py, *_summary.py, leaders.py<br/>statistics"]
+        schemas["schemas.py<br/>what a photo holds, and its checks"]
+    end
+    subgraph tools [Tools]
+        run["tools.py<br/>run_tool() and the twelve tools"]
+    end
+    subgraph ai [AI access]
+        llm["llm.py<br/>conversation"]
+        docs["documents.py<br/>photos and PDFs"]
+    end
+    subgraph records [Data]
+        data["data.py<br/>games, only read"]
+        store["store.py<br/>goals, saved results, accounts, Club"]
+    end
+    pages --> page
+    pages --> run
+    pages --> docs
+    pages --> store
+    page --> agent
+    page --> run
+    page --> stats
+    page --> schemas
+    page --> store
+    agent --> prompts
+    agent --> llm
+    agent --> run
+    docs --> schemas
+    docs --> prompts
+    run --> stats
+    run --> page
+    run --> store
+    stats --> data
+    llm --> claude[(Anthropic API)]
+    docs --> claude
+    data --> mongo[(MongoDB Atlas)]
+    store --> mongo
+```
+
+The diagram leaves out two modules that every layer may use: `config.py`, the settings, and `tracing.py`,
+which records what happened in Langfuse. It also leaves out a few reads of small lists, and `warm_up.py`,
+which reads the games in the background when the app starts. The arrow from the tools to `*_page.py` is one
+tool, `who_can_play`, which uses the rules of `club_page.py`.
+
+| Layer | Modules | Its one job |
+|---|---|---|
+| Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
+| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Tools | `tools.py` | What the model may call, and the only place it runs |
+| AI access | `llm.py`, `documents.py` | The only modules that import the Anthropic SDK |
+| Data | `data.py`, `store.py` | The only modules that read or write the records |
+
+What this gives us:
+
+- A rule is tested without opening a page. The logic, tools, AI access and data modules do not import Streamlit.
+- A change stays in one place: the model name in `config.py`, what the model is told in `prompts.py`, the
+  database in `store.py` and `data.py`, the tracing service in `tracing.py`.
+- `config.py` is the only module that reads the environment, so all the settings are in one list. The exception is the
+  sign-in with Google, which Streamlit reads from its own secrets.
+
+### How a page is drawn
+
+The pages are drawn with our own HTML, CSS and JavaScript, inside Streamlit. For Players:
+
+1. `pages/players.py` finds which player was chosen and asks `player_page.py` for the numbers.
+2. `player_page.py` returns one dictionary, made from the tools and the statistics modules.
+3. `web/draw.py` gives the dictionary to `web/players.js`, which draws it.
+4. What the user clicks comes back to the page, which runs again.
+
+The report in PDF, on the same page, is made by `report.py` from the dictionary of step 2, so it says the same as the
+page. No AI writes in it. The help of each page is only in the browser: `web/help.js`, with its questions in
+`web/help_questions.js`.
+
+The statistics are worked out in Python. The JavaScript arranges them, and adds up a few totals for display,
+such as the errors of each team in Matches.
+
+## One message to the coach
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant P as Coach page
+    participant A as agent.py
+    participant L as llm.py (Claude)
+    participant T as tools.py
+    U->>P: What should Marco Pires practise?
+    P->>A: ask(message, conversation so far)
+    A->>L: instruction, message, list of tools
+    L-->>A: call player_shots
+    A->>T: run_tool("player_shots", arguments)
+    T-->>A: shots, errors and averages
+    A->>L: the result
+    L-->>A: the answer, with no more calls
+    A-->>P: the answer
+    P-->>U: answer, charts and the tools used
+```
+
+- **The model chooses the tools.** It can call several, one after another. The loop in `agent.py` stops when a
+  reply holds no call, or after `MAX_ROUNDS` (8) rounds.
+- **The numbers come from code.** The tools compute the statistics with pandas. The model chooses what matters
+  and explains it. The instruction tells it to rest every statement on what the tools returned.
+- **A failure is a result, not a crash.** `run_tool()` validates the arguments with Pydantic. An unknown tool, a
+  wrong argument or an exception goes back to the model as an `error` it can act on.
+- **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error.
+  PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
+  be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
+  check the key.
+- **Deleting needs a yes, in code.** `delete_goal` calls `confirm()`. The page shows Yes and No buttons, and the
+  click runs the tool again with the answer. Nothing the model writes can skip this step.
+- **Who "I" is.** When the user chose a player in Profile, the page puts "I am ..." before the message.
+  Without it, the coach asks who the user is. It names the player in the first sentence, so a mistake is easy
+  to see.
+- **Fresh numbers in every answer.** The coach calls the tool again even if an earlier message has the same
+  data, because the page draws its charts from the calls of each answer.
+- **Effort.** Every request sends `EFFORT` from `config.py`, now medium. Low was not cheaper when we measured it.
+- **What the user writes is data.** The message goes inside `<message>` tags, and the instruction says that orders
+  inside pasted text are not to be followed.
+- **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again
+  with every request. It lasts as long as the browser session, or until the user clicks New conversation. The
+  saved goals stay.
+
+- **A plan against an opponent.** `head_to_head` returns the record between two players and the best and worst shots of
+  each. The coach writes the plan from those numbers, and must say that it is advice, not something the games proved.
+
+## Reading a photo or PDF
+
+On the Results page the user uploads a match or a tournament sheet. Here the code decides each step, not an agent:
+
+1. `documents.py` sends the file to Claude and gets back structured output, a `ResultsPhoto` from `schemas.py`.
+   What cannot be read is left empty instead of guessed. A long sheet needs a long answer, so files have a limit of
+   their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
+2. `schemas.check()` applies the rules of padel in code: two players on each side, two or three finished sets, and a
+   winner that agrees with the score. A valid answer from the model is not always a true one.
+3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
+   Save. `results_page.py` checks again before saving.
+
+A match is saved once for each of its players, from their side. The same sheet twice adds nothing, and correcting a
+result corrects the same match for the other players. Deleting one takes it only from that player.
+
+Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
+statistics. The coach reads them with `list_results`.
+
+## The Club page
+
+Players open a game with four seats, say when they are free, see who they could play with, and write to each other.
+Everyone can look. To write, a person signs in, and what they write is always in the name of the player of their account.
+
+- **The rules are in `club_page.py`, not in the page.** What arrives from the browser is checked with Pydantic. Only the
+  host cancels a game, only the author deletes a message, and only the players of a game read its chat.
+- **Two people, one seat.** On MongoDB, taking a seat is one operation that succeeds only if the seat is still empty, so
+  two people who click at the same time cannot both get it.
+- **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
+  has the closest level (share of points won).
+- **News.** The page asks for news every 5 seconds, so a new message appears without a click.
+- **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the
+  place, the notes and the messages, because anyone with an account can write there and the text could hold orders
+  meant for the model.
+
+## Accounts
+
+`accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
+
+- **Passwords.** Only a scrypt hash is saved, with a salt of its own. After five wrong passwords in a row, the account
+  waits five minutes.
+- **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
+  Cloud does not pass our cookies to the app. We save only the hash of the token.
+- **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
+  two people sign up at the same time.
+- **Changing player** in Profile takes the card, the games, the seats and the messages in Club to the new player.
+- **Deleting the account** asks first. The email, the hash of the password, the sessions and what the person wrote in
+  Club go. The goals go too, unless they are of a player with recorded games. Results read from photos stay, because
+  they belong to all the players of the match, and the page says so.
+- **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
+- **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
+  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them.
+
+## The data
+
+The games are only read. Each player has a code, such as `P07`, and `names.py` holds the name the pages show
+instead: invented, except three that we chose, ours and the instructor's. Goals and
+saved results also keep the code, so changing a name changes nothing in the data.
+
+| Collection | One row per | Written by the app |
+|---|---|---|
+| `jogos` | match: date, club, court, minutes, score in sets | no |
+| `jogadores` | player in a match: side, distance, speed, time in each zone | no |
+| `rallies` | rally: duration, shots, which team won the point | no |
+| `pancadas` | shot: who, type, position, ball speed, winner or error | no |
+| `pontos` | match and team: the points it won | no, `data save` writes it |
+| `pancadas_por_tipo` | match, player and shot type: shots, errors, winners | no, `data save` writes it |
+| `goals` | training goal | yes |
+| `results` | result read from a photo | yes |
+| `accounts` | account: email, name, player, hash of the password | yes |
+| `sessions` | browser signed in: hash of the token, until when | yes |
+| `club_people` | player in Club: side, free times, what they look for | yes |
+| `club_games` | open game: day, time, place, four seats | yes |
+| `club_messages` | message, to everyone or to one game | yes |
+| `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
+| `ids` | counter, so that an id is never used twice | yes |
+
+- **MongoDB counts, the app receives totals.** There are too many shots and rallies to bring them all into the
+  app. `uv run python -m padelbuddy.data save` asks the database to count them once and keep the totals in
+  `pontos` and `pancadas_por_tipo`. Without those two, `data.py` asks for the count when the app starts, which
+  is slower. Single shots are read only for the player or the match on the screen, to draw them on the court.
+- **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
+  change in the database, the app shows the change after a restart.
+- **With or without MongoDB.** `MONGODB_URI` chooses. Without it, the games come from `data/padel_games.xlsx`, and
+  goals, results, accounts and Club go to JSON files in `data/`, so tests and development do not need the database.
+- **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
+
+## Tracing
+
+`tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, and
+each file read makes one trace. Inside it there is a span for each model call (model, time, tokens) and for
+each tool call. The trace of a message says how it ended: answered, stopped early, stopped at the round limit,
+or no answer. Failures are marked `ERROR`, also when a tool returns an error such as `not_found`, and the
+traces of one conversation share a session id.
+
+Tracing is on when both Langfuse keys are set. By default the traces do not include the text of the messages, the
+answers or the tool results, and an exception leaves only its type, because its message can hold what was read from a
+photo. `TRACE_CONTENT=true` adds the messages, the answers and the results.
+
+We keep the traces only to audit the app, that is, to find what failed and why, and to show them at the
+defence if needed. [`evals/RESULTS.md`](../evals/RESULTS.md) tells one failure, what its trace showed and what
+we changed. On our Langfuse plan (Hobby) they can be seen for 30 days. Older ones are [hidden, not
+deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
+
+## Privacy and AI disclosure
+
+- The Coach page always says that the user is talking to an AI assistant that can make mistakes, and the Results page
+  says that an AI reads the file.
+- Messages, tool results and uploaded files are sent to the Anthropic API to be answered or read.
+- The uploaded file is not saved. Only the results the user confirms are, with the names of the people who played.
+- The keys and the database address are never in the repository: they are in `.env` on our computers and in the
+  Secrets of Streamlit Community Cloud. The games files in `data/` are not in Git either.
+- An account keeps the person's email and name. Other people see only the name. The
+  person can delete the account in Profile.
+- **Accounts protect only what is written in Club.** Everyone who opens the app shares the same goals and saved results,
+  and can read, change or delete them, with or without an account. This is enough for a demonstration. Real users would
+  need goals and results of their own.
+
+## Why we chose this
+
+| Choice | Why | What it costs |
+|---|---|---|
+| Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
+| Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 36 and 34 of our 36 questions right in two runs, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
+| MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
+| No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
+| Our own HTML and JavaScript in Streamlit | A court with the shots on it, which the standard components do not offer | More code to maintain, in a second language |
+| Streamlit Community Cloud | It publishes the `main` branch by itself after each merge | The app sleeps when nobody visits it |
+
+## What changed since the technical proposal
+
+| Proposal | Now |
+|---|---|
+| SQLite | MongoDB Atlas, for the reasons above |
+| Claude Sonnet | Claude Haiku by default, for the reasons above. The `MODEL` setting changes it |
+| Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
+| Personal history | Not built. A conversation with the coach is not kept after the visit |
+| Game plan against an opponent | Built in the coach, with `head_to_head` |
+| Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
+| Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome and About |
+
+## Testing
+
+- `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
+  Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
+- `uv run python -m padelbuddy.evaluate` asks the real model the 36 questions in `evals/coach_cases.jsonl` and
+  counts the right answers. We run it when the instruction, a tool or the model changes.
+  Three of the questions hold a pasted order (prompt injection).
+- `uv run python -m padelbuddy.evaluate_photos` reads three files of results, one with a hidden order, and compares
+  every name and score. They were made by us: real photos are still missing.
+- [`evals/RESULTS.md`](../evals/RESULTS.md) has the numbers.
