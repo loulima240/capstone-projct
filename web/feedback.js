@@ -1,4 +1,5 @@
 // The page to report a problem or give an idea. `written` comes back from Python: what was sent, or what is wrong.
+// Welcome is the name of a page in the code, and the site never shows it: the list says what the page is for.
 
 const KINDS = [["problem", "Something is broken"], ["idea", "I have an idea"]];
 const ASKS = { problem: ["What happened?", "What did you do, and what did you expect to see?"], idea: ["What is your idea?", "What would you like the site to do?"] };
@@ -6,7 +7,7 @@ const ASKS = { problem: ["What happened?", "What did you do, and what did you ex
 function render(root, data, on) {
   const w = data.written, kind = w.kind || "problem";
   const form = `<form><div class="chips" role="group" aria-label="What is it about">${KINDS.map(([k, text]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${text}</button>`).join("")}</div>
-    <label>Where<select name="place">${data.places.map((p) => `<option ${p === w.place ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></label>
+    <label>Where<select name="place">${data.places.map((p) => `<option value="${esc(p)}" ${p === w.place ? "selected" : ""}>${p === "Welcome" ? "Sign up or sign in" : esc(p)}</option>`).join("")}</select></label>
     <label><span class="asked"></span><textarea name="text" rows="4" minlength="5" maxlength="${data.max}" required>${esc(w.text || "")}</textarea></label>
     <p class="bad" role="alert">${esc(w.problem || "")}</p>
     <button class="dark">Send</button>
