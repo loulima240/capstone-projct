@@ -10,8 +10,10 @@ from web import draw, visitor
 
 st.session_state.welcomed = True  # from now on, Home opens as usual
 came_from = st.session_state.get("came_from")
-if st.session_state.get("account"):
-    draw.go(came_from if came_from in ("club", "coach", "results") else "home", "welcome")
+if account := st.session_state.get("account"):
+    # back to where they were, except when Home has something to ask them
+    back = came_from in ("club", "coach", "results") and not accounts.looks_like(account)
+    draw.go(came_from if back else "home", "welcome")
 
 draw.full_window()
 result = draw.draw("welcome", {"google": visitor.google_ready(),

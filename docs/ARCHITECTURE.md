@@ -203,6 +203,9 @@ Everyone can look. To write, a person signs in, and what they write is always in
 - **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
   two people sign up at the same time.
 - **Changing player** in Profile takes the card, the games, the seats and the messages in Club to the new player.
+  Goals and results saved in the person's own name go too.
+- **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
+  once, if the person is that player. It never decides alone.
 - **Deleting the account** asks first. The email, the hash of the password, the sessions and what the person wrote in
   Club go. The goals go too, unless they are of a player with recorded games. Results read from photos stay, because
   they belong to all the players of the match, and the page says so.
@@ -284,7 +287,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 |---|---|---|
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 36 of our 38 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 39 of our 41 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |

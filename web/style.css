@@ -305,7 +305,10 @@
 .talk .log,.write{padding-inline:max(clamp(16px,4vw,60px),(100% - 900px)/2)}  /* on a wide screen the lines stay short */
 .talk .me{font-size:16px;padding:10px 18px}.talk .it{max-width:680px;font-size:17px}
 .it{max-width:640px;font-size:19px;line-height:1.5}.it p+p{margin-top:12px}.it b{font-weight:800}
-.it details{margin-top:14px;font-size:16px}.it summary{cursor:pointer;color:var(--court);font-weight:600}.it ul{padding-left:20px;margin-top:6px}
+.it details{margin-top:14px;font-size:16px}.it summary{cursor:pointer;color:var(--court);font-weight:600;list-style:none}.it summary::-webkit-details-marker{display:none}
+/* a triangle of ours: the iPhone shows the one of the browser as an emoji */
+.it summary::before{content:"";display:inline-block;border:solid transparent;border-width:.32em 0 .32em .5em;border-left-color:currentColor;margin-right:.5em;transition:transform .15s}.it details[open] summary::before{transform:rotate(90deg)}
+.it ul{padding-left:20px;margin-top:6px}
 .out{display:grid;grid-template-columns:3fr 2fr;align-items:center;background:var(--navy);color:#fff;border-radius:18px;overflow:hidden}.out img{display:block;width:100%;height:auto}.out+p{margin-top:16px}
 .out figcaption{padding:10px 20px 14px;font-size:15px;line-height:1.4}@media(max-width:700px){.out{grid-template-columns:1fr}}.out q{font-style:italic;color:var(--ball);font-weight:700}.out b{display:block;font-size:20px;font-stretch:115%;line-height:1.2;margin:4px 0 6px}
 .wait{display:flex;gap:8px;padding:10px 0}.wait i{width:13px;height:13px;border-radius:50%;background:var(--court);animation:hop .6s ease-in-out infinite alternate}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
@@ -485,7 +488,7 @@
 .todo :focus-visible,.todo button:focus-visible{outline-offset:-6px}.todo button:first-child:focus-visible{outline-color:var(--navy)}
 .newcomer{pointer-events:auto!important}.newcomer .plainb{margin-right:14px;padding:4px 0;color:var(--ball)!important;font-size:inherit}
 .front .newcomer{margin:0 0 26px;max-width:46ch;font-size:19px}
-@media(max-width:1000px){.todo{grid-template-columns:minmax(0,1fr)}.todo button{min-height:0;padding:26px 16px}.home.mine1{height:520px}.home.mine1 .scene{top:36%}.front .newcomer{font-size:16px;margin-bottom:16px}}
+@media(max-width:1000px){.todo{grid-template-columns:minmax(0,1fr)}.todo button{min-height:0;padding:26px 16px}.home.mine1{height:520px}.home.mine1 .scene{top:36%}.home.asking .scene{opacity:.3}.front .newcomer{font-size:16px;margin-bottom:16px}}
 
 /* privacy */
 .privacy .intro{min-height:0;padding-top:clamp(130px,16vw,190px)}.pb.privacy h1{font-size:clamp(44px,6vw,92px);font-stretch:125%;font-weight:900;letter-spacing:-.06em;line-height:.95}

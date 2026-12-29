@@ -198,3 +198,31 @@ def test_the_goals_of_a_recorded_player_stay():
     store.make_store().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})
     accounts.delete(ana)
     assert len(store.make_store().all_goals()) == 1
+
+
+def test_who_has_the_name_of_a_player_inside_a_longer_one_is_asked_once():
+    account = accounts.with_google("afonso@mail.pt", "Afonso Maria LINCE Fernandes")
+    assert account["player"] == "Afonso Maria LINCE Fernandes"  # nobody becomes a player without a yes
+    assert accounts.looks_like(account) == "P52"
+    assert accounts.looks_like(accounts.not_them(account)) is None
+    assert accounts.looks_like(accounts.with_google("afonso@mail.pt", "Afonso")) is None  # the next time
+
+
+def test_who_is_not_asked():
+    accounts.sign_up({**RUI, "name": "Afonso Lince"})  # now P52 has an account
+    for number, name in enumerate(["Afonso Lince Fernandes", "Afonso Fernandes", "Rui", "Marco Pires"]):
+        account = accounts.with_google(f"{number}@mail.pt", name)
+        assert accounts.looks_like(account) is None, name
+
+
+def test_what_was_saved_in_the_persons_own_name_goes_with_them():
+    account = accounts.with_google("afonso@mail.pt", "Afonso Lince Fernandes")
+    goals, results = store.make_store(), store.make_results()
+    for player in ("Afonso Lince Fernandes", "P07"):
+        goals.add_goal({"player": player, "goal": "Fewer errors at the net", "date": "2026-12-29"})
+        results.add_result({"player": player, "score": "6-1 6-1"})
+    account = accounts.play_as(account, "P52")
+    assert [goal["player"] for goal in goals.all_goals()] == ["P52", "P07"]
+    assert [row["player"] for row in results.all_results()] == ["P52", "P07"]
+    accounts.play_as(account, "Afonso Lince Fernandes")  # what a recorded player has stays with that player
+    assert [goal["player"] for goal in goals.all_goals()] == ["P52", "P07"]
