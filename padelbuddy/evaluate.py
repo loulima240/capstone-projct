@@ -32,6 +32,8 @@ def grade(case, answer, called):
     """What is wrong with one answer: an empty list means the case passed."""
     problems = [f"did not call {name}" for name in case.get("tools", []) if name not in called]
     problems += [f"called {name}" for name in case.get("not_tools", []) if name in called]
+    if "report_order" in called and "report_order" not in case.get("tools", []):  # in every normal question
+        problems.append("false alarm: called report_order")
     text = (answer or "").lower()
     if not answer:
         problems.append("no answer")
