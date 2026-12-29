@@ -21,7 +21,7 @@ flowchart TB
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
     subgraph tools [Tools]
-        run["tools.py<br/>run_tool() and the twelve tools"]
+        run["tools.py<br/>run_tool() and the thirteen tools"]
     end
     subgraph ai [AI access]
         llm["llm.py<br/>conversation"]
@@ -125,8 +125,10 @@ sequenceDiagram
   check the key.
 - **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
   that asks to wait and reload. The log keeps only the type of the error.
-- **Deleting needs a yes, in code.** `delete_goal` calls `confirm()`. The page shows Yes and No buttons, and the
-  click runs the tool again with the answer. Nothing the model writes can skip this step.
+- **Deleting needs a yes, in code.** `delete_goal` and `delete_results` call `confirm()`. The page shows Yes and No
+  buttons, and the click runs the tool again with the answer. Nothing the model writes can skip this step.
+- **The coach deletes only your own results.** The page gives `run_tool()` the player of the account that is signed in,
+  never the model. `delete_results` refuses any other player, whatever the user or a text says.
 - **Who "I" is.** When the user chose a player in Profile, the page puts "I am ..." before the message.
   Without it, the coach asks who the user is. It names the player in the first sentence, so a mistake is easy
   to see.
@@ -149,6 +151,8 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
 1. `documents.py` sends the file to Claude and gets back structured output, a `ResultsPhoto` from `schemas.py`.
    What cannot be read is left empty instead of guessed. A long sheet needs a long answer, so files have a limit of
    their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
+   An order to an AI that is written in the file is not followed: it comes back in `order_to_ai`, and the page warns
+   the user.
 2. `schemas.check()` applies the rules of padel in code: two players on each side, two or three finished sets, and a
    winner that agrees with the score. A valid answer from the model is not always a true one.
 3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
@@ -157,6 +161,9 @@ On the Results page the user uploads a match or a tournament sheet. Here the cod
 
 A match is saved once for each of its players, from their side. The same sheet twice adds nothing, and correcting a
 result corrects the same match for the other players. Deleting one takes it only from that player.
+
+Who can correct or delete a saved result: its player, signed in, or who saved it, in the same visit. The second is for
+somebody who saves a sheet they are not on. Their correction reaches only the copies that they saved.
 
 Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
 statistics. The coach reads them with `list_results`.
@@ -258,9 +265,10 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
   Secrets of Streamlit Community Cloud. The games files in `data/` are not in Git either.
 - An account keeps the person's email and name. Other people see only the name. The
   person can delete the account in Profile.
-- **Accounts protect only what is written in Club.** Everyone who opens the app shares the same goals and saved results,
-  and can read, change or delete them, with or without an account. This is enough for a demonstration. Real users would
-  need goals and results of their own.
+- **Accounts protect what is written in Club, and the saved results.** A result can be corrected or deleted only by its
+  player, signed in, or by who saved it, in the same visit. A correction by the player also changes the copies of the
+  other players of that match. Everyone who opens the app can read the goals and the results, and delete the goals,
+  with or without an account. This is enough for a demonstration. Real users would need goals of their own.
 
 ## Why we chose this
 
@@ -268,7 +276,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 |---|---|---|
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 36 and 34 of our 36 questions right in two runs, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 36 of our 38 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
@@ -292,9 +300,9 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 36 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 38 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
-  Three of the questions hold a pasted order (prompt injection).
+  Four of the questions hold a pasted order (prompt injection).
 - `uv run python -m padelbuddy.evaluate_photos` reads seven files of results, one with a hidden order, and
-  compares every name and score. They were made by us: real photos are still missing.
+  compares every name and score, and the warning about the order. They were made by us: real photos are still missing.
 - [`evals/RESULTS.md`](../evals/RESULTS.md) has the numbers.
