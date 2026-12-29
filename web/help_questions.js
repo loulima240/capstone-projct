@@ -60,7 +60,7 @@ const HELP = {
   ],
   "Results": [
     { "ask": "How do I save a result?", "at": ".up, .dropin h1",
-      "answer": "Choose a photo or a PDF of the score sheet. An AI reads it, you check it, and you save it for everyone on the sheet or for one player." },
+      "answer": "Choose a photo or a PDF of the score sheet, or paste a photo you copied with Ctrl+V. An AI reads it, you check it, and you save it for everyone on the sheet or for one player." },
     { "ask": "What makes a good photo?", "at": ".paper",
       "answer": "The whole sheet, straight, in good light, with the names and the scores easy to read. If something was read wrong, correct it before you save." },
     { "ask": "Where are the saved results?", "at": "#pb-who, .kept h2",

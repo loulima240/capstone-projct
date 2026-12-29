@@ -17,12 +17,13 @@ function judge(score) {
 }
 
 // Returns a file as {name, url}. A big photo is made smaller first, because it is faster and Claude reads
-// it just as well.
+// it just as well. Claude doesn't take every type of photo, so the others (JFIF, BMP, AVIF) become a JPG.
+const CLAUDE_READS = /\.(png|jpe?g|webp|gif|pdf)$/i;
 async function load(file) {
   const url = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(file); });
-  const image = file.type.startsWith("image/") && await createImageBitmap(file).catch(() => null);
-  const scale = image ? 2000 / Math.max(image.width, image.height) : 1;
-  if (scale >= 1) return { name: file.name, url };
+  const image = await createImageBitmap(file).catch(() => null);  // null if it is not a photo, like a PDF
+  const scale = image ? Math.min(1, 2000 / Math.max(image.width, image.height)) : 1;
+  if (!image || (scale === 1 && CLAUDE_READS.test(file.name))) return { name: file.name, url };
   const canvas = Object.assign(document.createElement("canvas"), { width: image.width * scale, height: image.height * scale });
   canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
   return { name: "photo.jpg", url: canvas.toDataURL("image/jpeg", .9) };
@@ -51,7 +52,8 @@ function render(root, data, on) {
     <div class="in dropin"><div><h1>${good ? esc(p.event || "Your results") : "From a photo<br>to your history"}</h1>
       ${data.busy ? '<p role="status">Reading the names and the scores. This takes a few seconds.</p>' : good ? `<p>Check what was read before you save. Nothing is saved until you say so.</p><button class="next" data-again>Use another photo</button>`
         : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
-      <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf"></label>
+      <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.jfif,.bmp,.avif,.pdf"></label>
+      <p class="mind paste">You can also copy a photo and paste it here with Ctrl+V.</p>
       <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone, so make sure the people on it do not mind. <button class="plainb" data-page="Privacy">Privacy</button></p>`}
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}
       ${p && p.order ? `<div class="order" role="alert"><b>This file has a text that gives orders to the AI.</b><q>${esc(cut(p.order))}</q>
@@ -81,7 +83,12 @@ function render(root, data, on) {
         : yours(r, data) ? `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>` : ""}</article>`).join("")}</div></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
-  if ($("#pb-file")) $("#pb-file").onchange = async (e) => { if (e.target.files[0]) act("read", { file: await load(e.target.files[0]) }); };
+  const read = async (file) => { if (file) act("read", { file: await load(file) }); };
+  if ($("#pb-file")) $("#pb-file").onchange = (e) => read(e.target.files[0]);
+  // A copied photo can be pasted anywhere on the page, but not while the user is writing in a box.
+  const paste = (e) => { if ($("#pb-file") && !e.composedPath()[0].matches?.("textarea,input:not([type=file])")) read(e.clipboardData.files[0]); };
+  document.addEventListener("paste", paste);
+  const stop = () => document.removeEventListener("paste", paste);  // common.js calls it before it draws again
   if ($("[data-again]")) $("[data-again]").onclick = () => act("again");
   all("[data-name]").forEach((b) => b.onclick = () => act("name", { name: b.dataset.name }));
   all("[data-edit]").forEach((b) => b.onclick = () => act("edit", { id: +b.dataset.edit || null }));
@@ -105,7 +112,7 @@ function render(root, data, on) {
     change.onsubmit = (e) => { e.preventDefault(); if (check()) act("correct", { fields: values(change) }); };
   }
 
-  if (!$(".save")) return;
+  if (!$(".save")) return stop;
   // We keep what the user typed when the page is drawn again or another page is open.
   const form = $(".checkit"), inputs = [...form.querySelectorAll("input[id],select[id]")], key = JSON.stringify([p.event, p.matches, data.name]);
   if (window.pbDraft?.key === key) inputs.forEach((i) => { const kept = window.pbDraft[i.id]; if (kept !== undefined) i[i.type === "checkbox" ? "checked" : "value"] = kept; });
@@ -121,4 +128,5 @@ function render(root, data, on) {
   form.oninput = check;
   check();
   $(".save").onclick = () => all4 ? act("save", { date: $("#pb-date").value, rows: ready }) : act("save", { player: $("#pb-code").value || $("#pb-new").value, is_new: !$("#pb-code").value, date: $("#pb-date").value, rows: ready });
+  return stop;
 }
