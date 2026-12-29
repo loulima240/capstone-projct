@@ -16,8 +16,9 @@ if not config.API_KEY:
     st.stop()
 tracing.setup()  # on every run: the same one Langfuse client for the whole process
 
+key = st.session_state.get("api_key")  # the visitor's own, if they gave one
 if "chat" not in st.session_state:  # once per browser tab
-    st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
+    st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS, key))
 chat = st.session_state.chat
 account = visitor.account()
 chat["owner"] = account["player"] if account else None  # not the player chosen in Profile without an account
@@ -38,14 +39,17 @@ result = draw.draw("coach", {
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
     "hints": hints, "newcomer": newcomer,
-    "notice": coach_page.AI_NOTICE,
+    "notice": coach_page.AI_NOTICE, "key": visitor.key_state(),
 }, key="coach")
 
 if action := result.act:
     if action["do"] == "ask" and chat["waiting"] is None:
         coach_page.take(chat, action["text"])
     elif action["do"] == "new":  # a new id and an empty list: the saved goals stay
-        st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
+        st.session_state.chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS, key))
+    elif action["do"] == "key":  # the conversation goes on, paid by the other key
+        visitor.use_key(action["key"])
+        chat["model"].client = llm.connect(st.session_state.get("api_key"))
     elif action["do"] == "delete":
         coach_page.ask_to_delete(chat, int(action["id"]))
     elif action["do"] == "answer":

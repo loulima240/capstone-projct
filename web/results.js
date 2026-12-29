@@ -50,7 +50,7 @@ function render(root, data, on) {
       ${data.busy ? '<p role="status">Reading the names and the scores. This takes a few seconds.</p>' : good ? `<p>Check what was read before you save. Nothing is saved until you say so.</p><button class="next" data-again>Use another photo</button>`
         : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
       <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf"></label>
-      <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone, so make sure the people on it do not mind. <button class="plainb" data-page="Privacy">Privacy</button></p>`}
+      <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone, so make sure the people on it do not mind. <button class="plainb" data-page="Privacy">Privacy</button></p><p class="mind">${keyLine(data.key)}</p>`}
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}
       ${p && p.order ? `<div class="order" role="alert"><b>This file has a text that gives orders to the AI.</b><q>${esc(cut(p.order))}</q>
         Nothing saved was deleted or changed. If you did not know about this text, do not trust the file${good ? ", and check every score before you save" : ""}.</div>` : ""}${good ? "" : problems}</div>
@@ -78,6 +78,7 @@ function render(root, data, on) {
         : yours(r, data) ? `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>` : ""}</article>`).join("")}</div></div></section>${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
+  keyWindow(root, (key) => act("key", { key }));
   if ($("#pb-file")) $("#pb-file").onchange = async (e) => { if (e.target.files[0]) act("read", { file: await load(e.target.files[0]) }); };
   if ($("[data-again]")) $("[data-again]").onclick = () => act("again");
   all("[data-name]").forEach((b) => b.onclick = () => act("name", { name: b.dataset.name }));

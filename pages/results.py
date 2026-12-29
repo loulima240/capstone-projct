@@ -59,7 +59,7 @@ result = draw.draw("results", {
     "new_players": [name for name in saved_names if name not in players], "saved_names": saved_names,
     "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
     "visit": page["visit"], "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
-    "problems": page["problems"]}, key="results_page")
+    "key": visitor.key_state(), "problems": page["problems"]}, key="results_page")
 
 if action := result.act:
     page.update(note=None, problems=[])
@@ -69,6 +69,8 @@ if action := result.act:
                 page["problems"] = [problem]
             else:
                 page.update(file=action["file"], photo=None, name=None, reading=True)
+        case "key":
+            visitor.use_key(action["key"])
         case "again":
             page.update(file=None, photo=None, name=None)
         case "name":
@@ -109,7 +111,7 @@ if page["reading"]:  # the photo is already on the screen: now the AI reads it
     try:
         media_type = documents.MEDIA_TYPES[Path(page["file"]["name"]).suffix.lower()]
         content = base64.b64decode(page["file"]["url"].split(",", 1)[1])
-        page["photo"] = documents.read_results(content, media_type)
+        page["photo"] = documents.read_results(content, media_type, key=st.session_state.get("api_key"))
         page["name"] = results_page.EVERYONE  # until the user chooses only one player
     except Exception as error:  # the page stays up and says what went wrong
         page.update(file=None, problems=["The file could not be read. " + llm.explain(error)])
