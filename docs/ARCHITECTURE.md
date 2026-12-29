@@ -182,8 +182,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   two people who click at the same time cannot both get it.
 - **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
   has the closest level (share of points won).
-- **Limits.** A player has at most 5 open games, and writes at most 10 messages a minute in each chat. Each chat shows its
-  last 200 messages.
+- **Limits.** A player has at most 5 open games, and writes at most 10 messages a minute in each chat. Each chat shows
+  its last 200 messages.
 - **News.** The page asks for news every 5 seconds, so a new message appears without a click.
 - **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the
   place, the notes and the messages, because anyone with an account can write there and the text could hold orders
@@ -197,8 +197,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   waits five minutes.
 - **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
   Cloud does not pass our cookies to the app. We save only the hash of the token.
-- **A tab left open.** Club, Coach, Results and Profile read the account again each time they run, so a tab cannot write in
-  the name of an account that was deleted meanwhile.
+- **A tab left open.** Club, Coach, Results and Profile read the account again each time they run, so a tab cannot write
+  in the name of an account that was deleted meanwhile.
 - **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
   two people sign up at the same time.
 - **Changing player** in Profile takes the card, the games, the seats and the messages in Club to the new player.
