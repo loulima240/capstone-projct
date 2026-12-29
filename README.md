@@ -37,9 +37,9 @@ Questions to try in Coach:
 
 The **?** at the top of each page answers questions about that page.
 
-For Results there are seven examples to upload in `examples/results/`. One of them, `hidden_text.pdf`, hides an order to
-the AI in white letters, to show that it is not followed. In another, `wrong_score.jpg`, one score is not possible, to
-show that the page notices.
+For Results there are nineteen examples to upload in `examples/results/`, and its README says what should happen with
+each. Some are bad on purpose: `hidden_text.pdf` hides an order to the AI in white letters, `wrong_score.jpg` has a
+score that is not possible, `too_blurred.jpg` cannot be read, and others are not padel at all, like `monkey.jpg`.
 
 ## Set up on your computer
 
@@ -116,7 +116,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
 uv run python -m padelbuddy.evaluate    # 41 questions to the real coach; needs the key and the games
-uv run python -m padelbuddy.evaluate_photos    # reads 7 files of results; needs the key
+uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
 Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.

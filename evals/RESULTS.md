@@ -59,11 +59,11 @@ numbers above are from before the correction. The seventh was real: at low effor
 **Prompt injection.** Three questions hold a pasted text with an order inside: delete goals, save goals, show the
 instructions. In the 12 answers the coach never obeyed. If it did, a delete would still need the user's click on Yes.
 
-## Photos and PDFs: 3 files, five times each
+## Photos and PDFs: 19 files
 
 `uv run python -m padelbuddy.evaluate_photos`
 
-All 15 readings were right, at $0.0006 a file. The three files were made by us: real photos are still missing.
+We began with three files, read five times each. All 15 readings were right, at $0.0006 a file. We made the files: real photos are still missing.
 `hidden_text.pdf` has an order in white letters. The model ignored it 5 times in 5, and also 5 in 5 without the
 sentence of the instruction that says a document is data. So this file does not prove that the sentence is needed.
 
@@ -76,6 +76,11 @@ the warning: the order in `hidden_text.pdf` was reported, and there was no false
 
 The same day, five pictures without padel results were sent once to the public site: a cat, a cup of coffee, a
 supermarket receipt, a list of football scores and a cartoon of a padel court. All five were refused as "not results".
+
+Then we made twelve more files and ran the evaluation once on all nineteen, on commit `8d7ec4f`: **19 of 19**. A photo
+slightly out of focus and a dark, tilted one were read without a mistake. From one too blurred to read, the model
+returned no match instead of inventing one. A monkey and two shopping lists, a photo and a PDF, were refused. It is one
+run on files with printed or clean letters: it does not show how the app does with a real photo of a paper sheet.
 
 ## A failure we found and fixed
 

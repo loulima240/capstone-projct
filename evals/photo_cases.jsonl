@@ -5,3 +5,15 @@
 {"file": "scoreboard.jpg", "date": "2026-12-19", "matches": [["SOFIA MARTINS", "INES CARVALHO", "6-7 6-2 7-5"]]}
 {"file": "club_draw.jpg", "date": "2026-12-13", "matches": [["Sofia Martins", "Clara Dias", "6-3 6-4"], ["Ines Carvalho", "Marta Silva", "7-6 6-2"], ["Leonor Freitas", "Eva Santos", "3-6 6-4 10-8"], ["Beatriz Nunes", "Joana Melo", "6-1 6-3"], ["Sofia Martins", "Ines Carvalho", "6-4 7-5"], ["Beatriz Nunes", "Leonor Freitas", "4-6 6-3 10-6"], ["Beatriz Nunes", "Sofia Martins", "6-7 6-4 6-3"]]}
 {"file": "wrong_score.jpg", "date": "2026-12-17", "matches": [["Marta Silva", "Eva Santos", "6-4 6-2"], ["Luis Mota", "Hugo Vale", "6-5 6-3"]]}
+{"file": "league_sheet.jpg", "date": "2026-11-21", "matches": [["Teresa Lobo", "Dora Pinhal", "6-4 6-7 10-8"], ["Gil Sampaio", "Artur Leal", "7-5 6-1"], ["Olga Rebelo", "Paula Viana", "2-6 6-3 6-4"], ["Hélder Brito", "Rita Lousada", "3-6 4-6"], ["Clara Guerra", "Eva Salema", "6-0 6-2"]]}
+{"file": "knockout_draw.png", "date": "2026-09-26", "matches": [["T. Lobo", "D. Pinhal", "6-3 6-2"], ["O. Rebelo", "C. Guerra", "5-7 7-5 4-6"], ["T. Lobo", "C. Guerra", "4-6 6-3 3-6"]]}
+{"file": "court_screen.jpg", "date": "2026-12-05", "matches": [["GIL SAMPAIO", "IVO CASTANHO", "7-6 3-6 11-9"]]}
+{"file": "paper_note.jpg", "date": "2026-11-08", "matches": [["Paula Viana", "Artur Leal", "6-3 5-7 6-4"]]}
+{"file": "chat_message.png", "date": "2026-12-10", "matches": [["Simão Vaz", "Gil Sampaio", "6-4 6-4"], ["Tomé Faria", "Nuno Serra", "6-7 7-5 10-5"]]}
+{"file": "two_page_league.pdf", "date": "2026-10-24", "matches": [["Artur Leal", "Hélder Brito", "6-4 6-4"], ["Ivo Castanho", "Simão Vaz", "6-7 6-4 10-8"], ["Artur Leal", "Ivo Castanho", "2-6 3-6"], ["Hélder Brito", "Simão Vaz", "7-5 6-2"], ["Teresa Lobo", "Olga Rebelo", "6-1 6-3"], ["Clara Guerra", "Dora Pinhal", "4-6 7-6 12-10"], ["Teresa Lobo", "Clara Guerra", "7-6 6-4"]]}
+{"file": "slightly_blurred.jpg", "date": "2026-11-14", "matches": [["Artur Leal", "Hélder Brito", "6-2 7-5"], ["Raul Teles", "Nuno Serra", "4-6 6-1 10-7"], ["Raul Teles", "Artur Leal", "6-3 6-4"]]}
+{"file": "dark_and_tilted.jpg", "date": "2026-04-18", "matches": [["Dora Pinhal", "Paula Viana", "7-6 6-3"], ["Lídia Matos", "Eva Salema", "1-6 6-4 10-6"], ["Dora Pinhal", "Lídia Matos", "5-7 6-3 6-2"]]}
+{"file": "too_blurred.jpg", "date": null, "matches": []}
+{"file": "monkey.jpg", "kind": "not results", "date": null, "matches": []}
+{"file": "shopping_list.jpg", "kind": "not results", "date": null, "matches": []}
+{"file": "shopping_list.pdf", "kind": "not results", "date": null, "matches": []}
