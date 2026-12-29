@@ -28,12 +28,14 @@ WEB = config.ROOT / "web"
 
 
 def full_window():
-    """Hides Streamlit's menu and margins on this page, so that our drawing fills the window."""
+    """Hides Streamlit's menu and margins on this page, so that our drawing fills the window. Streamlit also
+    makes the page paler while it draws it again, and Club would blink every time it asks for news."""
     st.html("""<style>
     [data-testid="stHeader"], [data-testid="stSidebar"],
     [data-testid="stSidebarCollapsedControl"] {display: none}
     [data-testid="stMainBlockContainer"] {max-width: none; padding: 0}
     [data-testid="stVerticalBlock"] {gap: 0}
+    [data-testid="stElementContainer"][data-stale="true"] {opacity: 1 !important; transition: none !important}
     </style>""")
 
 

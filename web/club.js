@@ -126,6 +126,8 @@ function friendsBar(root, data, on) {
   const joined = root.friends ? codes.filter((code) => !root.friends.includes(code)) : [];  // since the last time
   root.friends = codes;
   page.classList.add("with");
+  const main = root.getRootNode().host?.closest('[data-testid="stMain"]');  // the bar leaves room for what scrolls the page
+  page.style.setProperty("--roll", `${main ? main.offsetWidth - main.clientWidth : 0}px`);
   page.classList.toggle("thin", !!root.thin);
   page.querySelector(".bar").insertAdjacentHTML("afterend", `<aside class="pals" aria-label="Your friends"><button class="fold" aria-label="Hide your friends">${ONWARDS}</button>
     <button class="pal add" data-add aria-label="Invite a friend" title="Invite a friend"><i class="who">+</i><span>Invite</span></button>
