@@ -264,3 +264,14 @@ def test_a_huge_text_is_not_saved():
     assert "too long" in results_page.save(PHOTO, "Ana", "P07", DAY, rows, [])[0]
     assert "too long" in results_page.save_everyone(PHOTO.model_copy(update={"event": huge}), DAY, [], [])[0]
     assert not saved()
+
+
+def test_only_a_photo_without_results_shows_the_cartoon(monkeypatch):
+    sent = []
+    monkeypatch.setattr(draw, "draw", lambda name, data, key: sent.append(data) or SimpleNamespace(act=None))
+    for photo in (ResultsPhoto(kind="not results", matches=[]), PHOTO):
+        app = AppTest.from_file(PAGE, default_timeout=30).run()
+        app.session_state.results["photo"] = photo
+        app.run()
+        assert not app.exception
+        assert bool(sent[-1]["cartoon"]) == (photo.kind == "not results")
