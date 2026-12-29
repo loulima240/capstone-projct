@@ -147,8 +147,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Asks first:** as `delete_goal`, in code. The question lists every result that a yes deletes.
 - **Returns:** `deleted`: how many, `player` and a `note`: the other players of the same matches keep theirs.
 - **When the user says no:** as `delete_goal`.
-- **Fails with:** somebody else's results, or nobody signed in: the error says who can delete them. An id that is not of that player:
-  nothing is deleted, and the agent calls `list_results`.
+- **Fails with:** somebody else's results, or nobody signed in: the error says who can delete them. An id that is
+  not of that player: nothing is deleted, and the agent calls `list_results`.
 - **Leaves out on purpose:** there is no tool to delete the database, the recorded games, a player or an account.
 
 ## Tool logs
