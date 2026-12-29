@@ -1,35 +1,76 @@
-// The page to report a problem or give an idea. `written` comes back from Python: what was sent, or what is wrong.
-// Welcome is the name of a page in the code, and the site never shows it: the list says what the page is for.
+// The window to report a problem or give an idea. It is a component of its own, over the page: a button with
+// data-report, in any page, sends "pb-report" to the document, and this file opens the window. Closing it keeps
+// what was written. Python answers in `answer`, with the number of the report, and what is wrong, if anything is.
 
-const KINDS = [["problem", "Something is broken"], ["idea", "I have an idea"]];
-const ASKS = { problem: ["What happened?", "What did you do, and what did you expect to see?"], idea: ["What is your idea?", "What would you like the site to do?"] };
+const KINDS = { problem: ["Something is broken", "What happened?", "What did you do, and what did you expect to see?"],
+  idea: ["I have an idea", "What is your idea?", "What would you like the site to do?"] };
+// Welcome is the name of a page in the code, and the site never shows it: the list says what the page is for
+const option = (p) => `<option value="${p}">${p === "Welcome" ? "Sign up or sign in" : p}</option>`;
 
-function render(root, data, on) {
-  const w = data.written, kind = w.kind || "problem";
-  const form = `<form><div class="chips" role="group" aria-label="What is it about">${KINDS.map(([k, text]) => `<button type="button" data-kind="${k}" aria-pressed="${k === kind}">${text}</button>`).join("")}</div>
-    <label>Where<select name="place">${data.places.map((p) => `<option value="${esc(p)}" ${p === w.place ? "selected" : ""}>${p === "Welcome" ? "Sign up or sign in" : esc(p)}</option>`).join("")}</select></label>
-    <label><span class="asked"></span><textarea name="text" rows="4" minlength="5" maxlength="${data.max}" required>${esc(w.text || "")}</textarea></label>
-    <p class="bad" role="alert">${esc(w.problem || "")}</p>
-    <button class="dark">Send</button>
-    <p class="mind">We do not save who you are, so we cannot answer. Please leave out names and other personal details. <button type="button" class="plainb" data-page="Privacy">Privacy</button></p></form>`;
-  const thanks = `<div role="status"><h2>Thank you. We have it.</h2><p>Only our team reads what you wrote.</p>
-    <button class="dark" data-again>Write another</button></div>`;
-  root.innerHTML = `<div class="pb feedback"><section class="lines intro">${menu("Feedback")}<div class="in"><h1>Tell us what<br>went wrong</h1>
-    <p>Found something broken, or thought of something better? Write it here. You do not need an account.</p></div></section>
-    <section class="more"><div class="in">${w.sent ? thanks : form}</div></section>${footer()}</div>`;
+function create(data) {
+  const box = Object.assign(document.createElement("dialog"), { className: "pb report" });
+  box.setAttribute("aria-labelledby", "pb-report");
+  box.innerHTML = `<form><h2 id="pb-report">Report a problem</h2>
+      <div class="chips" role="group" aria-label="What is it about">${Object.entries(KINDS).map(([k, [text]]) => `<button type="button" data-kind="${k}">${text}</button>`).join("")}</div>
+      <label><span class="asked"></span><textarea name="text" rows="4" minlength="5" maxlength="${data.max}" required></textarea></label>
+      <label>Where<select name="place">${data.places.map(option).join("")}</select></label>
+      <p class="bad" role="alert"></p>
+      <div class="last"><p class="mind">We do not save who you are, so we cannot answer. Please leave out names and other personal details. <a href="/privacy" target="_blank">Privacy</a></p>
+      <div class="does"><button type="button" class="shut">Cancel</button><button class="lime">Send</button></div></div></form>
+    <div class="thanks" role="status" hidden><h2>Thank you. We have it.</h2><p>Only our team reads what you wrote.</p><button class="lime" data-close>Close</button></div>
+    <button class="cross" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button>`;
+  const $ = (q) => box.querySelector(q), form = $("form"), send = $("form .lime");
 
-  if (w.sent) { root.querySelector("[data-again]").onclick = () => on.act({ do: "again" }); return; }
-  const box = root.querySelector("form"), kinds = [...box.querySelectorAll("[data-kind]")];
-  const choose = (chosen) => {
-    kinds.forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === chosen));
-    [box.querySelector(".asked").textContent, box.elements.text.placeholder] = ASKS[chosen];
+  const choose = (kind) => {
+    box.kind = kind;
+    box.querySelectorAll("[data-kind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.kind === kind));
+    [, $(".asked").textContent, form.elements.text.placeholder] = KINDS[kind];
   };
-  kinds.forEach((b) => b.onclick = () => choose(b.dataset.kind));
-  choose(kind);
-  box.onsubmit = (e) => {
+  box.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => choose(b.dataset.kind));
+  const waiting = (yes) => { send.disabled = yes; send.textContent = yes ? "Sending..." : "Send"; };
+
+  box.open_ = () => {
+    if (box.open) return;
+    if (form.hidden || !form.elements.text.value) {  // a new report, about this page
+      form.reset();
+      choose("problem");
+      form.elements.place.value = box.data.place;
+      $(".bad").textContent = "";
+      form.hidden = false;
+      $(".thanks").hidden = true;
+    }
+    box.showModal();
+    form.elements.text.focus();
+  };
+  box.answer = (answer) => {
+    if (!box.number || answer?.number !== box.number) return;  // the answer to another report
+    box.number = null;
+    waiting(false);
+    $(".bad").textContent = answer.problem || "";
+    form.hidden = !answer.problem;
+    $(".thanks").hidden = !!answer.problem;
+    if (!answer.problem) $("[data-close]").focus();
+  };
+  form.onsubmit = (e) => {
     e.preventDefault();
-    box.querySelector(".dark").disabled = true;  // one click, one report
-    const { place, text } = Object.fromEntries(new FormData(box));
-    on.act({ do: "send", kind: box.querySelector("[aria-pressed=true]").dataset.kind, place, text });
+    if (box.number) return;  // one click, one report
+    box.number = Date.now();
+    waiting(true);
+    $(".bad").textContent = "";
+    box.send({ number: box.number, kind: box.kind, place: form.elements.place.value, text: form.elements.text.value });
   };
+  box.querySelectorAll(".shut,.cross,[data-close]").forEach((b) => b.onclick = () => box.close());
+  box.onclick = (e) => { if (e.target === box) box.close(); };  // outside the window
+  box.onkeydown = (e) => e.stopPropagation();  // the / of the page does not open the list of players
+  return box;
+}
+
+export default function ({ data, parentElement, setTriggerValue }) {
+  let box = parentElement.querySelector("dialog");
+  if (!box) { box = create(data); parentElement.append(box); }
+  box.data = data;
+  box.send = (report) => setTriggerValue("report", report);
+  box.answer(data.answer);
+  document.addEventListener("pb-report", box.open_);
+  return () => document.removeEventListener("pb-report", box.open_);
 }

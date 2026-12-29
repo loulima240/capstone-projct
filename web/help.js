@@ -88,8 +88,7 @@ function openHelp(parent, here, scroller, welcome) {
   };
 
   $(".cross").onclick = () => box.close();
-  // the menu already has this button, on every page
-  $(".tell").onclick = () => { box.close(); parent.querySelector(".sheet [data-page=Feedback]").click(); };
+  $(".tell").onclick = () => { box.close(); document.dispatchEvent(new Event("pb-report")); };
   box.onclick = (e) => { if (e.target === box || e.target === spot) box.close(); };
   box.onkeydown = (e) => e.stopPropagation();  // the / of the page does not open the list of players over the help
   box.onclose = () => box.remove();
