@@ -143,3 +143,10 @@ def test_the_coach_gets_an_error_for_a_player_who_does_not_exist():
     assert "no player P95" in tools.run_tool("who_can_play", {"player": "P95", **asked}, None)["error"]
     store.make_club().save_person("Ana Silva", {})  # an account, and no games recorded
     assert tools.run_tool("who_can_play", {"player": "Ana Silva", **asked}, None)["people"]
+
+
+def test_the_first_steps_save_only_what_the_person_chose():
+    assert club_page.act("Ana Silva", {"do": "start", "side": "left", "mood": None, "free": ["Thu evening"],
+                                       "page": "coach"}) is None
+    assert store.make_club().people() == [{"player": "Ana Silva", "side": "left", "free": ["Thu evening"]}]
+    assert club_page.act("Ana Silva", {"do": "start", "side": "top", "free": []}).startswith("Check the side")

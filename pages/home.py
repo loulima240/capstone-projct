@@ -16,6 +16,8 @@ draw.full_window()
 account = st.session_state.get("account")
 me = account["player"] if account else None
 maybe = accounts.looks_like(account) if account else None
+if account and account.get("new") and not maybe:  # the first steps come after that question
+    st.switch_page("pages/start.py")
 top = draw.draw("home", {"part": "top", "me": me, "maybe": maybe}, key="home_top")
 
 if maybe and (action := top.act):
