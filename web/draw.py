@@ -9,6 +9,7 @@ of a friend's link, after signing in with Google) and `back` (the token of a bro
 in: visitor.py).
 loading() is what shows while the data is read.
 """
+import base64
 from contextlib import contextmanager
 from functools import cache, partial
 
@@ -73,6 +74,11 @@ def sorry():
       <a href="/" target="_self" style="color: #dcff3c">Open PadelBuddy again</a></div>""")
 
 
+def cartoon():
+    """web/blame.webp, for the warnings of Coach and Results, as an address that the page can show."""
+    return "data:image/webp;base64," + base64.b64encode((WEB / "blame.webp").read_bytes()).decode()
+
+
 def component(name):
     # style.css is the last one: read() takes the others as JavaScript
     order = ("common.js", "help_questions.js", "help.js", "court.js", "account.js", f"{name}.js", "style.css")
@@ -116,8 +122,6 @@ def follow(name, key):
     if result.page:
         if result.page == "Welcome":
             st.session_state.came_from = name  # after signing in, the person goes back there
-        if result.page == "Feedback":  # a new form, about the page where the person was
-            st.session_state.feedback = {"place": name.capitalize()}
         go(result.page.lower(), name)
 
 

@@ -12,7 +12,7 @@ const nice = (t) => t.replaceAll("_", " ");
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" });
 const PAGES = ["Home", "Players", "Matches", "Club", "Coach", "Results", "Profile"];
-const ALL = [...PAGES, "About", "Privacy", "Feedback"];  // no room for the last three at the top: they are in the phone menu and at the end
+const ALL = [...PAGES, "About", "Privacy"];  // no room for the last two at the top: they are in the phone menu and at the end
 
 // a player as a circle with the first letters of the name, and a court lying down to put players on
 const fullName = (player) => people[player] || player;
@@ -25,16 +25,17 @@ const LINES = '<svg viewBox="0 0 1000 500" fill="none" stroke="#fff" stroke-widt
 const SEATS = [["left", 24, 27], ["right", 24, 73], ["left", 76, 73], ["right", 76, 27]];
 
 const LENS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>';
-const links = (here, pages = PAGES) => pages.map((p) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p === "Feedback" ? "Report a problem" : p}</button>`).join("");
+const links = (here, pages = PAGES) => pages.map((p) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p}</button>`).join("");
+const report = '<button data-report>Report a problem</button>';  // opens the window of feedback.js
 
 // The menu stays at the top while the page scrolls. On a phone the pages are behind the Menu button.
 const menu = (here) => `<header class="bar"><button class="logo" data-page="Home"><i></i>PadelBuddy</button>
   <nav>${links(here)}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
   ${signedIn || here === "Welcome" || here === "Friend" ? "" : '<button class="lime join" data-page="Welcome">Join</button>'}
-  <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here, ALL)}</nav></div></header>`;
+  <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here, ALL)}${report}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
-  <nav>${links("", ALL)}</nav><p>A Data Science capstone project at NOVA IMS.</p></div></footer>`;
+  <nav>${links("", ALL)}${report}</nav><p>A Data Science capstone project at NOVA IMS.</p></div></footer>`;
 
 // A list of players to search by name. `more` adds choices that are not players, as [code, text].
 function findPlayer(root, then, { title = "Find a player", players = Object.keys(people), chosen, more = [] } = {}) {
@@ -153,6 +154,10 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const invited = data.account && localStorage.getItem("padelbuddy-friend");
   if (invited) { localStorage.removeItem("padelbuddy-friend"); setTriggerValue("friend", invited); }  // back from Google: friend.js
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
+  root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {
+    root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page
+    document.dispatchEvent(new Event("pb-report"));
+  });
   root.querySelectorAll("[data-find]").forEach((b) => b.onclick = () => findPlayer(root, on.player));
   const bar = root.querySelector(".bar"), burger = root.querySelector(".burger"), sheet = root.querySelector(".sheet");
   if (!bar) return () => { stop?.(); rest(); };
@@ -167,3 +172,5 @@ export default function ({ data, parentElement, setTriggerValue }) {
   return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); };
 }
 
+// The warning with the cartoon, in Coach and Results: something went out of the court.
+const outCard = (cartoon, kind, title, text) => `<figure class="out ${kind}"><img src="${cartoon}" alt="Two padel players point at a third, who shrugs with a racket in the hand"><figcaption><q>It was him!</q><b>${title}</b><p>${esc(text)}</p></figcaption></figure>`;

@@ -59,7 +59,8 @@ result = draw.draw("results", {
     "new_players": [name for name in saved_names if name not in players], "saved_names": saved_names,
     "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
     "visit": page["visit"], "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
-    "problems": page["problems"]}, key="results_page")
+    "problems": page["problems"],
+    "cartoon": draw.cartoon() if photo and photo.kind == "not results" else ""}, key="results_page")
 
 if action := result.act:
     page.update(note=None, problems=[])
