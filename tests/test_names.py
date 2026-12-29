@@ -21,5 +21,5 @@ def test_a_goal_asked_by_name_is_saved_with_the_code(monkeypatch):
     monkeypatch.setitem(names.NAMES, "P1", "Test Player")
     saved = run("add_goal", {"player": "Test Player", "goal": "Lob deeper"})["saved"]
     assert (saved["player"], saved["name"]) == ("P1", "Test Player")
-    assert store.make_store().all_goals()[0]["player"] == "P1"
+    assert store.make_goals().all_goals()[0]["player"] == "P1"
     assert run("player_shots", {"player": "test player"})["games"] == 2

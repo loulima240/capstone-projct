@@ -11,8 +11,8 @@ from pydantic import BaseModel, StringConstraints, ValidationError
 from padelbuddy import store
 
 WHOLE = "The whole site"
-PLACES = (WHOLE, "Home", "Players", "Matches", "Club", "Coach", "Results", "Profile", "Welcome", "Friend",
-          "About", "Privacy")
+PLACES = (WHOLE, "Home", "Players", "Matches", "Club", "Coach", "Results", "Profile", "Welcome", "Start",
+          "Friend", "About", "Privacy")
 MAX = 2000  # maximum letters in one report
 WORDS = {"kind": "Say if it is a problem or an idea.", "place": "Choose the page from the list.",
          "text": f"Write between 5 and {MAX} letters."}

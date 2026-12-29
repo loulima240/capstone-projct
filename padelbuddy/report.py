@@ -1,13 +1,9 @@
 """
 The player's report, one A4 page in PDF that can be downloaded from the Players page.
 
-## About this file
-
 We wanted a player to be able to take something home. We used AI to write this file, mostly for the design of
 the page, which is a long list of positions and sizes. We read it, and we can explain how it works and where
 each number comes from.
-
-## How it works
 
 It doesn't calculate any number. They all come from player_page.page_data(), and the shots to practise come
 from player_summary.strong_and_weak(), so the report says the same as the page, the chart and the coach.
@@ -24,7 +20,7 @@ from padelbuddy import config, names, player_page, player_summary
 FONTS = config.ROOT / "web" / "fonts"  # Archivo, the font of the site
 NAVY, BLUE, BALL = (7, 20, 46), (20, 86, 196), (220, 255, 60)  # the colours of web/style.css
 WHITE, GREY, PALE = (255, 255, 255), (84, 98, 128), (230, 237, 251)
-LEFT, RIGHT, MIDDLE = 15, 195, 109  # in millimetres, the margins and where the second column starts
+LEFT, MIDDLE = 15, 109  # in millimetres, the left margin and where the second column starts
 COLUMN = 86  # the width of each of the two columns
 
 
@@ -238,6 +234,7 @@ def make(player):
 
 if __name__ == "__main__":
     # To test it:  uv run python -m padelbuddy.report P52   (writes P52.pdf in the data/ folder)
-    path = config.ROOT / "data" / f"{sys.argv[1]}.pdf"
+    path = config.DATA_DIR / f"{sys.argv[1]}.pdf"
+    path.parent.mkdir(exist_ok=True)
     path.write_bytes(make(sys.argv[1]))
     print(path)

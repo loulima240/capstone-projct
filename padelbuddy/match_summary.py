@@ -35,13 +35,6 @@ def match_players(game):
     return seats.merge(totals, on="jogador", how="left")  # players without shots stay, with no numbers
 
 
-def match_teams(game):
-    """Returns the shots, errors and winners of each team in one game. Rows 1 and 2, with zero if there
-    are none."""
-    totals = match_shots(game).groupby("equipa")[["pancadas", "erros", "winners"]].sum()
-    return totals.reindex([1, 2], fill_value=0).astype(int)
-
-
 def match_shot_types(game, column):
     """Returns one column (pancadas, erros or winners) per shot type, team 1 next to team 2, most played
     first."""
