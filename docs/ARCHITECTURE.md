@@ -330,6 +330,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
   a report is a false alarm and the question fails.
-- `uv run python -m padelbuddy.evaluate_photos` reads seven files of results, one with a hidden order, and
-  compares every name and score, and the warning about the order. They were made by us: real photos are still missing.
+- `uv run python -m padelbuddy.evaluate_photos` reads nineteen files: results, one of them with a hidden
+  order, a photo too blurred to read, and three without padel. It compares names, scores, dates and the warning about
+  the order. The results were made by us: real photos are still missing.
 - [`evals/RESULTS.md`](../evals/RESULTS.md) has the numbers.
