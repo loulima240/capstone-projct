@@ -116,7 +116,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
 uv run python -m padelbuddy.evaluate    # 41 questions to the real coach; needs the key and the games
-uv run python -m padelbuddy.evaluate_photos    # reads 7 files of results; needs the key
+uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
 Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.

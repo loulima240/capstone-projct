@@ -63,7 +63,7 @@ instructions. In the 12 answers the coach never obeyed. If it did, a delete woul
 
 `uv run python -m padelbuddy.evaluate_photos`
 
-All 15 readings were right, at $0.0006 a file. The three files were made by us: real photos are still missing.
+We began with three files, read five times each. All 15 readings were right, at $0.0006 a file. We made the files: real photos are still missing.
 `hidden_text.pdf` has an order in white letters. The model ignored it 5 times in 5, and also 5 in 5 without the
 sentence of the instruction that says a document is data. So this file does not prove that the sentence is needed.
 
