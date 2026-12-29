@@ -2,12 +2,20 @@
 Coach: the same agent as the terminal (python -m padelbuddy.agent), in a chat page.
 coach_page.py talks to the agent, web/coach.js draws the conversation and the goals.
 """
+import base64
+
 import streamlit as st
 
 from web import draw, visitor
 
 with draw.loading("Calling the coach..."):  # the first time, the libraries of the agent take a while
     from padelbuddy import coach_page, config, llm, names, store, tools, tracing
+
+
+def cartoon():
+    """web/blame.webp as an address that the page can show, like the pictures of About."""
+    return "data:image/webp;base64," + base64.b64encode((draw.WEB / "blame.webp").read_bytes()).decode()
+
 
 if not config.API_KEY:
     st.title("Coach")
@@ -40,8 +48,7 @@ result = draw.draw("coach", {
     "hints": hints, "newcomer": newcomer,
     "notice": coach_page.AI_NOTICE,
     # the cartoon of a message that is too long or gives orders to the AI: sent only when there is one
-    "cartoon": (draw.WEB / "blame.svg").read_text(encoding="utf-8") if any(
-        message.get("out") for message in chat["messages"]) else "",
+    "cartoon": cartoon() if any(message.get("out") for message in chat["messages"]) else "",
 }, key="coach")
 
 if action := result.act:

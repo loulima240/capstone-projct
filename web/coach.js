@@ -21,7 +21,7 @@ const OUT = {
   long: ["That message went over the fence.", ""],
   order: ["That order is out.", "This message has a text that gives orders to the AI. If you pasted it, check where it came from. Nothing is deleted without your Yes."],
 };
-const outCard = (m, cartoon) => `<figure class="out out-${m.out}">${cartoon}<figcaption><q>It was him!</q><b>${OUT[m.out][0]}</b><p>${esc(OUT[m.out][1] || m.content)}</p></figcaption></figure>`;
+const outCard = (m, cartoon) => `<figure class="out out-${m.out}"><img src="${cartoon}" alt="Two padel players point at a third, who shrugs with a racket in the hand"><figcaption><q>It was him!</q><b>${OUT[m.out][0]}</b><p>${esc(OUT[m.out][1] || m.content)}</p></figcaption></figure>`;
 
 const message = (m, cartoon) => m.role === "user" ? `<div class="me">${esc(m.content)}</div>`
   : `<div class="it">${m.out ? outCard(m, cartoon) : ""}${m.out === "long" ? "" : prose(m.content)}${(m.charts || []).map(chart).join("")}
