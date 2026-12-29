@@ -107,3 +107,11 @@ def test_the_coach_finds_people_and_games_but_never_reads_what_people_write():
     assert "Ignore" not in str(result) and "Secret" not in str(result)
     other = tools.run_tool("who_can_play", {"player": "P01", "day": day, "part": "morning"}, None)
     assert other["open_games"] == []
+
+
+def test_the_coach_gets_an_error_for_a_player_who_does_not_exist():
+    free("P02", "Mon evening")
+    asked = {"day": "Mon", "part": "evening"}
+    assert "no player P95" in tools.run_tool("who_can_play", {"player": "P95", **asked}, None)["error"]
+    store.make_club().save_person("Ana Silva", {})  # an account, and no games recorded
+    assert tools.run_tool("who_can_play", {"player": "Ana Silva", **asked}, None)["people"]

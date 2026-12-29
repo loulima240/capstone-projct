@@ -1,9 +1,9 @@
 # Tools
 
-The coach's tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+The coach's twelve tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
 unknown tool, invalid arguments or an exception come back as an `error` result the agent can
-act on, never as a crash. The games are only read; the training goals live in
-`data/goals.json`.
+act on, never as a crash. The games are only read. The training goals and
+the saved results live in MongoDB, or in `data/goals.json` and `data/results.json` without it.
 
 | Tool | Writes | Safe to repeat | Asks the user first |
 |---|---|---|---|
@@ -14,6 +14,7 @@ act on, never as a crash. The games are only read; the training goals live in
 | `player_opponents` | no | yes | no |
 | `head_to_head` | no | yes | no |
 | `pair_results` | no | yes | no |
+| `list_results` | no | yes | no |
 | `who_can_play` | no | yes | no |
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
@@ -88,6 +89,15 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Fails with:** an unknown player, as above. Zero games together: `games: 0`; the agent says
   they have not played together.
 
+## list_results
+
+- **Purpose:** the match results the user saved from photos in the Results page.
+- **Parameters:** `player`: a code, a full name, or the name of a new player, who has no games recorded.
+- **Returns:** `results`: a list of `{id, player, name, event, date, round, partner, opponents, score, won}`,
+  with `won` and `lost`, the totals, and a `note`: scores only, never mixed with the statistics of the games.
+- **Fails with:** "No saved results for ... Saved: ...": a name can be spelled differently, so the error lists the saved
+  names and the agent calls again with the right one, or says there are none.
+
 ## who_can_play
 
 - **Purpose:** who is free to play with a player, and which open games have a seat, from the Club page.
@@ -97,16 +107,18 @@ before the tool runs, and the results bring the name back, for the coach to use.
   games_together}`, best fit first (other side, more shared times, closest level); `open_games`:
   `{day, time, host, wants, seats_left}`; and a `note`.
 - **Leaves out on purpose:** the place, the notes and the messages that people write in the Club page. Anyone
-  can write there, and the model would read them as part of its input.
-- **Fails with:** a wrong `day` or `part`: "Invalid day ...". Nobody free: empty lists, and the agent says so.
+  with an account can write there, and the model would read them as part of its input.
+- **Fails with:** an unknown player, as above. A wrong `day` or `part`: "Invalid day ...". Nobody free: empty
+  lists, and the agent says so.
 
 ## add_goal
 
 - **Purpose:** save one training goal for a player.
 - **Parameters:** `player`, `goal` (one short sentence).
 - **Returns:** `saved`: `{id, player, goal, date}`.
-- **Fails with:** an unknown player: nothing saved. A failed write: the error says the file may or
-  may not have changed, so the agent calls `list_goals` before trying again.
+- **Fails with:** an unknown player: nothing saved. A new player with an account counts as known. A failed
+  write: the error says the file may or may not have changed, so the agent calls `list_goals` before trying
+  again.
 
 ## list_goals
 
@@ -117,7 +129,7 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## delete_goal
 
-- **Purpose:** delete one saved goal. Cannot be undone.
+- **Purpose:** ask the user to delete one saved goal. Cannot be undone.
 - **Parameters:** `id`, as returned by `list_goals`.
 - **Asks first:** `confirm()` in code shows the goal and waits for a yes; nothing the model writes
   can skip it.
@@ -141,5 +153,74 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## Tool logs
 
-The three conversations (two chained calls, a failure the agent acted on, a confirmation the
-user declined) are added with the agent's loop.
+Three real conversations with the coach in the terminal, on 28 December 2026, with `claude-haiku-5-5`, commit `d97526b`
+and the games in MongoDB. The lines in brackets are the calls: the tool, its arguments and what it returned. `...` marks
+where a result or an answer was cut. The answers are as they came, with their mistakes.
+
+### Chained calls
+
+Each call needs the one before: the name gives the code, and the code gives the opponents. Only then does the coach
+know who to compare with in `head_to_head`.
+
+```text
+you > Who does Marco Pires lose to most, and how can he beat that player?
+  [list_players] {} -> {"players": [{"player": "P01", "name": "Lourenço Lima", "usual_side": "left", ...
+  [player_opponents] {"player": "P07"} -> {"player": "Marco Pires", "overall": {"games": 72, "won_games": 33,
+      "won_points_pct": 49.4}, "opponents": [... {"opponent": "P69", "name": "Ricardo Barros", "games": 10,
+      "won_games": 0, "won_points_pct": 40.7, "opponent_level_pct": 54.7}, ...
+  [head_to_head] {"player": "P07", "opponent": "P69"} -> {"player": "Marco Pires", "opponent": "Ricardo Barros",
+      "record": {"games": 10, "won_games": 0, "won_points_pct": 40.7}, "games": [...], "player_shots": {...},
+      "opponent_shots": {"fewest_errors": [{"shot_type": "forehand_volley", ... "error_pct": 3.6, ...},
+      {"shot_type": "forehand", ... "error_pct": 3.3, ...}], "most_errors": [{"shot_type": "backhand_volley", ...
+      "error_pct": 7.3, ...
+ai  > Marco Pires, you lose most often to Ricardo Barros: 0 wins in 10 games, with you winning 40.7% of points. ...
+
+      Here is a plan against Ricardo Barros. It is advice based on shot data, not something the games proved.
+
+      1. **Aim at his backhand volley.** It is his most-error shot (7.3% errors, about the same as the average
+         player). Put the ball there at the net.
+      2. **Avoid his forehand and forehand volley.** These are his lowest-error shots (3.6% and 3.3%), so forcing
+         them rarely wins you points. ...
+      3. **Use your forehand.** It is your strongest shot: 4.6% errors and winners 1.48 times the average. ...
+```
+
+The plan follows the data, but point 2 swaps two numbers: the tool gave 3.3% for the forehand and 3.6% for the forehand
+volley. The tools compute the numbers, and the model can still copy one to the wrong place. That is why the page shows
+the tools used next to the answer.
+
+### A failure the agent acted on
+
+The code does not exist. The tools return an `error` that names `list_players`. The coach calls it, sees that no code
+fits, and asks instead of inventing an answer.
+
+```text
+you > What should P95 practise?
+  [player_shots] {"player": "P95"} -> {"error": "There is no player P95. Nothing was read. Call list_players to see
+      the players' codes and names."}
+  [player_movement] {"player": "P95"} -> {"error": "There is no player P95. Nothing was read. Call list_players to see
+      the players' codes and names."}
+  [list_players] {} -> {"players": [{"player": "P01", "name": "Lourenço Lima", "usual_side": "left", ...
+ai  > I can't find a player P95 in the club's list. The codes run from P01 to P80. Could you check the code or give me
+      the player's name? ...
+```
+
+### A confirmation the user declined
+
+The question comes from `confirm()`, in code. The script that recorded the conversation answered `n`, as a user would.
+The goal is still saved, and the coach says so.
+
+```text
+you > Save a goal for Marco Pires: fewer errors on the backhand volley.
+  [add_goal] {"player": "Marco Pires", "goal": "Reduce unforced errors on the backhand volley."} -> {"saved":
+      {"player": "P07", "name": "Marco Pires", "id": 1, "goal": "Reduce unforced errors on the backhand volley.",
+      "date": "2026-12-28"}}
+ai  > Marco Pires, I saved your goal: "Reduce unforced errors on the backhand volley." It is goal 1 on your list. ...
+you > Delete that goal.
+  [list_goals] {"player": "Marco Pires"} -> {"goals": [{"player": "P07", "name": "Marco Pires", "id": 1,
+      "goal": "Reduce unforced errors on the backhand volley.", "date": "2026-12-28"}]}
+  Delete goal 1 of Marco Pires: Reduce unforced errors on the backhand volley? [y/n] n
+  [delete_goal] {"id": 1} -> {"deleted": false, "reason": "The user declined. Nothing was deleted. Do not ask again
+      unless the user asks you to."}
+ai  > Marco Pires, the deletion was declined, so goal 1 ("Reduce unforced errors on the backhand volley.") is still
+      saved. It is your only goal on the list. I won't ask again unless you request it.
+```
