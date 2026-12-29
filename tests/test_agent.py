@@ -1,4 +1,4 @@
-"""The coach's instruction and its loop, with a scripted model: no key and no network."""
+"""Tests the coach's instruction and its loop with a fake model, without a key or network."""
 import datetime
 
 import pytest
@@ -20,7 +20,7 @@ def test_the_instruction_treats_the_message_as_data():
 
 
 class ScriptedModel:
-    """Returns the scripted replies in order, and records what the loop sent."""
+    """Returns the replies we wrote, in order, and records what the loop sent."""
 
     def __init__(self, replies):
         self.replies, self.sent = list(replies), []

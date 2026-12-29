@@ -3,8 +3,8 @@ The PadelBuddy web app.
 
 Run with:  uv run streamlit run app.py
 
-This file only sets the page and the navigation. Each page lives in pages/ and
-decides nothing on its own: it shows what the layers below return.
+This file sets up the page and the navigation. The pages are in pages/, and they
+only show what the code in padelbuddy/ returns.
 """
 import streamlit as st
 from pymongo.errors import PyMongoError
@@ -36,6 +36,6 @@ try:
     page = st.navigation(PAGES)
     feedback.window(page.title)
     page.run()
-except PyMongoError as error:  # on any page, while it opens or saves
-    print(f"The database failed ({type(error).__name__}).")  # for the log of the app, without the address
+except PyMongoError as error:  # can happen on any page, when it loads or saves data
+    print(f"The database failed ({type(error).__name__}).")  # for the app log, without the address
     draw.sorry()

@@ -1,5 +1,5 @@
-// The window to create the account or sign in, for the Welcome page and for who opens the link of a friend.
-// While the name is typed, it appears on the player's card.
+// The window to create an account or sign in, for the Welcome page and for people who open a friend's
+// link. While the person types the name, it appears on the player's card.
 
 // what a new player can do from the first day: [page, title, text]
 const START = [
@@ -14,7 +14,7 @@ const playerCard = () => `<div class="holder"><div class="card"><div class="face
 
 const GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285f4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.500h12c-.2 2-1.5 5-4.4 7l6.8 5.200C42.5 36.5 45 31 45 24.500z"/><path fill="#34a853" d="M24 46c5.9 0 10.9-2 14.5-5.300l-6.9-5.400c-1.8 1.3-4.3 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.100l-7.1 5.500C8 41 15.4 46 24 46z"/><path fill="#fbbc05" d="M11.5 28.400a13.6 13.6 0 0 1 0-8.700l-7.1-5.600a22 22 0 0 0 0 19.800z"/><path fill="#ea4335" d="M24 10.600c4.1 0 6.9 1.8 8.5 3.300l6.2-6C34.9 4.2 29.9 2 24 2 15.4 2 8 7 4.4 14.100l7.1 5.600c1.8-5.3 6.7-9.1 12.5-9.100z"/></svg>';
 
-// The window with the form. It stays open until Python answers: with what is wrong, or with another page.
+// The window with the form. It stays open until Python answers with an error or opens another page.
 function accountWindow(root, on, isNew, google) {
   const box = Object.assign(document.createElement("dialog"), { className: "finder sheet2 account" });
   const field = (label, rest) => `<label>${label}<input ${rest} required></label>`;

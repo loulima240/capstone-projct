@@ -1,7 +1,7 @@
 """
-Who is visiting: signed in or not, and which player they are. The rules are in accounts.py; this file
-keeps the answer in st.session_state, for the pages: `account` (None: nobody signed in), `me` (the player
-that the pages open on) and `token` (what the browser must keep; empty: it must forget it).
+Who is visiting, if they are signed in and which player they are. The rules are in accounts.py. This file
+saves the answer in st.session_state for the pages: `account` (None if nobody signed in), `me` (the player
+that the pages open on) and `token` (what the browser has to keep, or empty if it has to forget it).
 """
 import datetime
 
@@ -10,11 +10,11 @@ from pymongo.errors import PyMongoError
 
 from padelbuddy import accounts, friends, names, store
 
-NEWS = datetime.timedelta(seconds=45)  # between two times that we save that a person is here
+NEWS = datetime.timedelta(seconds=45)  # we save that a person is here at most once in this time
 
 
 def google_ready():
-    """Whether the secrets of the app have the [auth] part that st.login() needs."""
+    """Checks if the app's secrets have the [auth] part that st.login() needs."""
     try:
         return "auth" in st.secrets
     except FileNotFoundError:
@@ -22,7 +22,7 @@ def google_ready():
 
 
 def arrive():
-    """On each run of the app: who comes back from Google's page has signed in."""
+    """Runs every time the app runs. It signs in the people who come back from Google's page."""
     known = st.user.get("is_logged_in") and st.user.get("email_verified")
     if known and not st.session_state.get("account"):
         enter(accounts.with_google(st.user.email, st.user.get("name")))
@@ -33,13 +33,13 @@ def for_the_page():
 
 
 def back(key):
-    """A browser that signed in before gives its token back."""
+    """Signs in a browser that gives back its token from an earlier visit."""
     result = st.session_state.get(key)
     if result is None or not result.back or st.session_state.get("account"):
         return
     try:
         account = accounts.back(result.back)
-    except PyMongoError:  # the browser keeps its token, for when the database answers again
+    except PyMongoError:  # the browser keeps its token, so it works when the database is back
         return
     if account:
         enter(account, result.back)
@@ -55,8 +55,8 @@ def enter(account, token=None):
 
 
 def account():
-    """The account as it is now, for the pages that write. In another tab or computer it may have been
-    deleted, taken back by the owner of the email with Google, or given another player."""
+    """Returns the account as it is now, for the pages that write. In another tab or computer it may have
+    been deleted, taken back with Google by the owner of the email, or given another player."""
     known = st.session_state.get("account")
     if known is None:
         return None
@@ -73,8 +73,8 @@ def account():
 
 
 def here():
-    """On each run of the app: who is signed in is online, for their friends, also on the pages that do not
-    call account()."""
+    """Runs every time the app runs, so that friends see who is online, even on pages that don't call
+    account()."""
     if st.session_state.get("account") and news_due():
         account()
 
@@ -85,8 +85,8 @@ def news_due():
 
 
 def join(action):
-    """What the form of account.js asks for: to sign up, to sign in or to go to Google. Returns what is
-    wrong, in words for the page, or None when the person is in."""
+    """Handles the form of account.js, to sign up, sign in or go to Google. Returns a message for the page
+    if something is wrong, or None when the person is signed in."""
     if action["do"] == "google":
         st.login()
         st.stop()
@@ -96,7 +96,7 @@ def join(action):
         token = accounts.new_session(known["email"])
     except accounts.Problem as problem:
         return str(problem)
-    except PyMongoError:  # no database: the form says it, and the rest of the site can still be tried
+    except PyMongoError:  # the form shows the error, and the rest of the site can still be used
         return "The accounts cannot be reached now. Try again in a minute."
     enter(known, token)
     return None
@@ -115,11 +115,11 @@ def leave():
 
 
 def become(me, recorded):
-    """The user says which player they are (None: nobody), and the other pages open on that player.
-    recorded=False: a new player, without games to show."""
+    """Changes which player the user is (None for nobody), and the other pages open on that player. With
+    recorded=False it is a new player, without games to show."""
     st.session_state.me = me
     st.session_state.matches_player = me if recorded else None
     if recorded:
         st.session_state.players_name = me
     if "results" in st.session_state:
-        st.session_state.results["who"] = None  # it opens on the user again
+        st.session_state.results["who"] = None  # so that it opens on the user again

@@ -1,4 +1,5 @@
-// The Matches page: draws the dictionary that match_page.py makes for one match, and the list of matches.
+// The Matches page. It draws the dictionary that match_page.py makes for one match, and the list of
+// matches.
 const day = (date, year) => new Date(date + "T12:00").toLocaleString("en", { day: "numeric", month: "long", ...(year && { year: "numeric" }) });
 const result = (m) => m.sets.length ? m.sets.map((s) => s.join("-")).join(" ") : `${m.points.join("-")} points`;
 
@@ -45,7 +46,7 @@ function render(root, data, on) {
   const press = (group, el) => all(group).forEach((b) => b.setAttribute("aria-pressed", b === el));
   const fit = turnable($(".hero"), 28, 56);
   let real = null, open = "errors";  // the court of court.js, when it is ready
-  const mirror = ([team, x, y]) => team === 1 ? [x, y] : [-x, -y];  // each player's position is measured facing the net
+  const mirror = ([team, x, y]) => team === 1 ? [x, y] : [-x, -y];  // the position of each player is measured facing the net
   const inside = (v, most) => Math.min(most, Math.max(-most, v));
   const people4 = m.players.map((p) => p.name);
   const tellRally = (what, i) => {
@@ -65,7 +66,7 @@ function render(root, data, on) {
     open = key;
     if (real) onReal();
     if (key === "replay") return;
-    // the far team is turned around
+    // we turn the far team around
     $(".dots").innerHTML = m.dots[key].map(([team, x, y]) => {
       const near = team === 1, px = Math.min(98, Math.max(2, 50 + (near ? x : -x) * 10)), py = Math.min(99, Math.max(1, 50 + (near ? y : -y) * 5));
       return `<i class="${near ? "a" : "b"}" style="left:${px}%;top:${py}%"></i>`;
@@ -79,7 +80,7 @@ function render(root, data, on) {
     $("[data-dots=replay]")?.removeAttribute("hidden");
     dots(m.replay.length ? "replay" : "errors");
   });
-  if ($("[data-dots=replay]")) $("[data-dots=replay]").hidden = true;  // only the court of court.js plays them
+  if ($("[data-dots=replay]")) $("[data-dots=replay]").hidden = true;  // only the court of court.js can play them
   all("[data-step]").forEach((b) => b.onclick = () => real.step(+b.dataset.step));
 
   const wings = (what) => {

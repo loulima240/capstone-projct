@@ -1,4 +1,5 @@
-"""ClaudeModel keeps the conversation and the tool calls by reply id. A fake client: no key, no network."""
+"""Tests that ClaudeModel keeps the conversation and the tool calls by reply id. It uses a fake client,
+without a key or network."""
 from types import SimpleNamespace
 
 import anthropic
@@ -18,7 +19,7 @@ def tool_use(call_id, name, arguments):
 
 
 class FakeMessages:
-    """Answers each request with the next scripted (stop_reason, content), or a numbered text."""
+    """Answers each request with the next (stop_reason, content) we wrote, or with a numbered text."""
 
     def __init__(self, script=()):
         self.script, self.sent = list(script), []
@@ -77,7 +78,7 @@ def test_a_tool_call_and_its_result():
     final = model.send_results([("toolu_1", {"players": []})], reply.id)
     result = model.client.messages.sent[1]["messages"][-1]["content"][0]
     assert result == {"type": "tool_result", "tool_use_id": "toolu_1", "content": '{"players": []}'}
-    assert model.client.messages.sent[1]["system"] == "Be brief."  # the instruction goes again
+    assert model.client.messages.sent[1]["system"] == "Be brief."  # the instruction is sent again
     assert final.status == "completed"
 
 

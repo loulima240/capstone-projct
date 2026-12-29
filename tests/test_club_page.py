@@ -1,4 +1,4 @@
-"""The Club page: what is saved, who may do what, and who is suggested."""
+"""Tests the Club page, which includes what is saved, who can do what, and who is suggested."""
 import datetime
 
 import pandas as pd
@@ -116,7 +116,7 @@ def test_many_messages_to_everyone_do_not_hide_the_chat_of_a_game():
 
 def test_suggestions_are_free_at_the_same_time_and_the_other_side_comes_first():
     free("P01", "Thu evening", "Sat morning", side="left")
-    free("P04", "Thu evening", "Sat morning", side="left")  # the same side: last
+    free("P04", "Thu evening", "Sat morning", side="left")  # the same side, so it comes last
     free("P03", "Thu evening")
     free("P02", "Thu evening")  # closer level than P03
     free("Ana", "Mon morning")  # no time in common
@@ -141,7 +141,7 @@ def test_the_coach_gets_an_error_for_a_player_who_does_not_exist():
     free("P02", "Mon evening")
     asked = {"day": "Mon", "part": "evening"}
     assert "no player P95" in tools.run_tool("who_can_play", {"player": "P95", **asked}, None)["error"]
-    store.make_club().save_person("Ana Silva", {})  # an account, and no games recorded
+    store.make_club().save_person("Ana Silva", {})  # has an account, but no recorded games
     assert tools.run_tool("who_can_play", {"player": "Ana Silva", **asked}, None)["people"]
 
 

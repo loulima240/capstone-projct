@@ -1,4 +1,5 @@
-"""data.py reads the games and returns the totals. A small Excel file: no real data needed."""
+"""Tests that data.py reads the games and returns the totals. It uses a small Excel file, not the real
+data."""
 import pandas as pd
 import pytest
 
@@ -56,7 +57,7 @@ def test_without_games_the_error_says_where_they_are(tmp_path, monkeypatch):
 
 
 class Collection:
-    """The two calls that data.py makes to a MongoDB collection."""
+    """The two methods of a MongoDB collection that data.py uses."""
 
     def __init__(self, rows=(), counted=()):
         self.rows, self.counted, self.asked = list(rows), list(counted), []

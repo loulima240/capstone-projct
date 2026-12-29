@@ -1,4 +1,4 @@
-"""Friends: the link that makes them, who is online, and what goes when a player leaves."""
+"""Tests the friends, which includes the link, who is online and what is deleted when a player leaves."""
 import datetime
 
 import pytest

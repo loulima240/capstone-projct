@@ -5,7 +5,7 @@ const WHY = [
   ["What should I practise?", "The coach looks up your numbers before it answers, and keeps the goals you agree on."],
   ["Who should I play with?", "See the partners you win most with, and who is free at the same time as you."],
 ];
-const STEPS = [  // the first one is for who has an account already; NEW is for who has none
+const STEPS = [  // the first step is for people with an account, and NEW is for people without one
   ["Profile", "Say who you are", "Choose your name, and the other pages open on you."],
   ["Players", "Look at your game", "Where you hit the ball, your strong and weak shots, and your best partner."],
   ["Coach", "Ask what to practise", "Write as you would to a coach. Ask for a plan against an opponent too."],
@@ -28,7 +28,8 @@ const US = [
   ["The same town", "We are both from Cascais, on the coast near Lisbon."],
   ["One final project", "PadelBuddy is our end-of-degree project, from 2026-2027. We had to build an app with an AI assistant that people can really use, and we chose padel."],
 ];
-// The rally played at the top, only to show the game: [figure, shot, x, z] in metres, as in home.js.
+// The rally at the top is only to show the game. Each shot is [figure, shot, x, z] in metres, as in
+// home.js.
 const RALLY = [{ winner: true, shots: [[1, "serve", -1.8, 7.6], [3, "forehand", 2.6, -8.2], [1, "backhand_volley", -1.6, 2.6], [2, "backhand_lob", -2.8, -8.6], [0, "forehand", 2.8, 8.4], [3, "forehand_volley", 2, -2.6], [1, "backhand_lob", -3, 8.6], [3, "overhead", 1.8, -4.2], [0, "smash", 1.8, 3.6]] }];
 
 const three = (parts) => parts.map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("");

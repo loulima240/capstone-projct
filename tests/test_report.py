@@ -1,4 +1,5 @@
-"""The player's report in PDF: what it says, and that the file is made. No real data, no network."""
+"""Tests the player's report in PDF, both the text and that the file is created, without real data or
+network."""
 import pytest
 
 from padelbuddy import player_page, player_summary, report
@@ -21,7 +22,7 @@ def shot(kind, ratio, shots=1000):
 
 @pytest.fixture
 def page(monkeypatch):
-    """The page of a player, that each test can change before it makes the report."""
+    """The page of a player, which each test can change before making the report."""
     page = dict(PAGE)
     monkeypatch.setattr(player_page, "page_data", lambda player: page)
     report.make.cache_clear()
@@ -38,7 +39,7 @@ def test_it_says_what_it_is_based_on():
 def test_the_goal_is_the_average_only_for_a_shot_below_it():
     text = report.practise_text(shot("smash", 1.2))
     assert "The goal: get down to the average of all players, 10.0%." in text
-    assert "goal" not in report.practise_text(shot("smash", 0.9))  # better than the average already
+    assert "goal" not in report.practise_text(shot("smash", 0.9))  # already better than the average
 
 
 def test_few_shots_come_with_a_warning():

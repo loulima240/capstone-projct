@@ -1,15 +1,15 @@
 """
-Profile: the user says which player they are, and the other pages open on that player. With an account, the
-player is theirs alone; without one, it is only a choice for this visit.
-profile_page.py works out the numbers, web/profile.js draws them.
+Profile page, where the user says which player they are, and the other pages open on that player. With an
+account the player is only theirs. Without one, it is just a choice for this visit.
+profile_page.py calculates the numbers and web/profile.js draws them.
 """
 import streamlit as st
 
 from padelbuddy import accounts, club_page, profile_page, tools
 from web import draw, visitor
 
-with draw.loading("Reading the games..."):  # only the first time: data.py keeps the tables
-    listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads: nothing to confirm
+with draw.loading("Reading the games..."):  # only the first time, because data.py keeps the tables
+    listed = tools.run_tool("list_players", {}, confirm=None)  # it only reads, so nothing to confirm
 if "error" in listed:
     st.title("Profile")
     draw.no_games()
@@ -18,7 +18,7 @@ if "error" in listed:
 players, account = [row["player"] for row in listed["players"]], visitor.account()
 if account:
     names = [account["name"], *accounts.free_players(players)]
-else:  # and who has only results from photos, or entered in the Club page
+else:  # also players with only results from photos, or who joined the Club
     names = players + sorted({*listed["new_players"], *club_page.members()})
 me = st.session_state.get("me")
 draw.full_window()
@@ -28,7 +28,7 @@ result = draw.draw("profile", {"names": names, "me": profile, "email": account a
                                "problem": st.session_state.pop("profile_problem", None)}, key="profile")
 
 if action := result.act:
-    st.session_state.deleting_account = bool(action.get("delete"))  # deleting cannot be undone: ask first
+    st.session_state.deleting_account = bool(action.get("delete"))  # we ask first, because it can't be undone
     if action.get("leave"):
         visitor.leave()
     elif action.get("really") and account:

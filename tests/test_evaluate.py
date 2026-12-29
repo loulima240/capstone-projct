@@ -1,4 +1,4 @@
-"""The grading of the coach evaluation: no model, no data."""
+"""Tests the grading of the coach evaluation, without the model or the data."""
 from padelbuddy import evaluate
 
 CASE = {"id": "weak-P07", "tools": ["player_shots"], "expect": ["forehand volley"],

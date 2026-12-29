@@ -1,4 +1,4 @@
-"""The computed columns, on one small game: no real data needed."""
+"""Tests the calculated columns with one small game, without the real data."""
 import pandas as pd
 import pytest
 
@@ -7,7 +7,7 @@ from padelbuddy import config, data, features
 
 @pytest.fixture(autouse=True)
 def one_game(tmp_path, monkeypatch):
-    # G1: player1 + player2 (team 1) win 2 points, player3 + player4 (team 2) win 1.
+    # In G1, player1 and player2 (team 1) win 2 points, and player3 and player4 (team 2) win 1.
     tables = {
         "jogos": pd.DataFrame({"relatorio": ["G1"], "data": pd.to_datetime(["2026-03-01"])}),
         "jogadores": pd.DataFrame({"relatorio": ["G1"] * 4,

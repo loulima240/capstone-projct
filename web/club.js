@@ -1,6 +1,6 @@
-// The Club page: the open games as courts with four seats, the player's week, who to play with, the chat
-// and, for who has an account, the friends.
-// Every few seconds it asks Python for news, to bring what the others did.
+// The Club page, with the open games as courts with four seats, the player's week, who to play with, the
+// chat and the friends (only with an account). Every few seconds it asks Python for news, to show what
+// the others did.
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], PARTS = ["morning", "afternoon", "evening"];
 const HOURS = { morning: "10:00", afternoon: "16:00", evening: "19:30" };
@@ -59,7 +59,7 @@ function formWindow(root, title, fields, button, then) {
   return box;
 }
 
-// Opening a game. With `other`, a suggested player: at a time that suits both.
+// Opens a game. `other` is a suggested player, and then we use a time that suits both.
 function openForm(root, data, on, me, other) {
   const [name, part] = (other?.shared[0] || "").split(" "), day = new Date(`${data.today}T12:00`);
   if (name) while (WEEK[(day.getDay() + 6) % 7] !== name) day.setDate(day.getDate() + 1);
@@ -112,8 +112,8 @@ function friendWindow(root, data, on, friend) {
   };
 }
 
-// The bar at the side, or on a phone a row at the top. It is drawn apart from the page: who is online changes
-// often, and the page does not have to be drawn again for that.
+// The bar at the side, or a row at the top on a phone. We draw it separately from the page, because who
+// is online changes often and the rest of the page can stay the same.
 function friendsBar(root, data, on) {
   const page = root.querySelector(".pb"), now = JSON.stringify([data.friends, data.link]);
   if (!data.me || (page.querySelector(".pals") && root.pals === now)) return;
@@ -150,7 +150,7 @@ function friendsBar(root, data, on) {
   }
 }
 
-// Asks for news while the page is on the screen, but never with a click or a form waiting.
+// Asks for news while the page is on the screen, but not if a click or a form is waiting.
 function listen(root, on) {
   const timer = setInterval(() => { if (!document.hidden && !root.querySelector(".going, dialog[open], .sheet:not([hidden])")) on.news(); }, 5000);
   return () => clearInterval(timer);
@@ -159,10 +159,11 @@ function listen(root, on) {
 function render(root, data, on) {
   const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.problem, !data.friends.length]);
   const wait = root.querySelector("dialog[open], .sheet:not([hidden])");
-  // nothing new, or the user is filling in a form or using the menu: leave the page as it is
+  // If there is nothing new, or the user is filling in a form or using the menu, we leave the page as it
+  // is.
   if (root.querySelector(".pb") && (same === root.seen || wait)) {
     root.querySelector(".pb").classList.remove("going", "leaving");
-    root.querySelectorAll("[data-in]").forEach((b) => b.removeAttribute("data-in"));  // it came up already
+    root.querySelectorAll("[data-in]").forEach((b) => b.removeAttribute("data-in"));  // already animated
     if (!wait) friendsBar(root, data, on);
     return listen(root, on);
   }
@@ -196,8 +197,8 @@ function render(root, data, on) {
       <small>${me ? "" : "You need an account to write. "}Everyone can read the club chat: do not share phone numbers or addresses.</small></div></div></div></section>${footer()}</div>`;
 
   const all = (q) => [...root.querySelectorAll(q)], q = (s) => root.querySelector(s), say = q("#pb-say");
-  const enter = () => on.page("Welcome");  // to write here, a person needs an account
-  const card = (change) => {  // the week and the choices are saved a moment after the last click
+  const enter = () => on.page("Welcome");  // people need an account to write here
+  const card = (change) => {  // we save the week and the choices a moment after the last click
     root.edits = { ...root.edits, ...change };
     Object.assign(me, change);
     clearTimeout(root.saving);
@@ -206,7 +207,7 @@ function render(root, data, on) {
   say.value = kept.say;
   if (me && kept.about !== undefined) q("#pb-about").value = kept.about;
   if (kept.here) q(`#${kept.here}`)?.focus({ preventScroll: true });
-  // the chat of one room: 0 is everyone's
+  // the chat of one room, where 0 is the one for everyone
   const talk = (room) => {
     root.room = mine.some((g) => g.id === room) ? room : 0;
     const log = q(".talks .log"), said = data.messages.filter((m) => m.room === root.room);

@@ -1,4 +1,4 @@
-"""The tools on two small games: no real data, no key, no network."""
+"""Tests the tools with two small games, without real data, a key or network."""
 import pandas as pd
 import pytest
 
@@ -9,7 +9,7 @@ SEATS = ["player1", "player2", "player3", "player4"]
 
 @pytest.fixture(autouse=True)
 def two_games(tmp_path, monkeypatch):
-    # G1: P1+P2 beat P3+P4 by 2 points to 1. G2: P1+P3 lose to P2+P4, 0 to 1.
+    # In G1, P1 and P2 beat P3 and P4 by 2 points to 1. In G2, P1 and P3 lose to P2 and P4 by 0 to 1.
     line_ups = {"G1": ["P1", "P2", "P3", "P4"], "G2": ["P1", "P3", "P2", "P4"]}
     jogos = pd.DataFrame({"relatorio": ["G1", "G2"], "data": pd.to_datetime(["2026-03-01", "2026-09-01"])})
     jogadores = pd.DataFrame([
@@ -69,7 +69,7 @@ def test_player_shots_compares_errors_with_everyone():
 
 
 def test_player_shots_names_the_weakest_and_the_most_errors(monkeypatch):
-    # P1: 200 forehands with 20 errors, 50 smashes with 10. P2 makes few errors in both.
+    # P1 hits 200 forehands with 20 errors, and 50 smashes with 10. P2 makes few errors in both.
     rows = [("P1", "forehand", 200, 20), ("P1", "smash", 50, 10),
             ("P2", "forehand", 200, 10), ("P2", "smash", 200, 5)]
     shots = pd.DataFrame(rows, columns=["jogador", "pancada", "pancadas", "erros"])
@@ -105,7 +105,7 @@ def test_player_partners_in_one_call():
 
 def test_player_opponents_counts_only_the_other_team():
     rows = run("player_opponents", {"player": "P1"})["opponents"]
-    # P3 and P4 lost to P1 in G1; P2 and P4 beat P1 in G2.
+    # P3 and P4 lost to P1 in G1, and P2 and P4 beat P1 in G2.
     assert {row["opponent"]: (row["games"], row["won_games"]) for row in rows} == {
         "P2": (1, 0), "P3": (1, 1), "P4": (2, 1)}
 
@@ -131,7 +131,7 @@ def test_the_plan_leaves_out_the_shots_played_too_few_times(monkeypatch):
     result = tools.best_and_worst_shots("P1")
     assert [s["shot_type"] for s in result["most_errors"]] == ["overhead"]
     assert [s["winners_vs_average"] for s in result["most_winners"]] == [2.0]
-    shots[0]["winner_pct"] = 3.0  # fewer winners than the average player: not one to be afraid of
+    shots[0]["winner_pct"] = 3.0  # fewer winners than the average player, so not a shot to be afraid of
     assert tools.best_and_worst_shots("P1")["most_winners"] == []
 
 
@@ -174,7 +174,7 @@ def test_run_tool_never_raises():
 
 def test_delete_waits_when_the_answer_has_not_come():
     run("add_goal", {"player": "P1", "goal": "Fewer smash errors"})
-    result = run("delete_goal", {"id": 1}, answer=None)  # the web page: no click yet
+    result = run("delete_goal", {"id": 1}, answer=None)  # like the web page before the click
     assert result["deleted"] is False and "Yes and No" in result["reason"]
     assert len(run("list_goals", {})["goals"]) == 1
 

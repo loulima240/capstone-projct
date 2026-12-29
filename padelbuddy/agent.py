@@ -1,18 +1,19 @@
 """
-The coach agent: the loop that lets the model call the tools.
+The coach agent, with the loop that lets the model call the tools.
 
-Follows the Week 5 agent.py, walked through step by step in Week 6:
-- the instruction (prompts.py) is built for every message: the date changes, and the model cannot know it;
-- ask() sends one message, runs every call the model asks for, in order, sends the results
-  back, and stops when a reply holds no call, or after config.MAX_ROUNDS rounds;
-- the tool log says what was done, whatever the reply says.
+It follows the agent.py from Week 5, which Week 6 explains step by step:
+- the instruction (prompts.py) is built again for every message, because it has today's date
+  and the model has no other way to know it;
+- ask() sends one message, runs the calls that the model asks for, in order, and sends the
+  results back. It stops when a reply has no calls, or after config.MAX_ROUNDS rounds;
+- the tool log shows what was really done, even if the reply says something else.
 """
 import json
 
 from padelbuddy import config, prompts, tools, tracing
 from padelbuddy.llm import ClaudeModel, explain
 
-# How a reply opens when the model returned a working note or raw data instead of an answer.
+# Some replies are only a working note or raw data, and not an answer. They start like this.
 NOTES = ("(", "_", "{", "[", "No tool call", "id=", "data:")
 
 
@@ -21,14 +22,14 @@ def unfinished(text):
 
 
 def confirm(question):
-    # The terminal version. A web page cannot wait at input(): Week 6 asks with buttons there.
+    # This is for the terminal. A web page can't wait at input(), so there we ask with buttons (Week 6).
     return input(f"  {question} [y/n] ").strip().lower() == "y"
 
 
 def ask(model, message, previous_id, confirm=confirm, log=print, run_tool=None, conversation_id=None):
-    """One message through the loop, as one trace (Week 7). Returns the id of the last reply and
-    the answer (None if none). The web page passes its own run_tool, to keep each question for
-    its Yes/No buttons, and a conversation_id that groups its messages in Langfuse."""
+    """Sends one message through the loop and records it as one trace (Week 7). Returns the id of the last
+    reply and the answer, or None if there was no answer. The web page passes its own run_tool, to keep
+    the questions for the Yes/No buttons, and a conversation_id that groups its messages in Langfuse."""
     turn = {"outcome": None, "rounds": 0, "reply": None}
     with tracing.agent_turn(message, conversation_id) as span:
         try:
@@ -42,7 +43,7 @@ def _loop(model, message, previous_id, confirm, log, run_tool, turn):
     reply = model.send_text(f"<message>{message}</message>", previous_id, system)
     rounds, nudged = 0, False
     while True:
-        # Decide on the calls, never on the text: it can hold a sentence written before a call.
+        # We look at the calls and not at the text, because the model can write a sentence before a call.
         if not reply.calls:
             if reply.status != "completed":
                 log(f"  [the reply stopped early ({reply.status}): the tool log above is what was done]")
@@ -66,7 +67,7 @@ def _loop(model, message, previous_id, confirm, log, run_tool, turn):
         rounds += 1
         turn["rounds"] = rounds
         results = []
-        # One after another, in the order given: a read must see the writes before it.
+        # We run the calls one by one, in order, so that a read sees what was written before it.
         for call in reply.calls:
             with tracing.tool_call(call.name, call.id, call.arguments) as tool_span:
                 result = run_tool(call.name, call.arguments, confirm)
@@ -77,17 +78,18 @@ def _loop(model, message, previous_id, confirm, log, run_tool, turn):
 
 
 def chat():
-    # Week 2's chat.py, with the tools: type a message, read the reply, an empty line ends it.
-    if not config.API_KEY:  # the class app.py checks the key before anything else
+    # This is chat.py from Week 2, but with the tools. You type a message and read the reply, and an empty
+    # line ends the chat.
+    if not config.API_KEY:  # check the key first, like the app.py from class
         print("No API key found. Copy .env.example to .env and fill in ANTHROPIC_API_KEY.")
         return
-    tracing.setup()  # once, at start: the process's one Langfuse client
-    model = ClaudeModel(tools.DECLARATIONS)  # one model for the whole session: it keeps the conversations
+    tracing.setup()  # creates the Langfuse client, only once
+    model = ClaudeModel(tools.DECLARATIONS)  # the same one for the whole session, it keeps the conversations
     previous = None
     while message := input("you > ").strip():
         try:
             previous, answer = ask(model, message, previous)
-        except Exception as error:  # the conversation goes on from the last reply that came
+        except Exception as error:  # the conversation continues from the last reply we got
             print(explain(error))
             continue
         if answer:
@@ -95,6 +97,6 @@ def chat():
 
 
 if __name__ == "__main__":
-    # Try it by hand (needs ANTHROPIC_API_KEY in .env and the data in data/):
-    #   uv run python -m padelbuddy.agent
+    # To test it (needs ANTHROPIC_API_KEY in .env and the data in data/):  uv run python -m
+    # padelbuddy.agent
     chat()

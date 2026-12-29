@@ -1,6 +1,7 @@
 """
-What people report about the site: something that is broken, or an idea. Anybody can write, with or without
-an account, and who wrote is not saved. The site never shows the reports: only the team reads them.
+Saves what people report about the site, such as something broken or an idea. Anybody can write, with or
+without an account, and we don't save who wrote it. The reports never appear on the site, only the team
+reads them.
 """
 import datetime
 from typing import Annotated, Literal
@@ -12,7 +13,7 @@ from padelbuddy import store
 WHOLE = "The whole site"
 PLACES = (WHOLE, "Home", "Players", "Matches", "Club", "Coach", "Results", "Profile", "Welcome", "Friend",
           "About", "Privacy")
-MAX = 2000  # letters in one report
+MAX = 2000  # maximum letters in one report
 WORDS = {"kind": "Say if it is a problem or an idea.", "place": "Choose the page from the list.",
          "text": f"Write between 5 and {MAX} letters."}
 
@@ -24,7 +25,7 @@ class Report(BaseModel):
 
 
 def send(fields):
-    """Saves a report. Returns what is wrong, in words for the page, or None."""
+    """Saves a report. Returns a message for the page if something is wrong, or None."""
     try:
         report = Report(**fields)
     except ValidationError as error:
@@ -35,6 +36,6 @@ def send(fields):
 
 
 if __name__ == "__main__":
-    # Read what people sent, the newest first:  uv run python -m padelbuddy.feedback
+    # To read the reports, newest first:  uv run python -m padelbuddy.feedback
     for row in reversed(store.make_feedback().all()):
         print(f"{row['at'][:16]}  {row['kind']}  {row['place']}\n  {row['text']}\n")

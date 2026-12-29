@@ -1,4 +1,4 @@
-"""documents.py with a fake client: no key, no network."""
+"""Tests documents.py with a fake client, without a key or network."""
 from types import SimpleNamespace
 
 import pytest

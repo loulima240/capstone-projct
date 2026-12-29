@@ -1,4 +1,4 @@
-"""The Matches page on three small games: no real data, no key, no network."""
+"""Tests the Matches page with three small games, without real data, a key or network."""
 from pathlib import Path
 
 import pandas as pd
@@ -18,8 +18,9 @@ def shot(player, kind, erro=False, winner=False, x=None, y=None):
 
 @pytest.fixture(autouse=True)
 def three_games(tmp_path, monkeypatch):
-    # G1, the newest: P1+P2 beat P3+P4, 2 points to 1; P4 hits no shot. G2: P3+P5 beat P1+P2, 1 to 0.
-    # G3, the oldest: P1+P2 and P3+P4 tie. Only G1 has shots.
+    # G1 is the newest. P1 and P2 beat P3 and P4 by 2 points to 1, and P4 hits no shot. In G2, P3 and P5
+    # beat P1 and P2 by 1 to 0. G3 is the oldest, a tie between P1 and P2 and P3 and P4. Only G1 has
+    # shots.
     four = ["P1", "P2", "P3", "P4"]
     line_ups = {"G1": four, "G2": ["P1", "P2", "P3", "P5"], "G3": four}
     tables = {
@@ -65,7 +66,7 @@ def open_page():
     return app
 
 
-# the numbers, in match_summary.py
+# Tests for the numbers, in match_summary.py.
 
 def test_the_games_come_newest_first():
     assert list(match_summary.match_list()["relatorio"]) == ["G1", "G2", "G3"]
@@ -90,7 +91,7 @@ def test_the_shot_types_of_each_team_most_played_first(column, backhand, smash):
     assert list(types.loc["smash"]) == smash
 
 
-# everything the page shows, in match_page.py
+# Tests for everything the page shows, in match_page.py.
 
 def test_the_list_has_everyones_matches_or_one_players():
     assert [row["id"] for row in match_page.match_rows()] == ["G1", "G2", "G3"]
@@ -121,7 +122,7 @@ def test_a_tie_has_no_winner_and_a_match_can_have_no_shots():
     assert match["types"] == [] and match["dots"] == {"errors": [], "winners": []}
 
 
-# the page
+# Tests for the page.
 
 def test_the_page_opens_on_the_newest_match_or_on_the_one_chosen():
     app = open_page()

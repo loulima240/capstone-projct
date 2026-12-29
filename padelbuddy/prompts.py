@@ -1,13 +1,14 @@
 """
-The texts the model reads: the coach's instruction and the one for photos of results. Like config.py
-and schemas.py, prompts have a module of their own, so changing one never touches the code that uses it.
+The texts that the model reads, which are the coach's instruction and the one for photos of results. They
+have their own module, like config.py and schemas.py, so we can change a prompt without changing the code
+that uses it.
 
-They are functions because the date is worked out for each message: the model cannot know it (Week 3).
-The tools' descriptions stay in tools.py, next to the arguments they explain (Week 5).
+They are functions because the date changes and the model has no other way to know it (Week 3).
+The descriptions of the tools are in tools.py, next to their arguments (Week 5).
 """
 import datetime
 
-# Sent once when the model returns a working note instead of an answer (Week 5).
+# We send this once if the model returns a working note instead of an answer (Week 5).
 NUDGE = "Answer the user's question in one or two sentences."
 
 

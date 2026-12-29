@@ -1,7 +1,7 @@
 """
-Start: three short steps for who has just created an account, before they explore the site. They choose their
-side of the court, when they usually play and what to open first, and that page opens at the end.
-The choices go to the player's card in Club, where they can be changed. web/start.js draws the steps.
+Start page, with three short steps for someone who just created an account. They choose their side of the
+court, when they usually play and what to open first, and that page opens at the end. The choices are saved
+in the player's card in Club, where they can be changed. web/start.js draws the steps.
 """
 import streamlit as st
 
@@ -19,5 +19,5 @@ if action := result.act:
     if action["do"] == "start":
         club_page.act(account["player"], action)
     st.session_state.account = {**account, "new": False}
-    page = action.get("page")  # who skips the steps goes to Home
+    page = action.get("page")  # if they skip the steps, we open Home
     st.switch_page(f"pages/{page if page in ('club', 'coach', 'results') else 'home'}.py")

@@ -1,4 +1,4 @@
-"""What the Players page shows about one player: no real data, no key, no network."""
+"""Tests what the Players page shows about one player, without real data, a key or network."""
 import pandas as pd
 import pytest
 

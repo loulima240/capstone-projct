@@ -1,13 +1,19 @@
 """
-Draws a page of ours inside Streamlit. A page is one file of JavaScript (home.js, players.js) with what
-they share (common.js), the help (help.js, with its questions in help_questions.js), the court in 3D
-(court.js), the window to sign up or in (account.js) and the look (style.css). `data` goes to the
-JavaScript, with the players' names; what the user chooses there comes back in the result: `player` (a
-code), `match` (a game), `only` (whose matches), `act` (what to do, with its details, such as {"do": "ask",
-"text": ...}), `page` (a page of the menu), `news` (nothing was chosen: only read again), `friend` (the code
-of a friend's link, after signing in with Google) and `back` (the token of a browser that is still signed
-in: visitor.py).
-loading() is what shows while the data is read.
+Draws our own pages inside Streamlit. Each page is one JavaScript file (home.js, players.js), and they share
+common.js, the help (help.js and help_questions.js), the 3D court (court.js), the window to sign up or sign
+in (account.js) and the styles (style.css). `data` goes to the JavaScript with the players' names, and what
+the user chooses there comes back in the result, in one of these:
+
+player  the code of a player
+match   a game
+only    the player whose matches to show
+act     what to do, with its details, such as {"do": "ask", "text": ...}
+page    a page of the menu
+news    nothing was chosen, the page only wants to read the data again
+friend  the code of a friend's link, after signing in with Google
+back    the token of a browser that is still signed in (visitor.py)
+
+loading() shows the waiting screen while the data is read.
 """
 import base64
 from contextlib import contextmanager
@@ -22,8 +28,8 @@ WEB = config.ROOT / "web"
 
 
 def full_window():
-    """Hides Streamlit's own menu and margins on this page, so that the drawing fills the window. Streamlit
-    also fades what it is about to draw again: Club asks for news all the time, and the page would blink."""
+    """Hides Streamlit's menu and margins on this page, so that our drawing fills the window. Streamlit also
+    makes the page paler while it draws it again, and Club would blink every time it asks for news."""
     st.html("""<style>
     [data-testid="stHeader"], [data-testid="stSidebar"],
     [data-testid="stSidebarCollapsedControl"] {display: none}
@@ -35,8 +41,8 @@ def full_window():
 
 @contextmanager
 def loading(text, whole=True):
-    """Our own waiting screen, while the lines inside `with loading(...)` read the data. It shows only when
-    the wait is long enough to notice. It covers the window, or only its own place with whole=False."""
+    """Our own waiting screen, for the code inside `with loading(...)`. It only appears if the wait is
+    long enough to notice. It covers the whole window, or only its own place with whole=False."""
     screen = st.empty()
     screen.html(f"""<style>
     .pb-wait {{position: {"fixed" if whole else "relative"}; inset: 0; z-index: 9;
@@ -58,7 +64,7 @@ def loading(text, whole=True):
 
 
 def no_games():
-    """What a page says when it could not read the games: on the site, or on a computer without them."""
+    """The message when a page can't read the games, on the site or on a computer without them."""
     if config.MONGODB_URI:
         st.error("We cannot reach the games right now. Wait a minute and reload the page.")
     else:
@@ -66,7 +72,7 @@ def no_games():
 
 
 def sorry():
-    """What the user sees when the database does not answer, over whatever the page had drawn."""
+    """The message when the database doesn't answer. It goes over what the page had already drawn."""
     st.html("""<div role="alert" style="position: fixed; inset: 0; z-index: 99; display: grid;
       place-content: center; gap: 14px; padding: 24px; text-align: center; color: #fff; background: #07142e;
       font: 400 19px/1.4 Archivo, 'Helvetica Neue', Arial, sans-serif">
@@ -77,25 +83,27 @@ def sorry():
 
 
 def cartoon():
-    """web/blame.webp, for the warnings of Coach and Results, as an address that the page can show."""
+    """Returns web/blame.webp as an address that the page can show, for the warnings of Coach and
+    Results."""
     return "data:image/webp;base64," + base64.b64encode((WEB / "blame.webp").read_bytes()).decode()
 
 
 def component(name):
-    # style.css is the last one: read() takes the others as JavaScript
+    # style.css is the last one, and read() reads the others as JavaScript
     order = ("common.js", "help_questions.js", "help.js", "court.js", "account.js", f"{name}.js", "style.css")
     files = [WEB / file for file in order]
     return read(name, *files, changed=max(file.stat().st_mtime for file in files))
 
 
-@cache  # the files are read again only when one of them changed: the site takes new ones without restarting
+# The files are only read again if one of them changed, so the site gets the new ones without restarting.
+@cache
 def read(name, *files, changed):
     *scripts, style = [file.read_text(encoding="utf-8") for file in files]
     return st.components.v2.component(name, css=style, js="".join(scripts))
 
 
 def draw(name, data, key):
-    """Draws the page called `name`. A click that opens another page goes straight to it, in follow()."""
+    """Draws the page called `name`. If a click opens another page, follow() goes straight to it."""
     leave = partial(follow, name, key)
     return component(name)(key=key, data={**data, "people": names.NAMES, **visitor.for_the_page()},
                            on_player_change=leave, on_back_change=partial(visitor.back, key),
@@ -105,10 +113,11 @@ def draw(name, data, key):
 
 
 def follow(name, key):
-    """Goes to what the user chose: a player's page, a match or another page of the menu. Streamlit calls it
-    before it runs the page again, so the page that the user is leaving is not worked out once more."""
+    """Opens what the user chose, which can be a player's page, a match or another page of the menu.
+    Streamlit calls it before running the page again, so we don't calculate the page that the user is
+    leaving."""
     result = st.session_state.get(key)
-    if result is None:  # the click came while this page was being changed for another: it opens again
+    if result is None:  # the page was changing when the click came, so it opens again
         return
     if result.player:
         st.session_state.players_name = result.player
@@ -123,7 +132,7 @@ def follow(name, key):
         go("friend", name)
     if result.page:
         if result.page == "Welcome":
-            st.session_state.came_from = name  # after signing in, the person goes back there
+            st.session_state.came_from = name  # we go back to this page after the person signs in
         go(result.page.lower(), name)
 
 

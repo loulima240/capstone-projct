@@ -1,4 +1,5 @@
-"""The questions of the help (web/help_questions.js) fit the pages of the menu and what each one draws."""
+"""Tests that the questions of the help (web/help_questions.js) match the menu and what each page
+draws."""
 import json
 import re
 
@@ -22,6 +23,6 @@ def test_the_questions_of_a_page(page):
     script = (draw.WEB / f"{page.lower()}.js").read_text(encoding="utf-8") + COMMON
     for question in HELP[page]:
         assert question["ask"].endswith("?")
-        assert len(question["answer"]) <= 180  # it has to be short: on a phone it shares the screen
-        for name in re.findall(r"[.#]([\w-]+)", question["at"]):  # what it lights up is still in the page
+        assert len(question["answer"]) <= 180  # it has to be short to fit on a phone
+        for name in re.findall(r"[.#]([\w-]+)", question["at"]):  # this part still exists in the page
             assert re.search(rf"\b{name}\b", script), f"{page}: {name} is not in the page any more"

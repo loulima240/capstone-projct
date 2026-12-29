@@ -1,18 +1,17 @@
-
 """
-Environment diagnostic.
+Checks if your computer has everything it needs to run PadelBuddy.
 
 Run with:  uv run python check_setup.py
 
-Each FAIL line tells you what is missing and what to do. Work through them
-in order.
-"""
+It checks the Python version, the main packages, the .env file, the Anthropic API key
+and the games data. It also sends one short message to Claude to test the key.
 
+Each line shows OK or FAIL. If something fails, fix the first FAIL and run it again.
+"""
 import pathlib
 import sys
 
 ok = True
-
 
 def check(label, passed, detail=""):
     global ok
@@ -21,7 +20,6 @@ def check(label, passed, detail=""):
     if not passed:
         ok = False
     return passed
-
 
 print("=" * 60)
 print("ENVIRONMENT DIAGNOSTIC - Capstone Project")
@@ -134,8 +132,8 @@ if config.MONGODB_URI:
         missing = [name for name in data.RAW_TABLES if store.database()[name].estimated_document_count() == 0]
         check("games data in MongoDB", not missing, f"empty: {', '.join(missing)}" if missing else "")
     except Exception as e:
-        # A DNS error: the string is wrong. A timeout: add 0.0.0.0/0 under Network Access.
-        # bad auth: check the user and password under Database Access.
+        # If it is a DNS error, the string is wrong. If it is a timeout, add 0.0.0.0/0 under Network Access.
+        # If it says bad auth, check the user and password under Database Access.
         check("MongoDB connection", False, type(e).__name__ + ": " + str(e)[:120])
 else:
     print("[--  ] MongoDB not set")

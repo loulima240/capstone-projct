@@ -1,8 +1,8 @@
 """
-What the Results page does: the matches in a photo that was read, saving them for everyone on it or for one
-player, and correcting or deleting saved ones. Who uploads a photo does not have to be on it. Every score is
-checked here by schemas.check, whatever the page sends.
-A match is saved once for each player it belongs to, from their side; same_match() finds the others again.
+What the Results page does. It gets the matches from a photo that was read, saves them for everyone on it
+or for one player, and corrects or deletes saved ones. The person who uploads a photo doesn't have to be
+on it. Every score is checked here with schemas.check, whatever the page sends.
+A match is saved once for each of its players, from their side, and same_match() finds the other copies.
 """
 import datetime
 
@@ -10,11 +10,11 @@ from padelbuddy import config, schemas, store
 from padelbuddy import names as players
 
 FIELDS = ["player", "date", "event", "round", "partner", "opponents", "score"]  # what the user can correct
-EVERYONE = "*"  # instead of a name: the matches of everybody on the photo
+EVERYONE = "*"  # used instead of a name, for the matches of everybody on the photo
 
 
 def score_text(match, mine):
-    """The score from the user's side: their games first in each set."""
+    """Returns the score from the user's side, with their games first in each set."""
     pairs = [(s.team_1, s.team_2) if mine == "team_1" else (s.team_2, s.team_1) for s in match.sets]
     return " ".join(f"{a}-{b}" for a, b in pairs)
 
@@ -29,7 +29,8 @@ def names_on(photo):
 
 
 def my_matches(photo, me):
-    """The photo's matches where the user played, from their side. A sheet holds other people's too."""
+    """Returns the matches of the photo where the user played, from their side. A sheet also has other
+    people's."""
     rows = []
     for match in photo.matches:
         if me not in match.team_1 + match.team_2:
@@ -42,14 +43,16 @@ def my_matches(photo, me):
 
 
 def all_matches(photo):
-    """Every match of the photo, as printed: the first pair in "partner", the second in "opponents"."""
+    """Returns every match of the photo as printed, with the first pair in "partner" and the second in
+    "opponents"."""
     return [{"round": match.round or "", "partner": ", ".join(match.team_1),
              "opponents": ", ".join(match.team_2), "score": score_text(match, "team_1")}
             for match in photo.matches]
 
 
 def checked(row, pair):
-    """The row as the user left it, back into a Match (`pair` is team_1), and its problems."""
+    """Turns a row that the user edited back into a Match, and returns it with its problems. `pair` is
+    team_1."""
     try:
         sets = [schemas.SetScore(team_1=int(a), team_2=int(b))
                 for a, b in (games.split("-") for games in row["score"].split())]
@@ -61,7 +64,7 @@ def checked(row, pair):
 
 
 def day_problem(text):
-    """What is wrong with a date the page sent, or None."""
+    """Returns what is wrong with a date from the page, or None."""
     try:
         date = datetime.date.fromisoformat(text)
     except ValueError:
@@ -70,7 +73,7 @@ def day_problem(text):
 
 
 def too_long(*texts):
-    """What is wrong when one of the texts to save is huge, as a list of problems."""
+    """Returns a list of problems if one of the texts to save is too long."""
     if any(len(text or "") > config.MAX_TEXT for text in texts):
         return [f"a text is too long: at most {config.MAX_TEXT} letters"]
     return []
@@ -82,12 +85,14 @@ def other_side(score):
 
 
 def pairs(row):
-    """The two pairs of a saved row: the player's own, with the name on the photo, and the opponents."""
+    """Returns the two pairs of a saved row, first the player's own (with the name on the photo) and then
+    the opponents."""
     return [row.get("name") or row["player"], *names(row["partner"])], names(row["opponents"])
 
 
 def same_match(row, other):
-    """If two saved rows are one match, seen by any two of its players: the same day, pairs and score."""
+    """Checks if two saved rows are the same match, seen by any two of its players. The day, the pairs and
+    the score have to be the same."""
     mine, theirs = [sorted(pair) for pair in pairs(row)]
     first, second = [sorted(pair) for pair in pairs(other)]
     score = " ".join(other["score"].split())
@@ -96,8 +101,8 @@ def same_match(row, other):
 
 
 def add_new(ready, visit):
-    """Save each row, unless its player already has that match: the same photo again adds nothing.
-    visit: the ids of the results saved in this visit. The new ones join it."""
+    """Saves each row, unless its player already has that match, so the same photo twice adds nothing.
+    visit has the ids of the results saved in this visit, and the new ones are added to it."""
     results = store.make_results()
     saved = results.all_results()
     for row in ready:
@@ -108,8 +113,8 @@ def add_new(ready, visit):
 
 
 def save(photo, me, player, date, rows, visit, taken=None):
-    """Save the user's matches. Returns the problems: with any, nothing is saved.
-    taken: for a new player, the names that already exist; None for one of those."""
+    """Saves the user's matches. Returns the problems, and if there are any, nothing is saved. For a new
+    player, taken has the names that already exist. For the others it is None."""
     player = player.strip()
     problems = too_long(player, me, photo.event, *(text for row in rows for text in row.values()))
     if problem := day_problem(date):
@@ -118,7 +123,7 @@ def save(photo, me, player, date, rows, visit, taken=None):
         problems.append("write your name, to find your results next time")
     if taken is not None and player in taken:
         problems.append(f"{player} is already in the list: pick it there to add to those results")
-    if taken is not None and player.endswith(("...", "…")):  # only a new name must be written in full
+    if taken is not None and player.endswith(("...", "…")):  # only a new name has to be complete
         problems.append("the name looks cut off: write it in full, so you and the coach can find it later")
     ready = []
     for row in rows:
@@ -134,8 +139,9 @@ def save(photo, me, player, date, rows, visit, taken=None):
 
 
 def save_everyone(photo, date, rows, visit):
-    """Save each match once for each of its four players, from their side. Returns the problems: with any,
-    nothing is saved. A name of the games data goes to that player, and any other name is a new player."""
+    """Saves each match once for each of its four players, from their side. Returns the problems, and if
+    there are any, nothing is saved. A name from the games data goes to that player, and any other name is
+    a new player."""
     problems = too_long(photo.event, *(text for row in rows for text in row.values()))
     if problem := day_problem(date):
         problems.append(problem)
@@ -161,9 +167,9 @@ def save_everyone(photo, date, rows, visit):
 
 
 def not_theirs(row, owner, visit=()):
-    """Why the visitor cannot change or delete a saved result, or None if they can.
-    owner: the player of the account that is signed in, None if nobody is.
-    visit: the ids of the results saved in this visit, for who saves a photo that they are not on."""
+    """Returns why the visitor can't change or delete a saved result, or None if they can. owner is the
+    player of the account that is signed in, or None. visit has the ids of the results saved in this
+    visit, for someone who saves a photo they are not on."""
     if row is None:
         return "this result is no longer saved"
     if row["player"] != owner and row["id"] not in visit:
@@ -173,8 +179,8 @@ def not_theirs(row, owner, visit=()):
 
 
 def delete(result_id, owner, visit=()):
-    """Delete one saved result of the owner, or of this visit. Returns the problems: with any,
-    nothing is deleted."""
+    """Deletes one saved result of the owner, or of this visit. Returns the problems, and if there are
+    any, nothing is deleted."""
     results = store.make_results()
     row = next((row for row in results.all_results() if row["id"] == result_id), None)
     if problem := not_theirs(row, owner, visit):
@@ -184,23 +190,24 @@ def delete(result_id, owner, visit=()):
 
 
 def new_names(before, after):
-    """{old name: new name} of the players of one match. A name in both lists stays, in any order."""
+    """Returns {old name: new name} for the players of one match. A name that is in both lists stays the
+    same, in any order."""
     gone = [name for name in before if name not in after]
     come = [name for name in after if name not in before]
     return {**{name: name for name in before}, **dict(zip(gone, come, strict=False))}
 
 
 def correct(result_id, fields, owner, visit=()):
-    """Change one saved result, and the same match for its other players, from their side. Who is not the
-    owner of the result, but saved it in this visit, changes only the ones they saved too.
-    Returns the problems: with any, nothing is changed."""
+    """Changes one saved result, and the same match for its other players, from their side. Someone who is
+    not the owner, but saved it in this visit, only changes the ones they also saved. Returns the
+    problems, and if there are any, nothing is changed."""
     results = store.make_results()
     saved = results.all_results()
     old = next((row for row in saved if row["id"] == result_id), None)
     if problem := not_theirs(old, owner, visit):
         return [problem]
     new = {name: str(fields.get(name) or "").strip() for name in FIELDS}
-    new["player"] = players.code(new["player"])  # the page shows the name of a player with a code
+    new["player"] = players.code(new["player"])  # for a player with a code, the page shows the name
     old_mine, old_theirs = pairs(old)
     mine, theirs = [old_mine[0], *names(new["partner"])], names(new["opponents"])
     match, problems = checked(new, mine)
@@ -211,16 +218,16 @@ def correct(result_id, fields, owner, visit=()):
         problems.append("the player's name is empty")
     if problems:
         return problems
-    won = schemas.match_winner(match) == "team_1"  # who won follows from the score
+    won = schemas.match_winner(match) == "team_1"  # we get the winner from the score
     changes = {**new_names(old_mine, mine), **new_names(old_theirs, theirs)}
     results.update_result(result_id, {**new, "won": won})
     for row in saved:
         if row["id"] == result_id or not same_match(row, old):
             continue
-        if old["player"] != owner and row["id"] not in visit:  # it was here before the visit
+        if old["player"] != owner and row["id"] not in visit:  # it was saved before this visit
             continue
         name = pairs(row)[0][0]
-        together, now = name in old_mine, changes[name]  # together: on the side of the corrected row
+        together, now = name in old_mine, changes[name]  # together: same side as the corrected row
         pair, others = (mine, theirs) if together else (theirs, mine)
         results.update_result(row["id"], {
             "player": row["player"] if now == name else players.code(now), "name": now,

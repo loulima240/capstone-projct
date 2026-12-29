@@ -1,5 +1,6 @@
-// The Start page has three steps for who has just created an account. The player's card fills up with each
-// choice. Nothing goes to Python until the last step, so what was chosen is kept here, in root.chosen.
+// The Start page has three steps for someone who just created an account. The player's card fills up with
+// each choice. We only send the choices to Python in the last step, so until then they are kept in
+// root.chosen.
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], TIMES = ["morning", "afternoon", "evening"];
 const SIDES = { left: "Left side", right: "Right side", both: "Both sides" };

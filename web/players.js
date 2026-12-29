@@ -1,6 +1,7 @@
-// The Players page: draws the dictionary that player_page.py makes for one player.
+// The Players page. It draws the dictionary that player_page.py makes for one player.
 
-// One half of the court from above, net at the top, with the share of shots in each of the nine zones.
+// One half of the court from above, with the net at the top and the share of shots in each of the nine
+// zones.
 function half(counts) {
   const total = counts.reduce((a, b) => a + b, 0) || 1, best = Math.max(...counts);
   const label = counts.map((n, i) => {
@@ -18,7 +19,7 @@ function season(svg, months) {
   const X = (i) => 24 + (i * (W - 48)) / Math.max(1, months.length - 1), Y = (v) => (1 - (v - lo) / (hi - lo)) * (H - 40);
   const line = months.map((m, i) => `${i ? "L" : "M"}${X(i)} ${Y(m.points_won_pct)}`).join("");
   const last = values.length - 1, top = values.indexOf(Math.max(...values));
-  const best = X(last) - X(top) < 130 && top !== last ? last : top;  // no room for two numbers side by side
+  const best = X(last) - X(top) < 130 && top !== last ? last : top;  // there is no space for two numbers side by side
   svg.innerHTML = `<path d="${line}L${X(last)} ${Y(50)}L${X(0)} ${Y(50)}Z" fill="#1456c4" opacity=".55"/>
     <path d="M0 ${Y(50)}H${W}" stroke="#b9c8ea" stroke-dasharray="3 7"/><text x="${W}" y="${Y(50) - 9}" text-anchor="end">Half the points</text>
     <path d="${line}" fill="none" stroke="#dcff3c" stroke-width="5" stroke-linejoin="round"/>
@@ -78,7 +79,8 @@ function render(root, data, on) {
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   const press = (group, el) => all(group).forEach((b) => b.setAttribute("aria-pressed", b === el));
 
-  // the court in 3D: the buttons choose between the heat of all shots and one dot for each winner or error
+  // The 3D court. The buttons choose between the heat map of all shots and one dot for each winner or
+  // error.
   const fit = turnable($(".hero"));
   heat($(".half canvas"), d.court.all.squares);
   let real = null, open = "all";  // the court of court.js, when it is ready

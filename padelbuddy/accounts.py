@@ -1,7 +1,7 @@
 """
-The accounts: who signs up, who signs in and which player each one is.
-A password is never saved: only a scrypt hash of it, with a salt of its own. The browser keeps a random
-token to stay signed in for 30 days, and here only the hash of the token is saved.
+The accounts, with signing up, signing in and which player each account is.
+We never save a password, only its scrypt hash, and each password has its own salt. The browser keeps a
+random token to stay signed in for 30 days, and we only save the hash of the token.
 """
 import datetime
 import hashlib
@@ -14,7 +14,7 @@ from pydantic import BaseModel, StringConstraints, ValidationError
 from padelbuddy import names, store
 
 STAYS = datetime.timedelta(days=30)
-WRONG = 5  # wrong passwords in a row before the account waits
+WRONG = 5  # wrong passwords in a row before the account has to wait
 WAIT = datetime.timedelta(minutes=5)
 
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=200,
@@ -33,11 +33,11 @@ class SignUp(SignIn):
 
 
 class Problem(Exception):
-    """What is wrong, in words for the page."""
+    """Something is wrong. The text is the message for the page."""
 
 
 def now():
-    """In UTC and without the zone, as MongoDB gives the times back."""
+    """Returns the time in UTC and without the zone, because MongoDB returns the times like that."""
     return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
 
 
@@ -65,7 +65,7 @@ def token_hash(token):
 
 
 def new_session(email):
-    """The token that the browser keeps."""
+    """Creates the token that the browser keeps."""
     token = secrets.token_urlsafe(32)
     store.make_accounts().add_session({"token": token_hash(token), "email": email, "until": now() + STAYS})
     return token
@@ -74,19 +74,21 @@ def new_session(email):
 # ---------------------------------------------------------------- signing up and in
 
 def name_taken(name):
-    """If somebody already has this name, written in any way: 'ines' and 'Inês'. A player of the games data
-    is free until an account has them: who signs up with that name is that player."""
+    """Checks if somebody already has this name, and 'ines' and 'Inês' count as the same. The name of a
+    player of the games data is free until an account has it, and who signs up with that name becomes that
+    player."""
     accounts = store.make_accounts()
     taken = accounts.players()
     if names.code(name) in names.NAMES:
         return names.code(name) in taken
-    taken += accounts.names()  # who is now a recorded player may go back to their own name
+    taken += accounts.names()  # someone who is now a recorded player may go back to their own name
     taken += [person["player"] for person in store.make_club().people()]
     return names.simple(name) in [names.simple(names.name(player)) for player in taken]
 
 
 def create(email, name, password):
-    """A new account. Its player is the one of the games data with that name, or else a new one, by name."""
+    """Creates an account. If a player of the games data has that name, the account is that player. If
+    not, it is a new player with that name."""
     player = names.code(name)
     name = names.name(player)
     account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0}
@@ -118,11 +120,11 @@ def sign_in(fields):
 
 
 def with_google(email, name):
-    """Google already checked who this is. The first time, it makes the account."""
+    """Google already checked who this is. If it is the first time, we create the account."""
     email, accounts = email.lower(), store.make_accounts()
     account = accounts.by_email(email)
     if account and account["password"]:
-        # nobody proved that the person who chose this password owns the email, and now somebody did
+        # Until now nobody had proved that the person who chose this password owns the email.
         accounts.change(email, {"password": None})
         accounts.end_sessions(email)
         account["password"] = None
@@ -136,7 +138,7 @@ def with_google(email, name):
 
 
 def back(token):
-    """The account of a browser that is still signed in, or None."""
+    """Returns the account of a browser that is still signed in, or None."""
     accounts = store.make_accounts()
     session = accounts.session(token_hash(token))
     if session is None or session["until"] < now():
@@ -149,9 +151,9 @@ def sign_out(token):
 
 
 def delete(account):
-    """The account and all that was written with it: who is signed in, the Club, the friends, and
-    the goals of a player who exists only here. Goals and results of a recorded player are about the games
-    data, so they stay."""
+    """Deletes the account and everything written with it, which includes the sessions, the Club, the
+    friends, and the goals of a player who only exists here. The goals and results of a recorded player
+    are about the games data, so they stay."""
     store.make_accounts().delete(account["email"])
     store.make_club().remove(account["player"])
     store.make_friends().remove(account["player"])
@@ -165,14 +167,15 @@ def delete(account):
 # ---------------------------------------------------------------- which player the account is
 
 def free_players(players):
-    """The players of the games data that no account has yet."""
+    """Returns the players of the games data that have no account yet."""
     taken = store.make_accounts().players()
     return [player for player in players if player not in taken]
 
 
 def looks_like(account):
-    """The recorded player that this person may be, to ask them, or None. The full name of a person has the
-    name of the player in it: 'Afonso Lince Fernandes' may be 'Afonso Lince'. They are asked only once."""
+    """Returns the recorded player that this person may be, or None, so that we can ask them. We check if
+    the player's name is inside the person's full name, so 'Afonso Lince Fernandes' may be 'Afonso Lince'.
+    We only ask once."""
     if account["player"] in names.NAMES or account.get("asked"):
         return None
     words = set(names.simple(account["name"]).split())
@@ -188,8 +191,8 @@ def not_them(account):
 
 
 def play_as(account, player):
-    """The person says which player of the games data they are, or goes back to their own name.
-    Each player belongs to one account only: that is what keeps others from writing in their name."""
+    """The person says which player of the games data they are, or goes back to their own name. Each
+    player can only belong to one account, so nobody else can write in their name."""
     player = names.code(player)  # their own name may be the one of a recorded player
     if player != account["name"] and player not in names.NAMES:
         raise Problem("Choose a player from the list.")
@@ -198,7 +201,7 @@ def play_as(account, player):
     if player != account["player"]:  # their card, games and messages in the Club go with them
         store.make_club().rename(account["player"], player)
         store.make_friends().rename(account["player"], player)
-        if account["player"] not in names.NAMES:  # what was saved in their own name is of the same person
+        if account["player"] not in names.NAMES:  # what they saved in their own name also goes with them
             store.make_store().rename(account["player"], player)
             store.make_results().rename(account["player"], player)
     return {**account, "player": player, "asked": True}

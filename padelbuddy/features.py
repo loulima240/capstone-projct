@@ -1,9 +1,9 @@
 """
-Columns computed from the tables of data.py: what the tools need and the data does not
-say directly. The data is never changed; these columns exist only in memory.
+Adds columns to the tables of data.py, with values that the tools need and that we have to calculate.
+The original data is never changed, these columns only exist in memory.
 
 jogos              + pontos_1, pontos_2: points won by each team; vencedor: 1 or 2, the team that
-                     won more sets (by points, 0 for a tie, when the data has no sets)
+                     won more sets (if the data has no sets we use the points, and 0 is a tie)
 jogadores          + data; equipa: 1 or 2; metros_por_minuto: distance per minute of rally;
                      pct_pontos: share of the points the player's team won; ganhou: the team won
 pancadas_por_tipo  + data
@@ -17,7 +17,7 @@ from padelbuddy import data
 TEAM = {"player1": 1, "player2": 1, "player3": 2, "player4": 2}  # the seat in a game -> its team
 
 
-@cache  # computed once per run, after data.load()
+@cache  # only calculated once per run, after data.load()
 def tables():
     jogos, jogadores = data.table("jogos").copy(), data.table("jogadores").copy()
     shots = data.table("pancadas_por_tipo").copy()
@@ -28,7 +28,7 @@ def tables():
     jogos["pontos_2"] = jogos["relatorio"].map(points.get(2)).fillna(0).astype(int)
     one, two = jogos["pontos_1"], jogos["pontos_2"]
     jogos["vencedor"] = np.select([one > two, two > one], [1, 2], default=0)
-    if "sets_1" in jogos:  # the score in sets decides, as in padel: fewer points can still win
+    if "sets_1" in jogos:  # the sets decide who won, because a team can win with fewer points
         jogos["vencedor"] = np.where(jogos["sets_1"] > jogos["sets_2"], 1, 2)
 
     jogadores["equipa"] = jogadores["lugar"].map(TEAM)
@@ -45,14 +45,14 @@ def tables():
 
 
 def table(name):
-    """One table with its computed columns. An unknown name raises, naming the allowed ones."""
+    """Returns one table with the new columns. If the name is wrong, the error lists the allowed ones."""
     if name not in tables():
         raise ValueError(f"Unknown table {name!r}. Allowed: {', '.join(tables())}.")
     return tables()[name]
 
 
 if __name__ == "__main__":
-    # Try it by hand:  uv run python -m padelbuddy.features
+    # To test it:  uv run python -m padelbuddy.features
     for name, frame in tables().items():
         print(f"{name}: {len(frame)} rows")
         print(frame.head(2).to_string(), "\n")

@@ -1,8 +1,8 @@
-// The page that opens with the link of a friend: who invites, and one button to say yes. Who has no account
-// creates it here (account.js), and then the two are friends.
+// The page that opens with a friend's link. It shows who sent the invitation and one button to say yes.
+// Someone without an account creates it here (account.js), and then the two are friends.
 function render(root, data, on) {
   const open = root.querySelector("dialog.account");
-  if (open && !data.me) {  // the answer to the form: what was written stays
+  if (open && !data.me) {  // the form got an answer, so we keep what was written
     root.querySelector(".pb").classList.remove("going");
     open.answer(data.problem);
     return;
@@ -22,7 +22,8 @@ function render(root, data, on) {
       <div class="go">${buttons}</div>${data.state === "ask" ? '<button class="plainb" data-page="Home">Look around first</button>' : ""}</div>
     <div class="nextup"><div class="lying">${LINES}${data.host ? at(0, player(data.host)) : ""}${you}</div></div></div></section>
     ${data.me ? "" : `<section class="firsts">${START.map(([, what, how]) => `<div><h3>${what}</h3><p>${how}</p></div>`).join("")}</section>`}${footer()}</div>`;
-  // Google opens another page and this visit ends: the browser keeps the link until the person is back (common.js)
+  // Google opens another page and this visit ends, so the browser keeps the link until the person is back
+  // (common.js)
   const act = (action) => { if (action.do === "google") localStorage.setItem("padelbuddy-friend", data.code); on.act(action); };
   root.querySelector("[data-new]")?.addEventListener("click", () => accountWindow(root, { ...on, act }, true, data.google));
   root.querySelector("[data-old]")?.addEventListener("click", () => accountWindow(root, { ...on, act }, false, data.google));
