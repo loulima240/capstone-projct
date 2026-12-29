@@ -135,6 +135,20 @@ def test_the_plan_leaves_out_the_shots_played_too_few_times(monkeypatch):
     assert tools.best_and_worst_shots("P1")["most_winners"] == []
 
 
+def test_a_shot_with_no_measured_speed_has_none():
+    shots = data.table("pancadas_por_tipo")
+    shots[["velocidade_total", "com_velocidade"]] = 0
+    assert {s["avg_ball_speed_kmh"] for s in run("player_shots", {"player": "P1"})["shots"]} == {None}
+
+
+def test_the_plan_works_when_nobody_wins_with_a_shot(monkeypatch):
+    shot = {"shot_type": "lob", "shots": 900, "error_pct": 9.0, "error_vs_average": 1.5, "winner_pct": 0.0,
+            "all_players_winner_pct": 0.0}
+    monkeypatch.setattr(tools, "player_shots", lambda args: {"shots": [shot]})
+    result = tools.best_and_worst_shots("P1")
+    assert [s["shot_type"] for s in result["most_errors"]] == ["lob"] and result["most_winners"] == []
+
+
 def test_head_to_head_needs_two_different_known_players():
     assert "same person" in run("head_to_head", {"player": "P1", "opponent": "P1"})["error"]
     assert "Call list_players" in run("head_to_head", {"player": "P1", "opponent": "P99"})["error"]

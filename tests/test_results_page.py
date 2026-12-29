@@ -69,6 +69,12 @@ def test_a_new_name_must_be_new_and_complete(name, problem):
     assert saved() == []
 
 
+def test_a_new_name_is_compared_without_capitals_or_accents():
+    rows = results_page.my_matches(PHOTO, "Ana")[:1]
+    problems = results_page.save(PHOTO, "Ana", "dario faria", DAY, rows, [], taken=["Dário Faria"])
+    assert "already in the list" in problems[0] and saved() == []
+
+
 @pytest.mark.parametrize("day, problem", [("2999-01-01", "future"), ("", "not valid")])
 def test_the_date_is_checked(day, problem):
     rows = results_page.my_matches(PHOTO, "Ana")[:1]

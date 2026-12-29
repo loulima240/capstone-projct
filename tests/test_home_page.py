@@ -41,8 +41,8 @@ def test_their_own_game_comes_before_an_earlier_one_with_a_free_seat():
 
 
 def test_a_player_with_matches_sees_the_weakest_shot_and_the_last_match_from_their_side():
-    store.make_store().add_goal({"player": "P07", "goal": "Old"})
-    store.make_store().add_goal({"player": "P07", "goal": "New"})
+    store.make_goals().add_goal({"player": "P07", "goal": "Old"})
+    store.make_goals().add_goal({"player": "P07", "goal": "New"})
     to_do = home_page.to_do("P07")  # Marco Pires, in team 2
     assert to_do["practice"]["goal"] == "New" and to_do["practice"]["shot"]["name"] == "backhand"
     assert (to_do["last"]["team"], to_do["last"]["won"]) == (2, False)

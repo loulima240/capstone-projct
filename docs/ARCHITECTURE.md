@@ -184,7 +184,7 @@ Everyone can look. To write, a person signs in, and what they write is always in
 - **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
   has the closest level (share of points won).
 - **Limits.** A player has at most 5 open games, and writes at most 10 messages a minute in each chat. Each chat shows
-  its last 200 messages.
+  its last 200 messages. A game leaves the list 90 minutes after it starts, in Portuguese time.
 - **News.** The page asks for news every 5 seconds, so a new message appears without a click.
 - **The coach reads only part of it.** `who_can_play` gives the model names, times and numbers. It leaves out the
   place, the notes and the messages, because anyone with an account can write there and the text could hold orders
