@@ -292,6 +292,9 @@ def pair_results(args):
 def add_goal(args):
     new = args.player in club_page.members()  # has an account, but no recorded games yet
     if not new and (error := unknown_player(args.player)):
+        if args.player in {row["player"] for row in store.make_results().all_results()}:  # only from photos
+            return {"error": f"Nothing was saved: {args.player} has no recorded games, and needs an account "
+                             "to save a goal. They can create one in the app."}
         return error
     if len(args.goal) > config.MAX_TEXT:
         tracing.tool_failed("invalid_arguments")
@@ -306,7 +309,8 @@ def add_goal(args):
 
 def list_goals(args):
     rows = [g for g in store.make_goals().all_goals() if args.player is None or g["player"] == args.player]
-    return {"goals": named(rows)}
+    # The name is also here because the list can be empty, and the coach uses it in the answer.
+    return {"player": names.name(args.player) if args.player else None, "goals": named(rows)}
 
 
 def no_results(player, saved):

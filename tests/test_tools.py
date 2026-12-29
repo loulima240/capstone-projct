@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from padelbuddy import config, data, features, store, tools
+from padelbuddy import config, data, features, names, store, tools
 
 SEATS = ["player1", "player2", "player3", "player4"]
 
@@ -175,6 +175,17 @@ def test_a_new_player_with_an_account_can_save_goals():
     assert "no player" in run("add_goal", goal)["error"]
     store.make_club().save_person("Ana Silva", {})
     assert run("add_goal", goal)["saved"]["name"] == "Ana Silva"
+
+
+def test_a_player_with_only_photos_is_told_to_create_an_account():
+    store.make_results().add_result({"player": "Ana", "score": "6-4 6-4", "won": True})
+    assert "needs an account" in run("add_goal", {"player": "Ana", "goal": "More lobs"})["error"]
+    assert run("list_goals", {})["goals"] == []
+
+
+def test_the_name_is_there_even_without_goals(monkeypatch):
+    monkeypatch.setitem(names.NAMES, "P1", "Test Player")
+    assert run("list_goals", {"player": "P1"}) == {"player": "Test Player", "goals": []}
 
 
 def test_delete_asks_first_and_a_no_deletes_nothing():
