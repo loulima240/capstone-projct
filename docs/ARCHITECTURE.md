@@ -305,7 +305,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
 | Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, About, Privacy and Report a problem |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, About and Privacy |
 
 ## Testing
 

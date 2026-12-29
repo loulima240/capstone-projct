@@ -111,8 +111,6 @@ def follow(name, key):
     if result.page:
         if result.page == "Welcome":
             st.session_state.came_from = name  # after signing in, the person goes back there
-        if result.page == "Feedback":  # a new form, about the page where the person was
-            st.session_state.feedback = {"place": name.capitalize()}
         go(result.page.lower(), name)
 
 

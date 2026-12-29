@@ -67,12 +67,6 @@ def test_privacy_opens_without_the_games():
     assert not app.error
 
 
-def test_the_page_to_report_a_problem_opens_without_the_games():
-    app = AppTest.from_file(str(ROOT / "pages" / "feedback.py"), default_timeout=30).run()
-    assert not app.exception
-    assert not app.error
-
-
 def test_when_the_database_fails_the_user_reads_a_plain_sentence(monkeypatch):
     def fail():
         raise ServerSelectionTimeoutError("cluster0.example.net: timed out")
