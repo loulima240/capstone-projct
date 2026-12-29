@@ -55,12 +55,11 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
 
 2. Copy `.env.example` to a new file called `.env`, and paste your key after `ANTHROPIC_API_KEY=`.
 
-3. Give it the games data, which is not in this repository. Either:
-   - paste the address of our MongoDB database after `MONGODB_URI=` in `.env`, or
-   - put the file `padel_games.xlsx` in a folder called `data/`.
+3. Give it the games. They are in our MongoDB database, not in this repository. Paste the address of the database after
+   `MONGODB_URI=` in `.env`. The address holds a password, so we give it in private to whoever evaluates the project.
 
-   Ask the team for one of them. Without the games, the tests and the reading of photos in Results still work, but
-   Home, Players, Matches, Club, Profile and the coach's answers about players do not. About always opens.
+   Without the games, the tests and the reading of photos in Results still work, but Home, Players, Matches, Club,
+   Profile and the coach's answers about players do not. About always opens.
 
    When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the points and shots
    again, and restart the app.
@@ -87,7 +86,7 @@ They go in `.env`. Only the first is always needed. `padelbuddy/config.py` expla
 |---|---|
 | `ANTHROPIC_API_KEY` | The key for the model |
 | `MODEL` | Another Claude model. Empty means `claude-haiku-5-5` |
-| `MONGODB_URI` | Games, goals, results, accounts and the Club page in MongoDB. Empty means files in `data/` |
+| `MONGODB_URI` | Games, goals, results, accounts and the Club page in MongoDB. Empty: there are no games, and the rest is kept in files in `data/` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Both together turn tracing on |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENABLED`, `LANGFUSE_TRACING_ENVIRONMENT` | Where traces go, a switch to turn them off, and a label for them |
 | `TRACE_CONTENT` | `true` also records the text of messages and answers. Off by default |
