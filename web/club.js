@@ -22,7 +22,7 @@ const plan = (game, me) => `<div class="lying">${LINES}${SEATS.map((_, i) => sea
 function gameCard(game, me, today) {
   const left = game.seats.filter((p) => !p).length, mine = me && game.seats.indexOf(me.player), host = me && game.host === me.player;
   const pairOf = (pair) => [...pair].sort().join(), now = [game.seats.slice(0, 2), game.seats.slice(2)].map(pairOf);
-  const even = !game.even ? "" : game.even.every((pair) => now.includes(pairOf(pair))) ? "No other pairs would be more even, by points won this season."
+  const even = !game.even ? "" : game.even.every((pair) => now.includes(pairOf(pair))) ? "These are already the most even pairs, by points won this season."
     : `For more even pairs, by points won this season: ${game.even.map((pair) => pair.map((p) => called(p).split(" ")[0]).join(" and ")).join(" against ")}.`;
   return `<article class="match1 ${left ? "" : "full"}"><header><h3>${dayName(game, today)}<br>${esc(game.time)}</h3><p><b>${esc(game.place)}</b>${MOODS[game.mood]}, by ${called(game.host)}</p></header>
     ${plan(game, me)}
@@ -184,16 +184,16 @@ function render(root, data, on) {
   <section class="you clubtop">${menu("Club")}<div class="in youin"><div><h1>Find<br>your four</h1>
       <p>Open a game, take a seat and sort out the rest in the chat.</p>
       <div class="go"><button class="dark" data-open>Open a game</button>${me ? `<button class="next" data-page="Profile">${called(me.player)}</button>` : `<button class="next" data-enter>Join the club</button>`}</div></div>
-    <div class="nextup">${plan(next, me)}<p>${next ? `<b>${mine[0] ? "Your next game" : "Next with a free seat"}</b>${dayName(next, today)}, ${esc(next.time)}, ${esc(next.place)}` : "<b>No open games yet</b>Take a seat to open the first one."}</p></div></div></section>
+    <div class="nextup">${plan(next, me)}<p>${next ? `<b>${mine[0] ? "Your next game" : "Next with a free seat"}</b>${dayName(next, today)}, ${esc(next.time)}, ${esc(next.place)}` : "<b>The first game is yours to open</b>Take a seat to start it."}</p></div></div></section>
   ${me && !data.friends.length ? `<section class="ask bringin"><div class="in"><h2>Bring the people you play with.</h2><p class="lead-in">Send them a link. When they join, you see who is online and plan the next game together.</p><button class="lime" data-add>Invite a friend</button></div></section>` : ""}
   <section class="opens"><div class="in" ${first}><h2>Open games.</h2>
-    ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
+    ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Be the first. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
   <section class="yours"><div class="in" ${first}><div><h2>When do you usually play?</h2>
       ${me ? `<p class="lead-in">Choose the times that usually suit you. The numbers say how many others are free.</p>${weekGrid(me, data.free)}` : `<p class="lead-in">With an account, you choose the times that suit you and see who else is free.</p><button class="lime" data-enter>Create your account</button>`}</div>
     ${me ? `<div class="mates2" aria-live="polite"><h2>Players free when you are.</h2>
       ${data.suggestions.length ? `<p class="lead-in">These players share your times. First who plays the other side of the court.</p><div class="mlist ${root.everyone ? "" : "short"}">${data.suggestions.map(mate).join("")}</div>
         ${data.suggestions.length > SHORT ? `<button class="plainb" data-everyone>${root.everyone ? "Show fewer" : `Show all ${data.suggestions.length}`}</button>` : ""}`
-        : `<p class="lead-in">${me.free.length ? "Nobody else is free at your times yet. Open a game, and they can come to you." : "Choose your times to see who is free with you."}</p>`}</div>
+        : `<p class="lead-in">${me.free.length ? "You are the first at these times. Open a game, and the others can come to you." : "Choose your times to see who is free with you."}</p>`}</div>
     <details class="card2" ${root.tuning ? "open" : ""}><summary><b>About you</b><span>${inWords(me)}</span></summary>
       <h3>Your side</h3>${chips("side", { left: "Left", right: "Right", both: "Both" }, me.side)}<h3>You want a game that is</h3>${chips("mood", MOODS, me.mood)}
       <h3><label for="pb-about">What the others should know</label></h3><form id="pb-aboutform"><input id="pb-about" maxlength="140" autocomplete="off" placeholder="I play after work, near the river" value="${esc(me.about)}"><button class="next">Save</button></form></details>` : ""}</div></section>
@@ -223,7 +223,7 @@ function render(root, data, on) {
     log.innerHTML = said.map((m, i) => {
       const own = m.player === me?.player, again = i && said[i - 1].player === m.player;
       return `<div class="line ${own ? "own" : ""} ${again ? "again" : ""}">${own ? "" : face(m.player)}<div>${again ? "" : `<small>${own ? "You" : called(m.player)}, ${clock(m.at)}</small>`}<p>${esc(m.text)}</p></div>${own ? `<button class="plainb" data-unsay="${m.id}" aria-label="Delete: ${esc(m.text)}">Delete</button>` : ""}</div>`;
-    }).join("") || `<p class="quiet">${root.room ? "Only the players of this game see this chat. Say who brings the balls." : "Nobody has written yet. Say hello."}</p>`;
+    }).join("") || `<p class="quiet">${root.room ? "Only the players of this game see this chat. Say who brings the balls." : "Be the first to say hello."}</p>`;
     say.placeholder = root.room ? "Write to this game" : "Write to everyone";
     log.scrollTop = log.scrollHeight;
     all("[data-unsay]").forEach((b) => b.onclick = () => on.act({ do: "unsay", id: +b.dataset.unsay }));

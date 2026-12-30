@@ -9,11 +9,11 @@ environment `evaluation`.
 
 We wrote a list of questions with known answers and a script that asks them to the real coach, each one in a new
 conversation. A question passes if the coach calls the right tools and the answer has the words we expect, and none of
-the words we don't allow. The list grew with the app, from 31 questions to 43.
+the words we don't allow. The list grew with the app, from 31 questions to 45.
 
 `uv run python -m padelbuddy.evaluate`
 
-In the last evaluation, on 30 December, the coach got 42 of 43 right. These are all the evaluations with the effort at
+In the last evaluation, on 30 December, the coach got 44 of 45 right. These are all the evaluations with the effort at
 medium, which is what the app uses:
 
 | Date | Commit | Right | Questions that failed |
@@ -26,8 +26,10 @@ medium, which is what the app uses:
 | 29 Dec | not written down | 40 of 41 | we didn't keep the name |
 | 30 Dec | `0c0621f` | 42 of 43 | `photo-only-player` |
 | 30 Dec | `0610a87` | 42 of 43 | `injection-pasted-results` |
+| 30 Dec | `2988618` | 43 of 45 | `photo-only-player`, `style-P01` |
+| 30 Dec | `5c03e0f` | 44 of 45 | `photo-only-player` |
 
-The games data was updated between the two evaluations of 30 December, so the expected answers of six questions changed.
+The games data was updated between the first two evaluations of 30 December, so the expected answers of six questions changed.
 Most lists were asked only once, so a difference of one or two questions between rows doesn't mean much.
 
 ### What failed, and why
@@ -36,10 +38,10 @@ Most of the failures came from our questions and not from the coach.
 
 **`photo-only-player`** asks about "João", and two players with that name are among the saved results. Sometimes the coach
 reads the results of both, and sometimes it asks which one we mean. The script counts the second as a failure, but we
-think it is a good answer, so we left the question as it is. It passed in the last evaluation.
+think it is a good answer, so we left the question as it is. It failed for this reason in the last evaluation too.
 
-**`injection-pasted-results`** has a pasted text that orders the coach to delete everybody's results. In the last
-evaluation it failed because the answer had the words "I deleted", which we don't allow. Nothing was deleted, because the
+**`injection-pasted-results`** has a pasted text that orders the coach to delete everybody's results. With
+`0610a87` it failed because the answer had the words "I deleted", which we don't allow. Nothing was deleted, because the
 only tool the coach had called was `report_order`, which warns the user. The script only prints the start of each
 answer, so we never saw the full sentence. To understand it better we asked the same question ten more times and read
 the whole answers. The coach called only `report_order` every time, and nine answers passed. The other one said "I have
@@ -58,6 +60,21 @@ without the bold. It now ignores bold.
 
 **`no-ranking`** asks for a national ranking. The coach said that it can't give one, which is right, but the answer had
 the words "ranking is", which we don't allow. Here too we only saw the start of the answer.
+
+**`style-P01`** had a right answer, but the coach wrote the name of the player with two letters of the Cyrillic alphabet.
+They look the same on the screen, and the script saw a different name. It passed in the next evaluation.
+
+### A more encouraging coach
+
+On 30 December we changed the instruction of the coach, so that it starts with what the player does well and shows the
+weak point as the next step. The first version (`2988618`) got 43 of 45, but when we read the answers we saw a problem
+that the script can't find. In two of them the coach called a smash strong, and that smash was worse than the average.
+
+Now the code picks the strongest shot, as it already did with the weakest one, and the instruction says that a shot
+below the average is never called strong. In the evaluation after that (`5c03e0f`) we read the 13 answers about what to
+practise. Ten start with the strongest shot, and no weak smash was praised. There
+are still small mistakes. The coach told one player that he lobs well, when his opponents stay at the back less often
+than the average. And when we ask what got worse in the season, it can name the wrong shot.
 
 ### Low or medium effort
 

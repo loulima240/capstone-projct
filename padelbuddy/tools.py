@@ -211,10 +211,11 @@ def player_shots(args):
     rows = table.rename(columns={"pancada": "shot_type"}).to_dict("records")
     # The code picks them and not the model, so the answer says the same as the chart and the Players
     # page.
-    _, weak = player_summary.strong_and_weak(rows)
+    strong, weak = player_summary.strong_and_weak(rows)
     most = max(rows, key=lambda s: s["errors"])
     return {"player": names.name(args.player), "games": len(games), "first_game": games["data"].min().date(),
             "last_game": games["data"].max().date(),
+            "strongest_shot": strong[0]["shot_type"] if strong else None,
             "weakest_shot": weak[0]["shot_type"] if weak else None,
             "most_errors_in_total": most["shot_type"] if most["errors"] else None,
             "about_lobs": LOBS, "about_serve": SERVE, "shots": rows}
@@ -483,8 +484,8 @@ TOOLS = {
                      "new_players: the names of players with only results saved from photos."),
     "player_shots": (PlayerShots, player_shots,
                      "One player's shots by type: count, errors, winners, ball speed, and the error and "
-                     "winner rates of all players for comparison. It names the weakest shot and the one with "
-                     "the most errors in total. Optionally only between two dates."),
+                     "winner rates of all players for comparison. It names the strongest shot, the weakest "
+                     "shot and the one with the most errors in total. Optionally only between two dates."),
     "player_movement": (PlayerMovement, player_movement,
                         "One player's movement: metres per minute of rally, speed, and share of time "
                         "at the net, in transition and at the back, with the average of all players."),

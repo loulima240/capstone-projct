@@ -3,7 +3,7 @@ function render(root, data, on) {
   const m = data.me, s = m && m.stats, played = m ? m.won + m.lost : 0;
   const facts = s ? [[`${s.overall.won_points_pct.toFixed(1)}%`, "points won"], [`${s.overall.won_games}/${s.overall.games}`, "matches won"],
     [Math.round(s.metres_per_minute), "metres run per minute"], [`${Math.round(s.net_pct)}%`, "time at the net"]] : m ? [[m.won, "won"], [m.lost, "lost"]] : [["–", "points won"], ["–", "matches won"], ["–", "metres run per minute"], ["–", "time at the net"]];
-  const above = s && s.rank ? [`#${s.rank.place}`, `of ${s.rank.of} players by points won`] : m ? ["New", "not enough matches yet"] : ["?", "choose your player"];
+  const above = s && s.rank ? [`#${s.rank.place}`, `of ${s.rank.of} players by points won`] : s ? [`${s.overall.games}/${s.min_games}`, "matches to get your place"] : m ? ["New", "ready to start"] : ["?", "choose your player"];
   root.innerHTML = `<div class="pb profile">
   <section class="you">${menu("Profile")}<div class="in youin">
     <div><h1>Your padel,<br>on one card</h1><p>${!data.account ? "Say which player you are. Players, Matches, Coach and Results then open on you." : s ? "This player is yours, and your account always opens on it. In the Club, only you write in this name." : "Were your matches recorded? Say which player you are, and this card fills with your numbers. You can only choose once."}</p>
@@ -15,7 +15,7 @@ function render(root, data, on) {
       <div class="r"><b>${above[0]}</b><span>${above[1]}</span></div><i class="pball"></i>
       <strong class="long">${m ? called(m.name) : "Your name"}</strong><em>${s ? `${cap(s.side)} side` : played ? "Results from photos" : m ? "Ready for the first match" : "Your side of the court"}</em>
       <dl>${facts.map(([v, t]) => `<div><dt>${v}</dt><dd>${t}</dd></div>`).join("")}</dl></div></div></div></div></section>
-  ${m ? `<section class="mine" data-in><button data-page="Coach"><h2>Goals</h2>${m.goals.map((g) => `<p>${esc(g.goal)}</p>`).join("") || "<p>None yet. Ask the coach what to practise.</p>"}<em>Open the coach</em></button>
+  ${m ? `<section class="mine" data-in><button data-page="Coach"><h2>Goals</h2>${m.goals.map((g) => `<p>${esc(g.goal)}</p>`).join("") || "<p>Your first goal starts here. Ask the coach what to practise.</p>"}<em>Open the coach</em></button>
     <button data-page="Results"><h2>${played ? `${m.won}–${m.lost}` : "Results"}</h2><p>${played ? "won and lost in the results saved from photos" : "Save your first match from a photo."}</p><em>Open your results</em></button>
     ${s ? `<button data-player="${esc(m.name)}"><h2>Shots</h2><p>${s.strong ? `Strongest: ${esc(nice(s.strong))}.` : ""} ${s.weak ? `Next to improve: ${esc(nice(s.weak))}.` : ""}</p><em>Open your page</em></button>` : `<button data-page="Club"><h2>Club</h2><p>Say when you can play, take a seat in a game and find your four.</p><em>Open the club</em></button>`}</section>` : ""}
   ${s ? `<section class="people"><div class="in" data-in><h2>The people you play with most.</h2>

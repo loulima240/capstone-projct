@@ -41,8 +41,9 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Returns:** `games`, `first_game`, `last_game`, and `shots`: per `shot_type` the count, errors,
   winners, `error_pct`, `winner_pct`, `avg_ball_speed_kmh`, `all_players_error_pct` /
   `all_players_winner_pct` for comparison, and `error_vs_average` (the player's error rate over
-  everyone's). The code also picks `weakest_shot`, the highest `error_vs_average` among the shots hit
-  at least 20 times, as the Players page does, and `most_errors_in_total`, the shot with the most errors.
+  everyone's). The code also picks `strongest_shot` and `weakest_shot`, the lowest and the highest
+  `error_vs_average` among the shots hit at least 20 times, as the Players page does, and
+  `most_errors_in_total`, the shot with the most errors.
   `opponents_back_pct` is how often the opponents hit the next shot from the back of the court. `about_lobs`
   tells the coach to judge a lob by it and by the errors, not by the winners: a lob is played to push the
   opponents back. `about_serve` tells it to call a winner on the serve an ace.
