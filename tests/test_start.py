@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
-from test_accounts import ANA, offline, sign_in  # noqa: F401  offline: files in a folder of the test
+from test_accounts import ANA, RUI, offline, sign_in  # noqa: F401  offline: files in a folder of the test
 
-from padelbuddy import accounts, club_page, config, warm_up
+from padelbuddy import accounts, club_page, config, friends, warm_up
 from web import draw
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
@@ -47,14 +47,20 @@ def test_who_may_be_a_recorded_player_is_asked_that_first():
     assert not opened(accounts.sign_up({**ANA, "name": "Miguel Santos Cardoso"}))
 
 
-def test_the_steps_open_with_what_the_person_already_chose_in_the_club(monkeypatch):
-    drawn, draw_page = {}, draw.draw
+@pytest.fixture
+def drawn(monkeypatch):
+    """Keeps the data that each page sends to its JavaScript."""
+    data_of, draw_page = {}, draw.draw
 
     def keep(name, data, key):
-        drawn[name] = data
+        data_of[name] = data
         return draw_page(name, data, key)
 
     monkeypatch.setattr(draw, "draw", keep)
+    return data_of
+
+
+def test_the_steps_open_with_what_the_person_already_chose_in_the_club(drawn):
     account = accounts.sign_up(ANA)
     assert opened(account)
     assert "free" not in drawn["start"]["saved"]  # nothing chosen yet
@@ -62,3 +68,14 @@ def test_the_steps_open_with_what_the_person_already_chose_in_the_club(monkeypat
                                 "free": ["Thu evening"]})
     assert opened(account)
     assert drawn["start"]["saved"]["side"] == "left" and drawn["start"]["saved"]["free"] == ["Thu evening"]
+
+
+def test_only_a_new_account_goes_from_a_friends_link_to_the_steps(drawn):
+    accounts.sign_up(RUI)
+    for account, new in [(accounts.sign_up(ANA), True), (sign_in(ANA), False)]:
+        page = AppTest.from_file(str(Path(APP).parent / "pages" / "friend.py"), default_timeout=30)
+        page.query_params["code"] = friends.link_code("Rui Sousa")
+        page.session_state["account"], page.session_state["friend_yes"] = account, True
+        page.run()
+        assert not page.exception
+        assert drawn["friend"]["state"] == "friends" and drawn["friend"]["new"] == new
