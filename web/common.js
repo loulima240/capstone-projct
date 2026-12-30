@@ -167,6 +167,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const invited = data.account && localStorage.getItem("padelbuddy-friend");
   if (invited) { localStorage.removeItem("padelbuddy-friend"); setTriggerValue("friend", invited); }  // back from Google: friend.js
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
+  root.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => { chooseTour(b.dataset.tour); on.page(b.dataset.tour); });
   root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {
     root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page
     document.dispatchEvent(new Event("pb-report"));
@@ -188,7 +189,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   scroller.addEventListener("scroll", scrolled, { passive: true });
   document.addEventListener("keydown", slash);
   scrolled();
-  const quit = help(root, parentElement, scroller);
+  const quit = help(root, parentElement, scroller, on);
   return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); document.removeEventListener("click", outside); document.removeEventListener("keydown", escape); };
 }
 

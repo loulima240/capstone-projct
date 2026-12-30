@@ -87,7 +87,8 @@ The pages are drawn with our own HTML, CSS and JavaScript, inside Streamlit. For
 
 The report in PDF, on the same page, is made by `report.py` from the dictionary of step 2, so it says the same as the
 page. No AI writes in it. The help of each page is only in the browser: `web/help.js`, with its questions in
-`web/help_questions.js`.
+`web/help_questions.js`. The tours for someone new, one for each of Club, Coach, Results and Players, use the same box
+and are in `web/tours.js`. A tour opens only if the person chooses it.
 
 The statistics are worked out in Python. The JavaScript arranges them, and adds up a few totals for display,
 such as the errors of each team in Matches.

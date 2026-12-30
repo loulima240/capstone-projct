@@ -9,6 +9,7 @@ const OPENS = [
   ["club", "Find a game", "Open one, or take a seat in the club."],
   ["coach", "Train with the coach", "Ask what to practise, and keep your goals."],
   ["results", "Keep my scores", "From a photo of the score sheet."],
+  ["players", "See how others play", "Their best shots and who they win with."],
 ];
 
 const smallWeek = (me) => `<div class="mini7" aria-hidden="true">${TIMES.map((time) => DAYS.map((day) => `<i class="${me.free.includes(`${day} ${time}`) ? "on" : ""}"></i>`).join("")).join("")}</div>`;
@@ -34,7 +35,7 @@ const STEPS = [
     <div class="sideby"><div><h3>Or</h3>${chips("side", { both: "I play both" }, me.side)}</div><div><h3>You like games that are</h3>${chips("mood", MOODS, me.mood)}</div></div>`,
   (me) => `<h1 tabindex="-1">When do you usually play?</h1><p class="say">${me.saved.free?.length ? KEPT : "Tap the times that usually suit you. The others see them on your card in Club, and you can change them there."}</p>
     <div class="week" role="group" aria-label="When you can play"><span></span>${DAYS.map((day) => `<b>${day}</b>`).join("")}${TIMES.map((time) => `<b>${cap(time)}</b>${DAYS.map((day) => `<button data-slot="${day} ${time}" aria-pressed="${me.free.includes(`${day} ${time}`)}" aria-label="${day} ${time}"></button>`).join("")}`).join("")}</div>`,
-  () => `<h1 tabindex="-1">What comes first?</h1><p class="say">Choose one and it opens now, or go to the home page. Everything stays in the menu.</p>
+  () => `<h1 tabindex="-1">What comes first?</h1><p class="say">Choose one, and we show you how it works. Or go to the home page, and everything stays in the menu.</p>
     <div class="wants">${OPENS.map(([page, title, text]) => `<button data-first="${page}"><b>${title}</b>${text}</button>`).join("")}</div>`,
 ];
 
@@ -56,7 +57,10 @@ function render(root, data, on) {
       draw(`[data-slot="${slot}"]`);
     });
     all("[data-go]").forEach((b) => b.onclick = () => { me.step += Number(b.dataset.go); draw("h1"); root.scrollIntoView(); });
-    all("[data-first]").forEach((b) => b.onclick = () => on.act({ do: "start", side: me.side, mood: me.mood, free: me.free, page: b.dataset.first }));
+    all("[data-first]").forEach((b) => b.onclick = () => {
+      chooseTour(cap(b.dataset.first));  // Home has no tour, so there it only stops the help from opening by itself
+      on.act({ do: "start", side: me.side, mood: me.mood, free: me.free, page: b.dataset.first });
+    });
     root.querySelector("[data-skip]")?.addEventListener("click", () => on.act({ do: "skip" }));
     if (focus) root.querySelector(focus).focus();  // the keyboard stays where it was
   };
