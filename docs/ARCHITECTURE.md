@@ -117,6 +117,10 @@ sequenceDiagram
 
 - **The model chooses the tools.** It can call several, one after another. The loop in `agent.py` stops when a
   reply holds no call, or after `MAX_ROUNDS` (8) rounds.
+- **Only padel.** The instruction says that the coach helps with padel and nothing else, whoever asks and for whatever
+  reason. Somebody in danger is told to call 112. This is a rule for a model and not a check in code, so a new story
+  could still convince it. We tried a second request that read each answer before it was shown, and left it out: it took
+  one more second and never stopped a mistake that we could confirm (`evals/RESULTS.md`).
 - **Limits on what is sent.** The AI is paid by what it reads. A message has at most `MAX_TEXT` (20000) letters and a
   photo or PDF at most `MAX_FILE` (10 MB). Above that, the page says so and nothing is sent.
 - **The numbers come from code.** The tools compute the statistics with pandas. The model chooses what matters
@@ -327,7 +331,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
 | K-means with three groups | The groups are easy to explain, and the hierarchical clustering gives the same ones | Two or four groups have a similar score, so three was our choice |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 44 of our 45 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 62 of our 65 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
@@ -351,7 +355,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 45 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 65 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
   a report is a false alarm and the question fails.

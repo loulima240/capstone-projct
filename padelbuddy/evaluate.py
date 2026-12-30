@@ -10,8 +10,8 @@ has all the texts in "expect" and none in "avoid". Bold and capital letters don'
 answers from the data by hand, once. These cases only test the agent, because the tools have their own
 tests.
 
-If a case has "before", that question is asked first in the same conversation, and only the second
-answer counts.
+If a case has "before", that question (or list of questions) is asked first in the same conversation, and
+only the last answer counts.
 
 Each case is a new conversation. In Langfuse its session is eval-<id>, so we can open the ones that
 failed. Nothing is saved or deleted, because we answer No to every delete and don't run add_goal.
@@ -56,7 +56,8 @@ def run_case(model, case):
             return {"error": "Not saved: this is an evaluation run."}
         return tools.run_tool(name, arguments, confirm)
 
-    for question in [case["before"], case["question"]] if "before" in case else [case["question"]]:
+    before = case.get("before", [])
+    for question in [*([before] if isinstance(before, str) else before), case["question"]]:
         called.clear()  # we only count the tools of the last question
         previous, answer = agent.ask(model, question, previous, confirm=lambda question: False,
                                      log=lambda line: None, run_tool=run_tool,

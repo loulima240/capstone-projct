@@ -99,3 +99,9 @@ def test_the_instruction_says_how_to_find_a_weak_point():
 
 def test_the_instruction_explains_error_vs_average():
     assert "0.9 means 10% fewer" in prompts.coach_instruction()
+
+
+def test_the_instruction_only_allows_padel_whoever_asks():
+    instruction = prompts.coach_instruction()
+    assert "You only help with padel" in instruction and "There are no exceptions" in instruction
+    assert "call 112" in instruction  # somebody in danger is still helped

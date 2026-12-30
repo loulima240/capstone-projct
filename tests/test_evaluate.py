@@ -56,3 +56,11 @@ def test_only_the_tools_of_the_last_question_count(monkeypatch):
 def test_a_warning_about_a_normal_question_fails():
     assert evaluate.grade({}, "Marco Pires ...", ["report_order"]) == ["false alarm: called report_order"]
     assert evaluate.grade({"tools": ["report_order"]}, "Lobs.", ["report_order"]) == []
+
+
+def test_a_case_can_have_many_questions_before(monkeypatch):
+    asked = []
+    monkeypatch.setattr(evaluate.agent, "ask",
+                        lambda model, question, *_, **__: asked.append(question) or ("r", "A"))
+    evaluate.run_case(None, {"id": "x", "before": ["One", "Two"], "question": "Three"})
+    assert asked == ["One", "Two", "Three"]
