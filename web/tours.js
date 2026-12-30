@@ -1,4 +1,4 @@
-// The tours, one for each of the four things that someone new comes here to do. help.js opens them on the
+// The tours, one for each of the five things that someone new comes here to do. help.js opens them on the
 // page they are about. `goal` is what the person wants to do and `about` says it in a few words. The steps
 // are like the questions of help_questions.js, with a title, a short text and the part of the page. `button`
 // is what the person does at the end, and `press` is the part of the page that this button chooses for them.
@@ -58,6 +58,20 @@ const TOURS = {
         "answer": "At the end of the page are the partners, and the one with whom this player wins the most points." },
       { "ask": "Your turn: choose a player", "at": "#pb-player",
         "answer": "Open anyone you want to know better. This is also what your own page looks like when your matches are recorded." }
+    ]
+  },
+  "Matches": {
+    "goal": "Relive a match", "about": "The rallies, and what made the difference.",
+    "button": "Choose a player", "press": "#pb-of",
+    "steps": [
+      { "ask": "See it on the court", "at": ".view",
+        "answer": "Rallies plays the longest ones again. Errors and Winners show where each one was hit. You can drag the court to turn it." },
+      { "ask": "Find what made the difference", "at": ".apart .chips, .apart h2",
+        "answer": "Compare the errors, the winners or all the shots of the two teams. The longer bar is the team that hit more of that shot." },
+      { "ask": "Meet the four players", "at": ".four button",
+        "answer": "Here is how each one played, with their winners, errors and the distance they ran. Choose one to open their page." },
+      { "ask": "Your turn: find a match", "at": ".finds",
+        "answer": "Choose a player to see only their matches, or go to an older one. Your own matches join these when they are recorded." }
     ]
   }
 };

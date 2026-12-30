@@ -34,8 +34,10 @@ function findPart(selectors) {
   return null;
 }
 
-// In Players the steps are about a player's page, and someone without recorded matches first has to choose one.
-const hasPage = (here) => here !== "Players" || !!findPart(".shots .row");
+// In Players and Matches the steps are about a player or a match, and someone without recorded matches first has to
+// choose one. Each page has the part that shows when it is open, and the button that opens one.
+const NEEDS = { Players: [".shots .row", "#pb-player"], Matches: [".four button", "#pb-all"] };
+const hasPage = (here) => !NEEDS[here] || !!findPart(NEEDS[here][0]);
 
 // `how` is "welcome" to choose one of the tours, "tour" for the tour of this page, or nothing for the questions.
 function openHelp(parent, here, scroller, on, how) {
@@ -59,14 +61,14 @@ function openHelp(parent, here, scroller, on, how) {
     if (TOURS[here]) $("[data-guide]").onclick = () => {
       box.close();
       if (hasPage(here)) return openHelp(parent, here, scroller, on, "tour");
-      chooseTour(here);  // the tour opens after they choose a player
-      findPart("#pb-player")?.click();
+      chooseTour(here);  // the tour opens after they choose a player or a match
+      findPart(NEEDS[here][1])?.click();
     };
     $(last === undefined ? "[data-q]" : `[data-q="${last}"]`).focus();
   };
   const go = (page) => { box.close(); chooseTour(page); on.page(page); };
   const welcome = () => {
-    $(".reply").innerHTML = "<p>What do you want to do first? We show you how, in four short steps.</p>";
+    $(".reply").innerHTML = "<p>What do you want to do first? We show you how.</p>";
     $(".asks").innerHTML = `${tourList()}<button class="plainb" data-alone>Look around on my own</button>`;
     box.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => go(b.dataset.tour));
     $("[data-alone]").onclick = () => box.close();
@@ -168,8 +170,8 @@ function help(root, parent, scroller, on) {
   return () => clearTimeout(timer);
 }
 
-// Opens the tour of the page when the page is still, if the person chose it or has never seen it. In Players it
-// waits until there is a player open, because the steps are about that page. If the person already started to
+// Opens the tour of the page when the page is still, if the person chose it or has never seen it. In Players and
+// Matches it waits until there is a player or a match open. If the person already started to
 // use the page, we don't interrupt, and a tour they have never seen opens in the next visit.
 function waitForTour(root, parent, here, scroller, on) {
   if (hasPage(here)) root.onpointerdown = root.onkeydown = () => { root.started = true; };
