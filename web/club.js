@@ -155,13 +155,13 @@ function friendsBar(root, data, on) {
 
 // Asks for news while the page is on the screen, but not if a click or a form is waiting.
 function listen(root, on) {
-  const timer = setInterval(() => { if (!document.hidden && !root.querySelector(".going, dialog[open], .sheet:not([hidden])")) on.news(); }, 5000);
+  const timer = setInterval(() => { if (!document.hidden && !root.querySelector(".going, dialog[open], .sheet:not([hidden]), .sub:not([hidden])")) on.news(); }, 5000);
   return () => clearInterval(timer);
 }
 
 function render(root, data, on) {
   const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.problem, !data.friends.length]);
-  const wait = root.querySelector("dialog[open], .sheet:not([hidden])");
+  const wait = root.querySelector("dialog[open], .sheet:not([hidden]), .sub:not([hidden])");
   // If there is nothing new, or the user is filling in a form or using the menu, we leave the page as it
   // is.
   if (root.querySelector(".pb") && (same === root.seen || wait)) {

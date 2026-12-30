@@ -17,7 +17,14 @@
 .bar>nav{display:flex;gap:2px;margin-left:auto}
 .bar nav button{position:relative;background:none;border:0;padding:12px 15px;font-weight:600;font-size:16px;white-space:nowrap}
 .bar>nav button::after{content:"";position:absolute;inset:auto 15px 6px;height:3px;border-radius:9px;background:var(--ball);transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.16,1,.3,1)}
-.bar>nav button:hover::after,.bar>nav [aria-current]::after{transform:none}
+.bar>nav button:hover::after,.bar>nav [aria-current]::after,.bar>nav .within::after{transform:none}
+.group{position:relative}.bar [data-group]{padding-right:32px}
+.bar [data-group]::before{content:"";position:absolute;right:16px;top:50%;margin-top:-6px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}.bar [aria-expanded=true]::before{rotate:225deg;margin-top:-2px}
+.sub{position:absolute;left:0;top:calc(100% + 8px);width:270px;padding:8px;border-radius:18px;background:#fff;color:var(--navy);box-shadow:0 18px 50px #07142e59}
+.bar .sub button{display:block;width:100%;text-align:left;padding:12px 16px;border-radius:12px;font-size:18px;font-weight:700}.sub button::after{display:none}
+.sub small{display:block;font-size:14px;font-weight:500;color:#4a5876}.sub button:hover{background:#e9f0ff}.sub [aria-current]{background:var(--ball)}.sub [aria-current] small{color:inherit}
+.myself{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid currentColor;border-radius:50%;background:none}.myself svg{width:20px;height:20px}
+.myself:hover,.myself[aria-current]{background:var(--ball);color:var(--navy)!important;border-color:var(--navy)}
 .search{display:flex;align-items:center;gap:10px;margin-left:14px;border:1.5px solid #ffffff80;background:none;border-radius:99px;padding:10px 20px 10px 16px;font-weight:600!important;font-size:16px!important;white-space:nowrap}
 .search:hover{background:#fff;color:var(--navy)!important}
 .search svg,.lime svg{width:18px;height:18px;flex:none}
@@ -89,7 +96,6 @@
  .pb.open h3{margin-top:12px;font-size:21px}.helpbox .reply p{margin-top:8px;font-size:17px}.steps{margin-top:16px;gap:4px 10px}}
 @media(max-width:480px){.bar{gap:6px}.bar .logo{font-size:17px!important;gap:7px}.burger{padding-inline:12px}}
 @media(max-width:380px){.bar .logo{font-size:15px!important}.bar .logo i{width:20px;height:20px}}
-@media(min-width:1001px) and (max-width:1200px){.search span{display:none}.search{padding:12px}}
 @keyframes helpup{from{transform:translateY(100%)}}
 
 .pb .lime{font-weight:700}
@@ -224,7 +230,7 @@
 /* on a laptop the words of the strip take two lines, so that the last number is not cut */
 @media(min-width:1001px) and (max-width:1600px){.stats .in>div{flex:0 1 auto}.stats div div{white-space:normal}.stats b{flex:none}.stats span{line-height:1.25;max-width:9.5em}}
 @media(max-width:1320px){.stats b{font-size:30px}.stats span{font-size:14px}.stats div div{gap:7px}}
-@media(max-width:1000px){.bar{padding-block:12px}.bar>nav,.search span{display:none}.search{margin-left:auto;padding:12px}.search svg{width:20px;height:20px}.burger{display:block}
+@media(max-width:1000px){.bar{padding-block:12px}.bar>nav,.bar .myself,.search span{display:none}.search{margin-left:auto;padding:12px}.search svg{width:20px;height:20px}.burger{display:block}
  .front{width:auto;right:16px;bottom:30px}.front h1{font-size:clamp(46px,14.5vw,110px)}.front p{margin-top:16px}.go{margin-top:20px}.hero:not(.home) .front{bottom:190px}.front .about{margin-bottom:16px;font-size:16px;max-width:none}.tag{font-size:12px;padding:2px 9px}.told{right:16px;bottom:176px}.told p{flex:1 0 100%}.told span{display:none}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{padding-bottom:18px;border-radius:18px}.tile .art{height:clamp(116px,24vw,220px);margin-bottom:14px}.tile strong{padding-inline:14px;font-size:clamp(19px,4vw,30px)}.tile strong svg{width:16px;height:16px}.tile .txt{padding:6px 14px 0;font-size:15px;line-height:1.35}.mini{padding:12px 14px 0}.mini .team{padding:8px 0}.mini .team b{font-stretch:100%;letter-spacing:-.02em;font-size:clamp(13px,2.2vw,19px);line-height:1.25;overflow:hidden}.mini .team i{font-size:clamp(17px,3vw,29px)}.said{padding-top:18px}.said .me{font-size:14px;padding:9px 12px}.foot nav{margin:0}
  .hero{height:860px}.scene{left:56%;top:50%}

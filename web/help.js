@@ -151,7 +151,7 @@ function help(root, parent, scroller, on) {
   if (TOURS[here]) return waitForTour(root, parent, here, scroller, on);
   const timer = here === FIRST && setTimeout(() => {
     try {
-      if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden])")) return;
+      if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden]), .sub:not([hidden])")) return;
       localStorage.setItem(SEEN, "yes");
     } catch { return; }  // without storage it would open every time
     openHelp(parent, here, scroller, on, "welcome");
