@@ -22,7 +22,8 @@ def two_games(tmp_path, monkeypatch):
         "relatorio": ["G1", "G1", "G2"], "jogador": ["P1", "P1", "P1"], "lugar": ["player1"] * 3,
         "bloco": ["b1"] * 3, "rally": ["rally0", "rally1", "rally0"], "ordem": [1, 1, 1],
         "pancada": ["smash", "smash", "backhand"], "erro": [False, True, True],
-        "winner": [True, False, False], "velocidade_bola_kmh": [80.0, 70.0, 40.0]})
+        "winner": [True, False, False], "velocidade_bola_kmh": [80.0, 70.0, 40.0],
+        "adversario_atras": [True, False, None]})
     path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:
         for name, frame in {"jogos": jogos, "jogadores": jogadores, "rallies": rallies,
@@ -73,7 +74,8 @@ def test_player_shots_names_the_weakest_and_the_most_errors(monkeypatch):
     rows = [("P1", "forehand", 200, 20), ("P1", "smash", 50, 10),
             ("P2", "forehand", 200, 10), ("P2", "smash", 200, 5)]
     shots = pd.DataFrame(rows, columns=["jogador", "pancada", "pancadas", "erros"])
-    shots = shots.assign(relatorio="G1", winners=0, velocidade_total=50.0, com_velocidade=1)
+    shots = shots.assign(relatorio="G1", winners=0, velocidade_total=50.0, com_velocidade=1, respostas=1,
+                         respostas_atras=1)
     seats = features.table("jogadores")
     monkeypatch.setattr(features, "table", lambda name: seats if name == "jogadores" else shots)
     result = run("player_shots", {"player": "P1"})
@@ -149,9 +151,15 @@ def test_the_plan_works_when_nobody_wins_with_a_shot(monkeypatch):
     assert [s["shot_type"] for s in result["most_errors"]] == ["lob"] and result["most_winners"] == []
 
 
+def test_how_often_the_opponents_hit_the_next_shot_from_the_back():
+    shots = {s["shot_type"]: s for s in run("player_shots", {"player": "P1"})["shots"]}
+    assert shots["smash"]["opponents_back_pct"] == shots["smash"]["all_players_opponents_back_pct"] == 50.0
+    assert shots["backhand"]["opponents_back_pct"] is None  # nobody hit after it
+
+
 def test_a_lob_is_not_judged_by_its_winners(monkeypatch):
     about = run("player_shots", {"player": "P1"})["about_lobs"]
-    assert "not meant to win the point" in about and "does not record those errors" in about
+    assert "not meant to win the point" in about and "opponents_back_pct" in about
     shot = {"shots": 900, "error_pct": 0.0, "error_vs_average": None, "winner_pct": 8.0,
             "all_players_winner_pct": 4.0}
     shots = [{**shot, "shot_type": "forehand_lob"}, {**shot, "shot_type": "smash"}]

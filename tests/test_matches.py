@@ -13,7 +13,7 @@ SEATS = ["player1", "player2", "player3", "player4"]
 
 def shot(player, kind, erro=False, winner=False, x=None, y=None):
     return {"relatorio": "G1", "jogador": player, "pancada": kind, "erro": erro, "winner": winner,
-            "velocidade_bola_kmh": 50.0, "x": x, "y": y}
+            "velocidade_bola_kmh": 50.0, "adversario_atras": True, "x": x, "y": y}
 
 
 @pytest.fixture(autouse=True)

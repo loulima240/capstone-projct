@@ -16,7 +16,8 @@ def one_game(tmp_path, monkeypatch):
                                    "min_rally": [10.0] * 4}),
         "rallies": pd.DataFrame({"relatorio": ["G1"] * 3, "equipa_ganha": [1, 1, 2]}),
         "pancadas": pd.DataFrame({"relatorio": ["G1"], "jogador": ["P1"], "pancada": ["smash"],
-                                  "erro": [False], "winner": [True], "velocidade_bola_kmh": [80.0]}),
+                                  "erro": [False], "winner": [True], "velocidade_bola_kmh": [80.0],
+                                  "adversario_atras": [None]}),
     }
     path = tmp_path / "padel_games.xlsx"
     with pd.ExcelWriter(path) as writer:

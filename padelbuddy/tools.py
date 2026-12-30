@@ -122,10 +122,10 @@ def unknown_player(player):
 # player_shots returns this with the numbers, because a lob is good or bad for a different reason than the
 # other shots.
 LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so that the pair can take the "
-        "net. Do not judge lobs by their winners. Players do miss lobs, often into the glass, but this data "
-        "does not record those errors: 0 errors does not mean that the lobs are safe, so do not call it "
-        "a strength. These numbers do not show if a lob worked: say so, and give general advice (high and "
-        "deep, then move to the net together).")
+        "net. Do not judge lobs by their winners. Judge them by error_pct and by opponents_back_pct, how "
+        "often the opponents hit the next shot from the back of the court: compare it with all players, and "
+        "with the player's own forehand and backhand. The data does not show if the pair then reached the "
+        "net.")
 
 
 def report_order(args):
@@ -158,11 +158,12 @@ def player_shots(args):
     if args.until:
         games = games[games["data"].dt.date <= args.until]
     shots = features.table("pancadas_por_tipo")  # already counted per game, player and shot type
-    everyone = shots.groupby("pancada")[["pancadas", "erros", "winners"]].sum()
+    columns = ["pancadas", "erros", "winners", "velocidade_total", "com_velocidade", "respostas",
+               "respostas_atras"]
+    everyone = shots.groupby("pancada")[columns].sum()
     mine = shots[(shots["jogador"] == args.player) & shots["relatorio"].isin(games["relatorio"])]
     if mine.empty:
         return {"games": 0, "shots": [], "note": "No shots by this player in these dates."}
-    columns = ["pancadas", "erros", "winners", "velocidade_total", "com_velocidade"]
     table = mine.groupby("pancada")[columns].sum()
     table = table.rename(columns={"pancadas": "shots", "erros": "errors"})
     speed = (table.pop("velocidade_total") / table.pop("com_velocidade")).round(1)
@@ -170,12 +171,16 @@ def player_shots(args):
     table["winner_pct"] = table["winners"] / table["shots"] * 100
     table["all_players_error_pct"] = everyone["erros"] / everyone["pancadas"] * 100
     table["all_players_winner_pct"] = everyone["winners"] / everyone["pancadas"] * 100
+    # How often the opponents hit the next shot from the back, which is what a lob is for.
+    back = (table.pop("respostas_atras") / table.pop("respostas") * 100).round(1)
+    table["all_players_opponents_back_pct"] = everyone["respostas_atras"] / everyone["respostas"] * 100
     # Below 1 means that the player makes fewer errors than the average player on this shot. The highest
     # value is their worst shot, compared with their own other shots.
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
-    ratio = ratio.astype(object).where(ratio.notna(), None)  # no ratio if no errors are recorded (lobs)
+    ratio = ratio.astype(object).where(ratio.notna(), None)  # no ratio if nobody makes errors
+    back = back.astype(object).where(back.notna(), None)  # none if the opponents never hit after it
     speed = speed.astype(object).where(speed.notna(), None)  # no speed if none was measured
-    table = table.round(1).assign(error_vs_average=ratio, avg_ball_speed_kmh=speed)
+    table = table.round(1).assign(error_vs_average=ratio, avg_ball_speed_kmh=speed, opponents_back_pct=back)
     table = table.sort_values("shots", ascending=False).reset_index()
     rows = table.rename(columns={"pancada": "shot_type"}).to_dict("records")
     # The code picks them and not the model, so the answer says the same as the chart and the Players
