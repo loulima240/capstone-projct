@@ -33,6 +33,9 @@ function findPart(selectors) {
   return null;
 }
 
+// In Players the steps are about a player's page, and someone without recorded matches first has to choose one.
+const hasPage = (here) => here !== "Players" || !!findPart(".shots .row");
+
 // `how` is "welcome" to choose one of the tours, "tour" for the tour of this page, or nothing for the questions.
 function openHelp(parent, here, scroller, on, how) {
   const tour = how === "tour" && TOURS[here], questions = tour ? tour.steps : HELP[here], box = document.createElement("dialog");
@@ -52,7 +55,12 @@ function openHelp(parent, here, scroller, on, how) {
     $(".asks").innerHTML = questions.map((q, i) => `<button class="q" data-q="${i}">${esc(q.ask)}</button>`).join("") + `${TOURS[here] ? '<button class="lime" data-guide>Show me, step by step</button>' : ""}<button class="${TOURS[here] ? "plainb" : "lime"}" data-all>See all the help</button>`;
     box.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { all = false; answer(+b.dataset.q); });
     $("[data-all]").onclick = () => { all = true; answer(0); };
-    if (TOURS[here]) $("[data-guide]").onclick = () => { box.close(); openHelp(parent, here, scroller, on, "tour"); };
+    if (TOURS[here]) $("[data-guide]").onclick = () => {
+      box.close();
+      if (hasPage(here)) return openHelp(parent, here, scroller, on, "tour");
+      chooseTour(here);  // the tour opens after they choose a player
+      findPart("#pb-player")?.click();
+    };
     $(last === undefined ? "[data-q]" : `[data-q="${last}"]`).focus();
   };
   const go = (page) => { box.close(); chooseTour(page); on.page(page); };
@@ -148,7 +156,7 @@ function help(root, parent, scroller, on) {
     root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page
     openHelp(parent, here, scroller, on);
   };
-  if (TOURS[here]) return waitForTour(root, parent, here, scroller, on);
+  if (TOURS[here]) return waitForTour(parent, here, scroller, on);
   const timer = here === FIRST && setTimeout(() => {
     try {
       if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden]), .sub:not([hidden])")) return;
@@ -161,11 +169,11 @@ function help(root, parent, scroller, on) {
 
 // Opens the tour that the person chose, when the page is still. In Players it waits until there is a player
 // open, because the steps are about that page.
-function waitForTour(root, parent, here, scroller, on) {
+function waitForTour(parent, here, scroller, on) {
   const timer = setTimeout(() => {
     try {
       if (sessionStorage.getItem(CHOSEN) !== here || parent.querySelector("dialog[open], .going")) return;
-      if (here === "Players" && !root.querySelector(".shots .row")) return;
+      if (!hasPage(here)) return;
       sessionStorage.removeItem(CHOSEN);
     } catch { return; }
     openHelp(parent, here, scroller, on, "tour");
