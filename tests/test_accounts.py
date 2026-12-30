@@ -177,6 +177,14 @@ def test_a_tab_left_open_cannot_write_after_the_account_is_deleted(monkeypatch):
     assert visitor.account() is None and tab.account is None and tab.me is None
 
 
+def test_a_new_account_forgets_the_player_and_the_match_that_were_open(monkeypatch):
+    state = State(players_name="P80", matches_match="G1", matches_player="P80")
+    monkeypatch.setattr(visitor, "st", SimpleNamespace(session_state=state, user={}))
+    visitor.enter(accounts.sign_up(ANA))
+    assert state.me == "Ana Silva"
+    assert state.players_name is state.matches_match is state.matches_player is None
+
+
 def test_a_tab_left_open_follows_the_account(monkeypatch):
     ana = accounts.sign_up(ANA)
     tab = open_tab(ana, monkeypatch)

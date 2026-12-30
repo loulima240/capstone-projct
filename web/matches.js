@@ -4,6 +4,13 @@ const day = (date, year) => new Date(date + "T12:00").toLocaleString("en", { day
 const result = (m) => m.sets.length ? m.sets.map((s) => s.join("-")).join(" ") : `${m.points.join("-")} points`;
 
 function render(root, data, on) {
+  if (!data.match) {
+    root.innerHTML = noMatches("Matches", "You are<br>up next", "Your first recorded match opens here, with the result and what made the difference. While you get ready, explore the matches of the other players.",
+      `<button class="lime" id="pb-all">See all the matches</button><div class="finds">${picker("pb-of", "Choose a player")}</div>`);
+    root.querySelector("#pb-all").onclick = () => on.only("");
+    root.querySelector("#pb-of").onclick = () => findPlayer(root, on.only, { title: "Matches of", players: data.names });
+    return emptyCourt(root);
+  }
   const m = data.match, name = (team) => esc(m.teams[team]);
   const won = m.winner === 2 ? 1 : 0, lost = 1 - won, tie = !m.winner;  // 0 is team 1
   const sets = m.sets.length ? m.sets : [m.points];
@@ -18,7 +25,7 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">
   <section class="hero match">${menu("Matches")}
     ${court3d('<div class="dots"></div>')}
-    <div class="board">${data.newcomer ? newcomer("These are the matches of the other players.") : ""}
+    <div class="board">${data.newcomer ? newcomer("These are the matches of the other players. Yours join them with your first recorded match.") : ""}
       <p>${day(m.date, true)} at ${esc(m.time)}${m.place ? `. ${esc(m.place)}` : ""}${tie ? ". A tie" : ""}</p>
       ${[0, 1].map((t) => `<div class="team ${t === won && !tie ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${sets.map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}
       <div class="finds">${picker("pb-of", data.of ? `Matches of ${called(data.of)}` : "All players")}

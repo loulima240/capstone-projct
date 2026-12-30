@@ -47,6 +47,11 @@ function season(svg, months) {
 }
 
 function render(root, data, on) {
+  if (!data.player) {
+    root.innerHTML = noMatches("Players", "Your court<br>is ready", "Your first recorded match fills this page with your shots, your season and your partners. See what is coming on the page of another player.", picker("pb-player", "Choose a player"));
+    root.querySelector("#pb-player").onclick = () => findPlayer(root, on.player, { title: "Choose a player", players: data.names });
+    return emptyCourt(root);
+  }
   const d = data.player, name = called(d.name), o = d.overall;
   const worst = Math.max(1, ...d.shots.map((s) => Math.max(s.error_pct, s.all_players_error_pct))) * 1.08;
   const best = d.best_partner, others = d.partners.filter((p) => !best || p.partner !== best.partner);
@@ -58,7 +63,7 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">
   <section class="hero">
     ${menu("Players")}
-    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}, to show what yours will look like.`) : `<p class="about">${intro}</p>`}<h1>${name.replace(" ", "<br>")}</h1>
+    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}. Yours comes to life with your first recorded match.`) : `<p class="about">${intro}</p>`}<h1>${name.replace(" ", "<br>")}</h1>
       <div class="go">${picker("pb-player", "Another player")}<a class="next" download="PadelBuddy ${name}.pdf" href="data:application/pdf;base64,${data.report}">Download report</a></div></div>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>

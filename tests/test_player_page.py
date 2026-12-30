@@ -126,3 +126,16 @@ def test_the_link_to_the_coach_is_only_for_the_player_of_the_page(monkeypatch, a
     app.run()
     assert not app.exception
     assert (sent[-1]["player"]["name"], sent[-1]["mine"]) == ("P1", mine)
+
+
+@pytest.mark.parametrize("me, chosen, opens", [
+    ("Ana", None, None), ("Ana", "P2", "P2"),  # a new player sees another one only after choosing
+    (None, None, "P1"), ("P2", "P2", "P2")])
+def test_a_new_player_chooses_who_to_see(monkeypatch, me, chosen, opens):
+    sent = []
+    monkeypatch.setattr(draw, "draw", lambda name, data, key: sent.append(data))
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["me"], app.session_state["players_name"] = me, chosen
+    app.run()
+    assert not app.exception
+    assert (sent[-1]["player"] and sent[-1]["player"]["name"]) == opens
