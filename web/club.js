@@ -188,10 +188,10 @@ function render(root, data, on) {
   ${me && !data.friends.length ? `<section class="ask bringin"><div class="in"><h2>Bring the people you play with.</h2><p class="lead-in">Send them a link. When they join, you see who is online and plan the next game together.</p><button class="lime" data-add>Invite a friend</button></div></section>` : ""}
   <section class="opens"><div class="in" ${first}><h2>Open games.</h2>
     ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
-  <section class="yours"><div class="in" ${first}><div><h2>When can you play?</h2>
+  <section class="yours"><div class="in" ${first}><div><h2>When do you usually play?</h2>
       ${me ? `<p class="lead-in">Choose the times that usually suit you. The numbers say how many others are free.</p>${weekGrid(me, data.free)}` : `<p class="lead-in">With an account, you choose the times that suit you and see who else is free.</p><button class="lime" data-enter>Create your account</button>`}</div>
-    ${me ? `<div class="mates2" aria-live="polite"><h2>Good games for you.</h2>
-      ${data.suggestions.length ? `<p class="lead-in">Free when you are. First who plays the other side of the court.</p><div class="mlist ${root.everyone ? "" : "short"}">${data.suggestions.map(mate).join("")}</div>
+    ${me ? `<div class="mates2" aria-live="polite"><h2>Players free when you are.</h2>
+      ${data.suggestions.length ? `<p class="lead-in">These players share your times. First who plays the other side of the court.</p><div class="mlist ${root.everyone ? "" : "short"}">${data.suggestions.map(mate).join("")}</div>
         ${data.suggestions.length > SHORT ? `<button class="plainb" data-everyone>${root.everyone ? "Show fewer" : `Show all ${data.suggestions.length}`}</button>` : ""}`
         : `<p class="lead-in">${me.free.length ? "Nobody else is free at your times yet. Open a game, and they can come to you." : "Choose your times to see who is free with you."}</p>`}</div>
     <details class="card2" ${root.tuning ? "open" : ""}><summary><b>About you</b><span>${inWords(me)}</span></summary>

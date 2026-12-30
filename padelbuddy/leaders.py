@@ -6,7 +6,7 @@ MIN_GAMES = 20  # with fewer games, one good week could put a player first
 METRICS = {
     "matches": ("Matches won", "%", 0),
     "winners": ("Winners per error", "", 2),
-    "distance": ("Metres per minute of rally", " m", 1),
+    "distance": ("Metres run per minute of play", " m", 1),
 }
 
 

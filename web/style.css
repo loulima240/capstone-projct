@@ -220,6 +220,8 @@
 .mini{padding:22px 22px 0}.mini .team{gap:8px;padding:12px 0}.mini .team b{font-size:clamp(14px,1.25vw,19px);white-space:normal}.mini .team i{font-size:clamp(20px,1.9vw,29px)}
 .said{display:flex;flex-direction:column;gap:12px;padding-top:30px}.said .me{color:var(--navy);max-width:none;font-size:16px;padding:11px 16px}.said .wait{align-self:flex-start;background:#fff;border-radius:22px 22px 22px 4px;padding:14px 18px}
 
+/* on a laptop the words of the strip take two lines, so that the last number is not cut */
+@media(min-width:1001px) and (max-width:1600px){.stats .in>div{flex:0 1 auto}.stats div div{white-space:normal}.stats b{flex:none}.stats span{line-height:1.25;max-width:9.5em}}
 @media(max-width:1320px){.stats b{font-size:30px}.stats span{font-size:14px}.stats div div{gap:7px}}
 @media(max-width:1000px){.bar{padding-block:12px}.bar>nav,.search span{display:none}.search{margin-left:auto;padding:12px}.search svg{width:20px;height:20px}.burger{display:block}
  .front{width:auto;right:16px;bottom:30px}.front h1{font-size:clamp(46px,14.5vw,110px)}.front p{margin-top:16px}.go{margin-top:20px}.hero:not(.home) .front{bottom:190px}.front .about{margin-bottom:16px;font-size:16px;max-width:none}.tag{font-size:12px;padding:2px 9px}.told{right:16px;bottom:176px}.told p{flex:1 0 100%}.told span{display:none}
@@ -229,8 +231,8 @@
  .view{bottom:126px;right:auto;left:16px}
  .two{grid-template-columns:minmax(0,1fr)}.above{position:static;width:min(100%,460px);margin-inline:auto}
  .games{grid-template-columns:minmax(0,1fr)}.game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center}.game b{margin:0;grid-area:1/2/3}.game span{grid-column:1}
- .bars{grid-template-columns:minmax(0,1fr)}.stats b{font-size:25px}.stats span{font-size:14px}.stats .in>div{flex:none}
-.stats div div{gap:7px}.ask svg{opacity:.35}}
+ .bars{grid-template-columns:minmax(0,1fr)}.stats b{flex:none;font-size:25px}.stats span{font-size:14px}.stats .in>div{flex:none}
+.stats div div{gap:7px;white-space:normal}.ask svg{opacity:.35}}
 @media(max-width:1000px){.bands{top:78px;left:16px;right:16px;gap:6px;grid-template-columns:repeat(3,auto);justify-content:start}.bands div{padding:8px 12px;display:block}.bands b{font-size:19px;display:block;line-height:1.1}.bands span{font-size:14px}
  .year{grid-template-columns:minmax(0,1fr);gap:20px}.year svg{height:230px;margin-top:0}.why{gap:16px}.why b{font-size:48px}.why p{padding:11px 0;font-size:17px}.hero:not(.match) .stats .in>:nth-child(4){display:none}
  .home{height:760px}.home .scene{left:56%;top:40%}.plan{padding-inline:4%}.plan::before{inset:0 4%}.plan span{font-size:15px}

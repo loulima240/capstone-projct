@@ -88,7 +88,7 @@ function render(root, data, on) {
     const rows = m.types.map((t) => [t.shot_type, ...t[what]]).filter((r) => r[1] + r[2]).sort((a, b) => b[1] + b[2] - a[1] - a[2]);
     const top = Math.max(1, ...rows.flatMap((r) => r.slice(1)));
     $(".wings").innerHTML = `<div class="wing headw"><b>${name(0)}</b><span></span><b>${name(1)}</b></div>` + rows.map(([t, a, b]) =>
-      `<div class="wing"><i><b>${a}</b><u style="width:${a / top * 82}%"></u></i><span>${esc(cap(nice(t)))}</span><i><u style="width:${b / top * 82}%"></u><b>${b}</b></i></div>`).join("");
+      `<div class="wing"><i><b>${a}</b><u style="width:${a / top * 82}%"></u></i><span>${esc(cap(nice(t)))}${t === "serve" && what === "winners" ? " (aces)" : ""}</span><i><u style="width:${b / top * 82}%"></u><b>${b}</b></i></div>`).join("");
   };
   all("[data-compare]").forEach((b) => b.onclick = () => wings(b.dataset.compare));
   if (played) wings("errors");
