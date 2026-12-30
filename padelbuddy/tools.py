@@ -122,10 +122,10 @@ def unknown_player(player):
 # player_shots returns this with the numbers, because a lob is good or bad for a different reason than the
 # other shots.
 LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so that the pair can take the "
-        "net. Do not judge lobs by their winners. Judge them by error_pct and by opponents_back_pct, how "
-        "often the opponents hit the next shot from the back of the court: compare it with all players, and "
-        "with the player's own forehand and backhand. The data does not show if the pair then reached the "
-        "net.")
+        "net. Do not judge lobs by their winners. Judge them by two numbers, and always give both: "
+        "error_pct, the lobs that the player missed, and opponents_back_pct, how often the opponents hit "
+        "the next shot from the back of the court: compare it with all players, and with the player's own "
+        "forehand and backhand. The data does not show if the pair then reached the net.")
 
 
 def report_order(args):
