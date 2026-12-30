@@ -3,7 +3,7 @@ Adds columns to the tables of data.py, with values that the tools need and that 
 The original data is never changed, these columns only exist in memory.
 
 jogos              + pontos_1, pontos_2: points won by each team; vencedor: 1 or 2, the team that
-                     won more sets (if the data has no sets we use the points, and 0 is a tie)
+                     won more sets (if the data has no sets we use the points), or 0 for a tie
 jogadores          + data; equipa: 1 or 2; metros_por_minuto: distance per minute of rally;
                      pct_pontos: share of the points the player's team won; ganhou: the team won
 pancadas_por_tipo  + data
@@ -29,7 +29,8 @@ def tables():
     one, two = jogos["pontos_1"], jogos["pontos_2"]
     jogos["vencedor"] = np.select([one > two, two > one], [1, 2], default=0)
     if "sets_1" in jogos:  # the sets decide who won, because a team can win with fewer points
-        jogos["vencedor"] = np.where(jogos["sets_1"] > jogos["sets_2"], 1, 2)
+        one, two = jogos["sets_1"], jogos["sets_2"]
+        jogos["vencedor"] = np.select([one > two, two > one], [1, 2], default=0)
 
     jogadores["equipa"] = jogadores["lugar"].map(TEAM)
     jogadores["metros_por_minuto"] = jogadores["distancia"] / jogadores["min_rally"]

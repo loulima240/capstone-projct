@@ -44,10 +44,10 @@ def _observe(**fields):
 
 
 @contextlib.contextmanager
-def agent_turn(message, conversation_id=None):
-    """The root of the trace of one message."""
+def agent_turn(message, conversation_id=None, name="padelbuddy_coach"):
+    """The root of the trace of one message, or of one file."""
     with (
-        _observe(as_type="agent", name="padelbuddy_coach", input=_content(message)) as turn,
+        _observe(as_type="agent", name=name, input=_content(message)) as turn,
         propagate_attributes(session_id=conversation_id),  # for this step and the ones inside it
     ):
         yield turn

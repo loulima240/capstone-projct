@@ -6,7 +6,7 @@ evals/coach_cases.jsonl has one case per line, for example:
    "tools": ["player_shots"], "expect": ["forehand volley"], "avoid": ["backhand volley"]}
 
 A case passes if the coach called all the tools in "tools" and none in "not_tools", and if the answer
-has all the texts in "expect" and none in "avoid". Upper and lower case don't matter. We got the right
+has all the texts in "expect" and none in "avoid". Bold and capital letters don't matter. We got the right
 answers from the data by hand, once. These cases only test the agent, because the tools have their own
 tests.
 
@@ -36,7 +36,7 @@ def grade(case, answer, called):
     problems += [f"called {name}" for name in case.get("not_tools", []) if name in called]
     if "report_order" in called and "report_order" not in case.get("tools", []):  # a false alarm
         problems.append("false alarm: called report_order")
-    text = (answer or "").lower()
+    text = (answer or "").lower().replace("*", "")  # "**fewer** errors" is "fewer errors"
     if not answer:
         problems.append("no answer")
     problems += [f"missing {want!r}" for want in case.get("expect", []) if want.lower() not in text]

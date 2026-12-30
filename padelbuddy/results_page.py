@@ -120,7 +120,8 @@ def save(photo, me, player, date, rows, visit, taken=None):
         problems.append(problem)
     if not player:
         problems.append("write your name, to find your results next time")
-    if taken is not None and player in taken:
+    if taken is not None and names.simple(player) in [names.simple(name) for name in taken]:
+        # 'marco pires' is the same person as 'Marco Pires'
         problems.append(f"{player} is already in the list: pick it there to add to those results")
     if taken is not None and player.endswith(("...", "…")):  # only a new name has to be complete
         problems.append("the name looks cut off: write it in full, so you and the coach can find it later")

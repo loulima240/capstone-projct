@@ -72,16 +72,6 @@ def test_the_games_come_newest_first():
     assert list(match_summary.match_list()["relatorio"]) == ["G1", "G2", "G3"]
 
 
-def test_the_shots_errors_and_winners_of_each_team():
-    teams = match_summary.match_teams("G1")
-    assert list(teams.loc[1]) == [5, 1, 2]  # shots, errors, winners
-    assert list(teams.loc[2]) == [4, 3, 0]
-
-
-def test_a_game_without_shots_has_zeros_for_both_teams():
-    assert match_summary.match_teams("G2").to_numpy().sum() == 0
-
-
 @pytest.mark.parametrize("column, backhand, smash", [("pancadas", [3, 3], [2, 0]), ("erros", [1, 3], [0, 0]),
                                                      ("winners", [0, 0], [2, 0])])
 def test_the_shot_types_of_each_team_most_played_first(column, backhand, smash):

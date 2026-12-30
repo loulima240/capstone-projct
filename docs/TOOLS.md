@@ -114,7 +114,7 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## add_goal
 
-- **Purpose:** save one training goal for a player.
+- **Purpose:** save one training goal for a player. One with only results from photos is told to create an account.
 - **Parameters:** `player`, `goal` (one short sentence).
 - **Returns:** `saved`: `{id, player, goal, date}`.
 - **Fails with:** an unknown player, an empty goal, or one of more than 20000 letters: nothing saved. A new player with an
@@ -125,7 +125,7 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 - **Purpose:** the saved goals, to show them or to find an id.
 - **Parameters:** `player` (optional).
-- **Returns:** `goals`: a list of `{id, player, goal, date}`.
+- **Returns:** `player`: the name, when one was asked for; `goals`: a list of `{id, player, goal, date}`.
 - **Fails with:** a broken `goals.json`: the error says to fix or delete the file.
 
 ## delete_goal

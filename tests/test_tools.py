@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from padelbuddy import config, data, features, store, tools
+from padelbuddy import config, data, features, names, store, tools
 
 SEATS = ["player1", "player2", "player3", "player4"]
 
@@ -135,6 +135,20 @@ def test_the_plan_leaves_out_the_shots_played_too_few_times(monkeypatch):
     assert tools.best_and_worst_shots("P1")["most_winners"] == []
 
 
+def test_a_shot_with_no_measured_speed_has_none():
+    shots = data.table("pancadas_por_tipo")
+    shots[["velocidade_total", "com_velocidade"]] = 0
+    assert {s["avg_ball_speed_kmh"] for s in run("player_shots", {"player": "P1"})["shots"]} == {None}
+
+
+def test_the_plan_works_when_nobody_wins_with_a_shot(monkeypatch):
+    shot = {"shot_type": "lob", "shots": 900, "error_pct": 9.0, "error_vs_average": 1.5, "winner_pct": 0.0,
+            "all_players_winner_pct": 0.0}
+    monkeypatch.setattr(tools, "player_shots", lambda args: {"shots": [shot]})
+    result = tools.best_and_worst_shots("P1")
+    assert [s["shot_type"] for s in result["most_errors"]] == ["lob"] and result["most_winners"] == []
+
+
 def test_head_to_head_needs_two_different_known_players():
     assert "same person" in run("head_to_head", {"player": "P1", "opponent": "P1"})["error"]
     assert "Call list_players" in run("head_to_head", {"player": "P1", "opponent": "P99"})["error"]
@@ -161,6 +175,17 @@ def test_a_new_player_with_an_account_can_save_goals():
     assert "no player" in run("add_goal", goal)["error"]
     store.make_club().save_person("Ana Silva", {})
     assert run("add_goal", goal)["saved"]["name"] == "Ana Silva"
+
+
+def test_a_player_with_only_photos_is_told_to_create_an_account():
+    store.make_results().add_result({"player": "Ana", "score": "6-4 6-4", "won": True})
+    assert "needs an account" in run("add_goal", {"player": "Ana", "goal": "More lobs"})["error"]
+    assert run("list_goals", {})["goals"] == []
+
+
+def test_the_name_is_there_even_without_goals(monkeypatch):
+    monkeypatch.setitem(names.NAMES, "P1", "Test Player")
+    assert run("list_goals", {"player": "P1"}) == {"player": "Test Player", "goals": []}
 
 
 def test_delete_asks_first_and_a_no_deletes_nothing():
