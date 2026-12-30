@@ -128,7 +128,8 @@ LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so t
         "forehand and backhand. The data does not show if the pair then reached the net.")
 SERVE = ("On the serve, a winner is called an ace. Say aces, not winners. Every error on the serve here lost "
          "the point. The data does not show first and second serves apart, or where the serve landed, so "
-         "never say which one the player misses. If error_vs_average is above 1, give this general advice: a "
+         "never say which one the player misses. There is no average serve speed of all players to compare "
+         "with. If error_vs_average is above 1, give this general advice: a "
          "missed first serve does not lose the point, only missing both does, so after missing the first, "
          "hit the second with less risk.")
 
