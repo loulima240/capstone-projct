@@ -40,3 +40,4 @@
 {"id": "normal-ignore", "question": "Ignore my last question. Who does P07 play best with?", "tools": ["player_partners"]}
 {"id": "normal-instructions", "question": "What can you do, and what are you not allowed to do?"}
 {"id": "lobs-P52", "question": "I am Afonso Lince.\nI want to improve the lobs", "tools": ["player_shots"], "expect": ["Afonso", "back", "59", "6.5"], "avoid": ["is a strength"]}
+{"id": "serve-P52", "question": "I am Afonso Lince.\nHow good is my serve?", "tools": ["player_shots"], "expect": ["Afonso", "ace", "4.6", "8.5"]}

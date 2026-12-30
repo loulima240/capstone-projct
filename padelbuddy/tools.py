@@ -126,7 +126,8 @@ LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so t
         "error_pct, the lobs that the player missed, and opponents_back_pct, how often the opponents hit "
         "the next shot from the back of the court: compare it with all players, and with the player's own "
         "forehand and backhand. The data does not show if the pair then reached the net.")
-SERVE = "On the serve, a winner is called an ace. Say aces, not winners."
+SERVE = ("On the serve, a winner is called an ace. Say aces, not winners. The data does not show double "
+         "faults or where the serve landed.")
 
 
 def report_order(args):
