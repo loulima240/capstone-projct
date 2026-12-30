@@ -1,5 +1,6 @@
 // The page that opens with a friend's link. It shows who sent the invitation and one button to say yes.
-// Someone without an account creates it here (account.js), and then the two are friends.
+// Someone without an account creates it here (account.js), and then the two are friends. The button of a new
+// account opens Home, which sends them to the first steps.
 function render(root, data, on) {
   const open = root.querySelector("dialog.account");
   if (open && !data.me) {  // the form got an answer, so we keep what was written
@@ -7,11 +8,11 @@ function render(root, data, on) {
     open.answer(data.problem);
     return;
   }
-  const name = called(data.host || ""), first = name.split(" ")[0], club = '<button class="dark" data-page="Club">Open the Club</button>';
+  const name = called(data.host || ""), first = name.split(" ")[0], club = data.new ? '<button class="dark" data-page="Home">Set up my card</button>' : '<button class="dark" data-page="Club">Open the Club</button>';
   const [title, text, buttons] = {
     ask: [`Play padel<br>with ${first}`, `${name} invited you to PadelBuddy. ${data.me ? "Say yes" : "Create your account"} and you are friends: you see when the other is online and plan games together.`,
       data.me ? '<button class="dark" data-yes>Be friends</button>' : `<button class="dark" data-new>Join ${first}</button><button class="next" data-old>I have an account</button>`],
-    friends: [`You and ${first}<br>are friends`, `In the Club, say where you play and when, so that ${first} can find a time for you both.`, club],
+    friends: [`You and ${first}<br>are friends`, `${data.new ? "Say" : "In the Club, say"} where you play and when, so that ${first} can find a time for you both.`, club],
     own: ["This link<br>is yours", "Send it to the people you play with. When they open it and join, you are friends here too.", club],
     old: ["This link<br>has ended", "A link works for a week. Ask your friend for a new one, or come in and look around.", club],
   }[data.state];

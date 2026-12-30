@@ -1,6 +1,6 @@
 // The Start page has three steps for someone who just created an account. The player's card fills up with
 // each choice. We only send the choices to Python in the last step, so until then they are kept in
-// root.chosen.
+// root.chosen. What the person already chose in the Club comes in data.saved.
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], TIMES = ["morning", "afternoon", "evening"];
 const SIDES = { left: "Left side", right: "Right side", both: "Both sides" };
@@ -26,26 +26,29 @@ const half = (me, side) => {
   return `<button data-set="side" data-value="${side}" aria-pressed="${here}"><i class="who">${here ? initials(me.name) : "+"}</i>${cap(side)}</button>`;
 };
 
+const KEPT = "This is what you chose in the Club just now. Change it if you like, or go on.";
+
 const STEPS = [
-  (me) => `<h1 tabindex="-1">Take your side.</h1><p class="say">Tap where you play. The net is in front of you.</p>
+  (me) => `<h1 tabindex="-1">Take your side.</h1><p class="say">${me.saved.side ? KEPT : "Tap where you play. The net is in front of you."}</p>
     <div class="half"><hr>${half(me, "left")}${half(me, "right")}</div>
     <div class="sideby"><div><h3>Or</h3>${chips("side", { both: "I play both" }, me.side)}</div><div><h3>You like games that are</h3>${chips("mood", MOODS, me.mood)}</div></div>`,
-  (me) => `<h1 tabindex="-1">When do you usually play?</h1><p class="say">Tap the times that usually suit you. The others see them on your card in Club, and you can change them there.</p>
+  (me) => `<h1 tabindex="-1">When do you usually play?</h1><p class="say">${me.saved.free?.length ? KEPT : "Tap the times that usually suit you. The others see them on your card in Club, and you can change them there."}</p>
     <div class="week" role="group" aria-label="When you can play"><span></span>${DAYS.map((day) => `<b>${day}</b>`).join("")}${TIMES.map((time) => `<b>${cap(time)}</b>${DAYS.map((day) => `<button data-slot="${day} ${time}" aria-pressed="${me.free.includes(`${day} ${time}`)}" aria-label="${day} ${time}"></button>`).join("")}`).join("")}</div>`,
-  () => `<h1 tabindex="-1">What comes first?</h1><p class="say">Choose one and it opens now. The others stay in the menu.</p>
+  () => `<h1 tabindex="-1">What comes first?</h1><p class="say">Choose one and it opens now, or go to the home page. Everything stays in the menu.</p>
     <div class="wants">${OPENS.map(([page, title, text]) => `<button data-first="${page}"><b>${title}</b>${text}</button>`).join("")}</div>`,
 ];
 
 function render(root, data, on) {
-  const me = root.chosen ??= { step: 0, side: null, mood: null, free: [] };
+  const { side = null, mood = null, free = [] } = data.saved;
+  const me = root.chosen ??= { step: 0, side, mood, free, saved: data.saved };
   me.name = people[data.me] || data.me;
   const all = (q) => root.querySelectorAll(q);
 
   const draw = (focus) => {
     root.innerHTML = `<div class="pb start"><header><div class="logo"><i></i>PadelBuddy</div>
-      <div class="dots3" role="img" aria-label="Step ${me.step + 1} of 3">${STEPS.map((_, i) => `<i class="${i <= me.step ? "on" : ""}"></i>`).join("")}</div><button class="plainb" data-skip>Skip</button></header>
+      <div class="dots3" role="img" aria-label="Step ${me.step + 1} of 3">${STEPS.map((_, i) => `<i class="${i <= me.step ? "on" : ""}"></i>`).join("")}</div>${me.step < 2 ? '<button class="plainb" data-skip>Skip</button>' : ""}</header>
       <main>${STEPS[me.step](me)}${smallCard(me)}</main>${bigCard(me)}
-      <footer>${me.step ? '<button class="next" data-go="-1">Back</button>' : ""}${me.step < 2 ? '<button class="lime" data-go="1">Next</button>' : ""}</footer></div>`;
+      <footer>${me.step ? '<button class="next" data-go="-1">Back</button>' : ""}${me.step < 2 ? '<button class="lime" data-go="1">Next</button>' : '<button class="next" data-first="home">Just take me to the site</button>'}</footer></div>`;
     all("[data-set]").forEach((b) => b.onclick = () => { me[b.dataset.set] = b.dataset.value; draw(`[data-value="${b.dataset.value}"]`); });
     all("[data-slot]").forEach((b) => b.onclick = () => {
       const slot = b.dataset.slot;
@@ -54,7 +57,7 @@ function render(root, data, on) {
     });
     all("[data-go]").forEach((b) => b.onclick = () => { me.step += Number(b.dataset.go); draw("h1"); root.scrollIntoView(); });
     all("[data-first]").forEach((b) => b.onclick = () => on.act({ do: "start", side: me.side, mood: me.mood, free: me.free, page: b.dataset.first }));
-    root.querySelector("[data-skip]").onclick = () => on.act({ do: "skip" });
+    root.querySelector("[data-skip]")?.addEventListener("click", () => on.act({ do: "skip" }));
     if (focus) root.querySelector(focus).focus();  // the keyboard stays where it was
   };
   draw();
