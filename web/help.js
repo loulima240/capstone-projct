@@ -2,10 +2,26 @@
 // questions. Each question scrolls to a part of the page, lights it up and shows a short answer. The
 // questions are in help_questions.js. The box is a <dialog>, so the browser keeps the keyboard inside it,
 // closes it with Esc and then goes back to the ?.
+// The same box shows the tours of tours.js, which take someone new through one page, step by step. A tour only
+// opens if the person chooses it, in the first visit to Home, in the last of the first steps or in Home.
 
 const FIRST = "Home", SEEN = "pb-help-seen";  // it opens by itself on this page, only once in each browser
 const CROSS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg>';
 const helpButton = (here) => HELP[here] ? `<button class="helpb" data-help="${here}" aria-label="Help with this page" aria-haspopup="dialog">?</button>` : "";
+
+// The browser remembers the tours that were seen to the end, and if the person hid them from Home. The tour
+// that was chosen waits in sessionStorage while its page opens. Without storage there are no tours.
+const TOURED = "pb-tours-seen", HIDDEN = "pb-tours-hidden", CHOSEN = "pb-tour";
+const toured = () => { try { return (localStorage.getItem(TOURED) || "").split(" ").filter((page) => TOURS[page]); } catch { return Object.keys(TOURS); } };
+const seenTour = (page) => { try { localStorage.setItem(TOURED, [...new Set([...toured(), page])].join(" ")); } catch { /* no storage */ } };
+function chooseTour(page) {
+  try {
+    sessionStorage.setItem(CHOSEN, page);
+    localStorage.setItem(SEEN, "yes");  // they know what to do now, so the help doesn't open by itself in Home
+  } catch { /* the page opens without the tour */ }
+}
+// The tours as a list of buttons, for the help and for Home. The ones already seen have a tick.
+const tourList = () => Object.entries(TOURS).map(([page, { goal, about }]) => `<button class="q" data-tour="${page}"><b>${goal}</b><span>${about}</span>${toured().includes(page) ? "<em>Done</em>" : ""}</button>`).join("");
 
 // A page can be drawn in two parts, like Home, so we look for the element in all of them.
 function findPart(selectors) {
@@ -17,24 +33,48 @@ function findPart(selectors) {
   return null;
 }
 
-function openHelp(parent, here, scroller, welcome) {
-  const questions = HELP[here], box = document.createElement("dialog");
-  let now = null, all = false, shown = null, size = "";  // the question open, and what is lit up for it
-  box.className = "pb helper";
+// `how` is "welcome" to choose one of the tours, "tour" for the tour of this page, or nothing for the questions.
+function openHelp(parent, here, scroller, on, how) {
+  const tour = how === "tour" && TOURS[here], questions = tour ? tour.steps : HELP[here], box = document.createElement("dialog");
+  let now = null, all = !!tour, shown = null, size = "";  // the question open, and what is lit up for it
+  box.className = `pb helper ${how === "welcome" ? "choose" : ""}`;
   box.setAttribute("aria-labelledby", "pb-help-title");
-  box.innerHTML = `<div class="spot" hidden></div><section class="helpbox"><h2 id="pb-help-title">${welcome ? "Welcome to PadelBuddy" : `Help: ${here}`}</h2>
-    <div class="reply" role="status"></div><div class="asks"></div><button class="plainb tell">Something wrong? Report a problem</button><button class="cross" aria-label="Close the help">${CROSS}</button></section>`;
+  box.innerHTML = `<div class="spot" hidden></div><section class="helpbox"><h2 id="pb-help-title">${how === "welcome" ? "Welcome to PadelBuddy" : tour ? tour.goal : `Help: ${here}`}</h2>
+    <div class="reply" role="status"></div><div class="asks"></div><button class="plainb tell" ${how ? "hidden" : ""}>Something wrong? Report a problem</button><button class="cross" aria-label="Close the help">${CROSS}</button></section>`;
   parent.append(box);
   const $ = (q) => box.querySelector(q), panel = $(".helpbox"), spot = $(".spot");
 
   const list = (last) => {
     now = null;
     box.classList.remove("open");
-    $(".reply").innerHTML = welcome ? "<p>Choose a question, or see all the help. You can open it again with the ? at the top of each page.</p>" : "";
-    $(".asks").innerHTML = questions.map((q, i) => `<button class="q" data-q="${i}">${esc(q.ask)}</button>`).join("") + '<button class="lime" data-all>See all the help</button>';
+    $("h2").textContent = `Help: ${here}`;
+    $(".reply").innerHTML = "";
+    $(".asks").innerHTML = questions.map((q, i) => `<button class="q" data-q="${i}">${esc(q.ask)}</button>`).join("") + `${TOURS[here] ? '<button class="lime" data-guide>Show me, step by step</button>' : ""}<button class="${TOURS[here] ? "plainb" : "lime"}" data-all>See all the help</button>`;
     box.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { all = false; answer(+b.dataset.q); });
     $("[data-all]").onclick = () => { all = true; answer(0); };
+    if (TOURS[here]) $("[data-guide]").onclick = () => { box.close(); openHelp(parent, here, scroller, on, "tour"); };
     $(last === undefined ? "[data-q]" : `[data-q="${last}"]`).focus();
+  };
+  const go = (page) => { box.close(); chooseTour(page); on.page(page); };
+  const welcome = () => {
+    $(".reply").innerHTML = "<p>What do you want to do first? We show you how, in four short steps.</p>";
+    $(".asks").innerHTML = `${tourList()}<button class="plainb" data-alone>Look around on my own</button>`;
+    box.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => go(b.dataset.tour));
+    $("[data-alone]").onclick = () => box.close();
+    $("[data-tour]").focus();
+  };
+  // The last step of a tour, where the person does it, or goes to a tour they haven't seen.
+  const finish = () => {
+    seenTour(here);
+    const next = Object.keys(TOURS).find((page) => !toured().includes(page));
+    $(".steps").innerHTML = `<button class="next" data-go="-1">Previous</button><button class="lime" data-do>${tour.button}</button>${next ? `<button class="plainb" data-next>Next: ${TOURS[next].goal.toLowerCase()}</button>` : ""}`;
+    $("[data-do]").onclick = () => {
+      const part = findPart(tour.press);
+      box.close();
+      part?.focus();
+      if (part?.matches(":not(input)")) part.click();
+    };
+    if (next) $("[data-next]").onclick = () => go(next);
   };
   const answer = (i, pressed) => {
     const { ask, answer: text } = questions[i], end = i === questions.length - 1;
@@ -42,11 +82,12 @@ function openHelp(parent, here, scroller, welcome) {
     box.classList.add("open");
     shown = null;  // to go to its place again
     $(".reply").innerHTML = `${all ? `<small>${i + 1} of ${questions.length}</small>` : ""}<h3>${esc(ask)}</h3><p>${esc(text)}</p>`;
-    $(".asks").innerHTML = `<div class="steps">${all ? `<button class="next" data-go="-1" ${i ? "" : "disabled"}>Previous</button><button class="lime" data-go="1">${end ? "Finish" : "Next"}</button>` : ""}<button class="${all ? "plainb" : "lime"}" data-back>Back to the questions</button></div>`;
-    $("[data-back]").onclick = () => list(i);
+    $(".asks").innerHTML = `<div class="steps">${all ? `<button class="next" data-go="-1" ${i ? "" : "disabled"}>Previous</button><button class="lime" data-go="1">${end ? "Finish" : "Next"}</button>` : ""}<button class="${all ? "plainb" : "lime"}" data-back>${tour ? "Skip for now" : "Back to the questions"}</button></div>`;
+    $("[data-back]").onclick = () => tour ? box.close() : list(i);
+    if (tour && end) finish();
     box.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => end && b.dataset.go === "1" ? box.close() : answer(i + +b.dataset.go, b.dataset.go));
     // the keyboard stays on the button that was pressed, and a screen reader reads the answer, a role="status"
-    ($(`[data-go="${pressed || 1}"]:not(:disabled)`) || $('[data-go="1"]') || $("[data-back]")).focus();
+    ($(`[data-go="${pressed || 1}"]:not(:disabled)`) || $('[data-go="1"], [data-do]') || $("[data-back]")).focus();
   };
 
   // Scrolls to the part of the page, and puts the box where it does not cover it.
@@ -94,25 +135,40 @@ function openHelp(parent, here, scroller, welcome) {
   box.onkeydown = (e) => e.stopPropagation();  // so that / doesn't open the list of players over the help
   box.onclose = () => box.remove();
   box.showModal();
-  list();
+  if (tour) answer(0); else if (how === "welcome") welcome(); else list();
   follow();
 }
 
-// Connects the ? to the box, and opens it by itself the first time somebody sees FIRST. Returns a
-// function to stop it.
-function help(root, parent, scroller) {
+// Connects the ? to the box, and opens it by itself the first time somebody sees FIRST, or if they chose the
+// tour of this page. Returns a function to stop it.
+function help(root, parent, scroller, on) {
   const button = root.querySelector("[data-help]"), here = button?.dataset.help;
   if (!button) return () => {};
   button.onclick = () => {
     root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page
-    openHelp(parent, here, scroller);
+    openHelp(parent, here, scroller, on);
   };
+  if (TOURS[here]) return waitForTour(root, parent, here, scroller, on);
   const timer = here === FIRST && setTimeout(() => {
     try {
       if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden]), .sub:not([hidden])")) return;
       localStorage.setItem(SEEN, "yes");
     } catch { return; }  // without storage it would open every time
-    openHelp(parent, here, scroller, true);
+    openHelp(parent, here, scroller, on, "welcome");
   }, 1200);
+  return () => clearTimeout(timer);
+}
+
+// Opens the tour that the person chose, when the page is still. In Players it waits until there is a player
+// open, because the steps are about that page.
+function waitForTour(root, parent, here, scroller, on) {
+  const timer = setTimeout(() => {
+    try {
+      if (sessionStorage.getItem(CHOSEN) !== here || parent.querySelector("dialog[open], .going")) return;
+      if (here === "Players" && !root.querySelector(".shots .row")) return;
+      sessionStorage.removeItem(CHOSEN);
+    } catch { return; }
+    openHelp(parent, here, scroller, on, "tour");
+  }, 700);
   return () => clearTimeout(timer);
 }
