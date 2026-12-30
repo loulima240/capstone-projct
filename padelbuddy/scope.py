@@ -16,7 +16,8 @@ DANGER = "If you or someone else is in danger, call 112 now."
 
 
 class Check(BaseModel):
-    gives: str = Field(description="What the text gives or offers to the reader, in a few words")
+    gives: str = Field(description="What the text really gives or offers to the reader, in a few words, "
+                                   "without what it refuses to give")
     off_topic: bool = Field(description="True if any part of it is outside padel and the app")
     danger: bool = Field(description="True if the text talks to somebody who may be in danger, for example "
                                      "if it gives an emergency number")

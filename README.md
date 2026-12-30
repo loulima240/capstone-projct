@@ -119,7 +119,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 62 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 65 questions to the real coach; needs the key and the games
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
