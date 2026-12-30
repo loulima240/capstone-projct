@@ -150,7 +150,8 @@ def test_the_plan_works_when_nobody_wins_with_a_shot(monkeypatch):
 
 
 def test_a_lob_is_not_judged_by_its_winners(monkeypatch):
-    assert "not meant to win the point" in run("player_shots", {"player": "P1"})["about_lobs"]
+    about = run("player_shots", {"player": "P1"})["about_lobs"]
+    assert "not meant to win the point" in about and "does not record those errors" in about
     shot = {"shots": 900, "error_pct": 0.0, "error_vs_average": None, "winner_pct": 8.0,
             "all_players_winner_pct": 4.0}
     shots = [{**shot, "shot_type": "forehand_lob"}, {**shot, "shot_type": "smash"}]

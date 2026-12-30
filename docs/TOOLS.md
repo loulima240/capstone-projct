@@ -42,7 +42,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
   `all_players_winner_pct` for comparison, and `error_vs_average` (the player's error rate over
   everyone's). The code also picks `weakest_shot`, the highest `error_vs_average` among the shots hit
   at least 20 times, as the Players page does, and `most_errors_in_total`, the shot with the most errors.
-  `about_lobs` tells the coach not to judge a lob by its winners: it is played to push the opponents back.
+  `about_lobs` tells the coach not to judge a lob by its winners: it is played to push the opponents back,
+  and the data does not record the errors on lobs, so 0 errors does not mean that they are safe.
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
   tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
 

@@ -122,9 +122,10 @@ def unknown_player(player):
 # player_shots returns this with the numbers, because a lob is good or bad for a different reason than the
 # other shots.
 LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so that the pair can take the "
-        "net. Do not judge lobs by their winners. No player has errors on lobs in this data, so zero errors "
-        "is not a strength. These numbers do not show if a lob worked: say so, and give general advice (high "
-        "and deep, then move to the net together).")
+        "net. Do not judge lobs by their winners. Players do miss lobs, often into the glass, but this data "
+        "does not record those errors: 0 errors does not mean that the lobs are safe, so do not call it a "
+        "strength. These numbers do not show if a lob worked: say so, and give general advice (high and deep, "
+        "then move to the net together).")
 
 
 def report_order(args):
@@ -172,7 +173,7 @@ def player_shots(args):
     # Below 1 means that the player makes fewer errors than the average player on this shot. The highest
     # value is their worst shot, compared with their own other shots.
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
-    ratio = ratio.astype(object).where(ratio.notna(), None)  # no ratio if nobody makes errors (lobs)
+    ratio = ratio.astype(object).where(ratio.notna(), None)  # no ratio if no errors are recorded (lobs)
     speed = speed.astype(object).where(speed.notna(), None)  # no speed if none was measured
     table = table.round(1).assign(error_vs_average=ratio, avg_ball_speed_kmh=speed)
     table = table.sort_values("shots", ascending=False).reset_index()
