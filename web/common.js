@@ -13,6 +13,11 @@ const nice = (t) => t.replaceAll("_", " ");
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" });
 const PAGES = ["Home", "Players", "Matches", "Club", "Coach", "Results", "Profile"];
+// At the top, these pages are behind a button with the name of the group, each with a few words about it.
+const GROUPS = {
+  Stats: { Players: "How each player plays", Matches: "Every match, shot by shot" },
+  Play: { Club: "Find a game and a partner", Results: "Save the score from a photo" },
+};
 const ALL = [...PAGES, "About", "Privacy", "Terms"];  // the last three don't fit at the top, so they are in the phone menu and at the end
 
 // A player as a circle with their initials, and a court on its side to put players on.
@@ -28,12 +33,16 @@ const SEATS = [["left", 24, 27], ["right", 24, 73], ["left", 76, 73], ["right", 
 
 const LENS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>';
 const links = (here, pages = PAGES) => pages.map((p) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p}</button>`).join("");
+const PERSON = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="6.5" r="3.7"/><path d="M3 17.5c.8-3.4 3.5-5 7-5s6.2 1.6 7 5"/></svg>';
+const group = (name, here) => `<div class="group"><button data-group aria-expanded="false" ${here in GROUPS[name] ? 'class="within"' : ""}>${name}</button>
+  <div class="sub" hidden>${Object.entries(GROUPS[name]).map(([p, about]) => `<button data-page="${p}" ${p === here ? 'aria-current="page"' : ""}>${p}<small>${about}</small></button>`).join("")}</div></div>`;
 const report = '<button data-report>Report a problem</button>';  // opens the window of feedback.js
 
-// The menu stays at the top while the page scrolls. On a phone the pages are behind the Menu button.
+// The menu stays at the top while the page scrolls. It has Home, the two groups, Coach and the profile. On a phone the pages are behind the Menu button.
 const menu = (here) => `<header class="bar"><button class="logo" data-page="Home"><i></i>PadelBuddy</button>
-  <nav>${links(here)}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
+  <nav>${links(here, ["Home"])}${group("Stats", here)}${group("Play", here)}${links(here, ["Coach"])}</nav><button class="search" data-find aria-label="Find a player">${LENS}<span>Find a player</span></button>
   ${signedIn || here === "Welcome" || here === "Friend" ? "" : '<button class="lime join" data-page="Welcome">Join</button>'}
+  <button class="myself" data-page="Profile" aria-label="Profile" title="Profile" ${here === "Profile" ? 'aria-current="page"' : ""}>${PERSON}</button>
   <button class="burger" aria-expanded="false">Menu</button>${helpButton(here)}<div class="sheet" hidden><nav>${links(here, ALL)}${report}</nav></div></header>`;
 
 const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i></i>PadelBuddy</div>
@@ -166,6 +175,13 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const bar = root.querySelector(".bar"), burger = root.querySelector(".burger"), sheet = root.querySelector(".sheet");
   if (!bar) return () => { stop?.(); rest(); };
   burger.onclick = () => { sheet.hidden = !sheet.hidden; burger.textContent = sheet.hidden ? "Menu" : "Close"; burger.setAttribute("aria-expanded", !sheet.hidden); bar.classList.toggle("open", !sheet.hidden); };
+  const groups = [...root.querySelectorAll("[data-group]")];
+  const unfold = (chosen) => groups.forEach((b) => { const open = b === chosen && b.nextElementSibling.hidden; b.nextElementSibling.hidden = !open; b.setAttribute("aria-expanded", open); });
+  groups.forEach((b) => b.onclick = () => unfold(b));
+  const outside = (e) => { if (!e.composedPath().some((part) => part.classList?.contains("group"))) unfold(); };
+  const escape = (e) => { const open = groups.find((b) => !b.nextElementSibling.hidden); if (e.key === "Escape" && open) { unfold(); open.focus(); } };
+  document.addEventListener("click", outside);
+  document.addEventListener("keydown", escape);
   const scroller = parentElement.host?.closest('[data-testid="stMain"]') || document.scrollingElement;
   const scrolled = () => bar.classList.toggle("on", scroller.scrollTop > 40);
   const slash = (e) => { if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(e.composedPath()[0].tagName)) { e.preventDefault(); findPlayer(root, on.player); } };
@@ -173,7 +189,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   document.addEventListener("keydown", slash);
   scrolled();
   const quit = help(root, parentElement, scroller);
-  return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); };
+  return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); document.removeEventListener("click", outside); document.removeEventListener("keydown", escape); };
 }
 
 // The warning with the cartoon, used in Coach and Results.
