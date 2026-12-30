@@ -10,7 +10,9 @@ jogos       one row per game: date, club, court, minutes, rallies, shots, and th
 jogadores   one row per player in a game: side, distance, speed, share of time per zone
 rallies     one row per rally: duration, number of shots, the team that won the point
             (equipa_ganha: 1 = player1 and player2, 2 = player3 and player4)
-pancadas    one row per shot: who hit it, type, zone, ball speed, winner, error
+pancadas    one row per shot: who hit it, type, zone, ball speed, winner, error, and if the
+            opponents hit the next shot from the back (adversario_atras, empty if there is no next
+            shot or we don't know its zone)
 
 Rallies and shots have almost a million rows together, which is too much to load in the app.
 MongoDB does the counting instead, and save_totals() saves the results in two collections that
@@ -19,7 +21,8 @@ These are the two totals:
 
 pontos             one row per game and team: the points it won
 pancadas_por_tipo  one row per game, player and shot type: shots, errors, winners, and the
-                   sum and count of the ball speeds that were measured
+                   sum and count of the ball speeds that were measured. respostas counts the next
+                   shots of the opponents, and respostas_atras the ones hit from the back
 
 If rallies or pancadas change, save the totals again with:  uv run python -m padelbuddy.data save
 
@@ -53,7 +56,9 @@ SHOTS = [{"$group": {"_id": {"relatorio": "$relatorio", "jogador": "$jogador", "
                      # A third of the shots have no ball speed (empty or NaN), so we only use the others.
                      "velocidade_total": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]},
                                                              "$velocidade_bola_kmh", 0]}},
-                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}}}},
+                     "com_velocidade": {"$sum": {"$cond": [{"$gt": ["$velocidade_bola_kmh", 0]}, 1, 0]}},
+                     "respostas": {"$sum": {"$cond": [{"$in": ["$adversario_atras", [True, False]]}, 1, 0]}},
+                     "respostas_atras": {"$sum": {"$cond": ["$adversario_atras", 1, 0]}}}},
          *FLAT]
 TOTALS = {"pontos": ("rallies", POINTS), "pancadas_por_tipo": ("pancadas", SHOTS)}
 
@@ -94,6 +99,7 @@ def from_file():
     shots = raw["pancadas"].groupby(["relatorio", "jogador", "pancada"]).agg(
         pancadas=("erro", "size"), erros=("erro", "sum"), winners=("winner", "sum"),
         velocidade_total=("velocidade_bola_kmh", "sum"), com_velocidade=("velocidade_bola_kmh", "count"),
+        respostas=("adversario_atras", "count"), respostas_atras=("adversario_atras", "sum"),
     ).reset_index()
     return {"jogos": raw["jogos"], "jogadores": raw["jogadores"],
             "pontos": pontos, "pancadas_por_tipo": shots}

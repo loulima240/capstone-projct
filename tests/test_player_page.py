@@ -14,7 +14,7 @@ SEATS = ["player1", "player2", "player3", "player4"]
 
 def shot(game, player, kind="backhand", zone="back_left", x=-4.0, y=9.0, erro=False, winner=False):
     return {"relatorio": game, "jogador": player, "pancada": kind, "zona": zone, "x": x, "y": y,
-            "erro": erro, "winner": winner, "velocidade_bola_kmh": 50.0}
+            "erro": erro, "winner": winner, "velocidade_bola_kmh": 50.0, "adversario_atras": True}
 
 
 def forget():

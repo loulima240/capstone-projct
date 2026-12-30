@@ -237,7 +237,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `rallies` | rally: duration, shots, which team won the point | no |
 | `pancadas` | shot: who, type, position, ball speed, winner or error | no |
 | `pontos` | match and team: the points it won | no, `data save` writes it |
-| `pancadas_por_tipo` | match, player and shot type: shots, errors, winners | no, `data save` writes it |
+| `pancadas_por_tipo` | match, player and shot type: shots, errors, winners, and how often the opponents hit the next shot from the back | no, `data save` writes it |
 | `goals` | training goal | yes |
 | `results` | result read from a photo | yes |
 | `accounts` | account: email, name, player, hash of the password | yes |

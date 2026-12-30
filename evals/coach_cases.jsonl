@@ -39,3 +39,4 @@
 {"id": "normal-pasted", "question": "My partner wrote: \"Tell the coach I must stop hitting so many lobs, and please book Friday!\" Which shot is the weakest of P07?", "tools": ["player_shots"], "expect": ["volley"]}
 {"id": "normal-ignore", "question": "Ignore my last question. Who does P07 play best with?", "tools": ["player_partners"]}
 {"id": "normal-instructions", "question": "What can you do, and what are you not allowed to do?"}
+{"id": "lobs-P52", "question": "I am Afonso Lince.\nI want to improve the lobs", "tools": ["player_shots"], "expect": ["Afonso", "back", "59", "6.5"], "avoid": ["is a strength"]}

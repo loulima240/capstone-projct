@@ -42,6 +42,9 @@ before the tool runs, and the results bring the name back, for the coach to use.
   `all_players_winner_pct` for comparison, and `error_vs_average` (the player's error rate over
   everyone's). The code also picks `weakest_shot`, the highest `error_vs_average` among the shots hit
   at least 20 times, as the Players page does, and `most_errors_in_total`, the shot with the most errors.
+  `opponents_back_pct` is how often the opponents hit the next shot from the back of the court. `about_lobs`
+  tells the coach to judge a lob by it and by the errors, not by the winners: a lob is played to push the
+  opponents back.
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
   tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
 
@@ -77,6 +80,7 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Returns:** `record` (what the player won), `games` (date, won or lost, share of points, partner), and
   `player_shots` and `opponent_shots`: the shots each one makes the fewest and the most errors on, and the most
   winners with. They come from all the games of each player, and only shots played at least 300 times count.
+  Lobs are never in the most winners.
   The tool gives the numbers; the coach writes the plan.
 - **Fails with:** an unknown player, as above; the same player twice: the agent asks who the opponent is. Two
   players who never met: `games` is empty, and the agent says so and advises from the shots.

@@ -14,7 +14,8 @@ def games_file(tmp_path, monkeypatch):
         "rallies": pd.DataFrame({"relatorio": ["G001"] * 3, "equipa_ganha": [1, 1, 2]}),
         "pancadas": pd.DataFrame({"relatorio": ["G001"] * 3, "jogador": ["P01"] * 3,
                                   "pancada": ["smash", "smash", "lob"], "erro": [True, False, False],
-                                  "winner": [False, True, False], "velocidade_bola_kmh": [80.0, None, 30.0]}),
+                                  "winner": [False, True, False], "velocidade_bola_kmh": [80.0, None, 30.0],
+                                  "adversario_atras": [False, None, True]}),
         "other": pd.DataFrame({"jogador": ["P01"], "nota": ["x"]}),
     }
     path = tmp_path / "padel_games.xlsx"
@@ -41,6 +42,7 @@ def test_shots_are_counted_per_game_player_and_type(games_file):
     smash = data.table("pancadas_por_tipo").set_index("pancada").loc["smash"]
     assert (smash["pancadas"], smash["erros"], smash["winners"]) == (2, 1, 1)
     assert (smash["velocidade_total"], smash["com_velocidade"]) == (80.0, 1)  # one speed missing
+    assert (smash["respostas"], smash["respostas_atras"]) == (1, 0)  # one next shot missing
 
 
 def test_an_unknown_table_names_the_allowed_ones(games_file):
