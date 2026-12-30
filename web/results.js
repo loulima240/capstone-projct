@@ -29,11 +29,11 @@ async function load(file) {
   return { name: "photo.jpg", url: canvas.toDataURL("image/jpeg", .9) };
 }
 
-// A score sheet drawn by us, until there is a photo.
-const SHEET = `<svg viewBox="0 0 520 360" role="img" aria-label="A score sheet"><g fill="#07142e" font-family="Archivo,sans-serif" font-weight="700">
-  <text x="26" y="52" font-size="28" font-weight="800" style="font-stretch:125%">Club tournament</text>
-  ${[["Semi-final", "6-4  3-6  10-7"], ["Final", "7-5  6-4"]].map(([r, s], i) => `<text x="26" y="${126 + i * 104}" font-size="19">${r}</text><text x="494" y="${126 + i * 104}" font-size="24" text-anchor="end" style="white-space:pre">${s}</text>
-  <path d="M26 ${148 + i * 104}h200M26 ${168 + i * 104}h150" stroke="#1456c4" stroke-width="7" stroke-linecap="round" opacity=".35"/><path d="M26 ${192 + i * 104}h468" stroke="#07142e" stroke-width="2"/>`).join("")}</g></svg>`;
+// The example before there is a photo, with a sheet and what the page saves from it. The names are invented.
+const example = (url) => `<figure class="example"><div class="paper"><img src="${esc(url)}" alt="Example: a photo of a club tournament sheet, filled in by hand with the names and the scores"></div>
+  <figcaption><span>Example: what you save for Sofia</span>
+    <div><b>6-4 3-6 10-7</b><small>Won the semi-final with Pedro</small></div><div><b>7-5 6-4</b><small>Won the final with Pedro</small></div></figcaption></figure>`;
+const STEPS = ["<b>Take a photo</b> of the score sheet.", "<b>Check</b> the names and scores the AI read.", "<b>Save it</b> for every player on the sheet."];
 
 const cut = (text) => text.length > 300 ? text.slice(0, 300) + "…" : text;
 const yours = (r, data) => r.player === data.owner || data.visit.includes(r.id);  // Python checks this again
@@ -45,21 +45,22 @@ function render(root, data, on) {
   const all4 = data.name === "*", known = [...data.new_players, ...data.players];  // everyone on the photo, or one player
   const wins = data.saved.filter((r) => r.won).length;
   const problems = data.problems.length ? `<ul class="problems" role="alert">${data.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : "";
-  const picture = !data.file ? SHEET : data.file.url.startsWith("data:image") ? `<img src="${esc(data.file.url)}" alt="The photo you chose">` : `<div class="pdf">${esc(data.file.name)}</div>`;
+  const picture = !data.file ? "" : data.file.url.startsWith("data:image") ? `<img src="${esc(data.file.url)}" alt="The photo you chose">` : `<div class="pdf">${esc(data.file.name)}</div>`;
 
   root.innerHTML = `<div class="pb results">
   <section class="drop">${menu("Results")}
-    <div class="in dropin"><div><h1>${good ? esc(p.event || "Your results") : "From a photo<br>to your history"}</h1>
+    <div class="in dropin"><div><h1>${good ? esc(p.event || "Your results") : p ? "Let's try<br>another photo" : "Save scores<br>from a photo"}</h1>
       ${data.busy ? '<p role="status">Reading the names and the scores. This takes a few seconds.</p>' : good ? `<p>Check what was read before you save. Nothing is saved until you say so.</p><button class="next" data-again>Use another photo</button>`
-        : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
+        : `${p ? "<p>We found no padel results in this one. A photo of a score sheet, a scoreboard or a draw works best.</p>" : `<p>Every match you save makes your history grow.</p><ol class="how">${STEPS.map((t) => `<li><span>${t}</span></li>`).join("")}</ol>`}
       <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.jfif,.bmp,.avif,.pdf"></label>
-      <p class="mind paste">You can also copy a photo and paste it here with Ctrl+V.</p>
+      <p class="mind">Scoreboards and tournament draws work too, even from matches you did not play in.</p>
+      <p class="mind paste">Or copy a photo and paste it here with Ctrl+V.</p>
       <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone. By choosing a file, you confirm that you may share the names on it. <button class="plainb" data-page="Privacy">Privacy</button> <button class="plainb" data-page="Terms">Terms</button></p>`}
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}
       ${p && p.order ? `<div class="order" role="alert"><b>This file has a text that gives orders to the AI.</b><q>${esc(cut(p.order))}</q>
         Nothing saved was deleted or changed. If you did not know about this text, do not trust the file${good ? ", and check every score before you save" : ""}.</div>` : ""}${good ? "" : problems}</div>
     ${data.cartoon ? outCard(data.cartoon, "out-photo", "That photo is out.", "We found no padel results in it. Show us a score sheet, a scoreboard or a tournament draw.")
-      : `<div class="paper ${data.busy ? "reading" : ""}">${picture}</div>`}</div></section>
+      : !data.file ? example(data.example) : `<div class="paper ${data.busy ? "reading" : ""}">${picture}</div>`}</div></section>
 
   ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Whose results do you want to save?</h2>
     <div class="chips" role="group" aria-label="Whose results"><button data-name="*" aria-pressed="${all4}">Everyone on it</button>${p.names.map((n) => `<button data-name="${esc(n)}" aria-pressed="${n === data.name}">${esc(n)}</button>`).join("")}</div>

@@ -97,6 +97,12 @@ def cartoon():
     return "data:image/webp;base64," + base64.b64encode((WEB / "blame.webp").read_bytes()).decode()
 
 
+def example():
+    """Returns web/example_sheet.webp as an address that the page can show, for Results before there is a
+    photo. We made this picture on the computer, and its names are invented."""
+    return "data:image/webp;base64," + base64.b64encode((WEB / "example_sheet.webp").read_bytes()).decode()
+
+
 def component(name):
     # style.css is the last one, and read() reads the others as JavaScript
     order = ("common.js", "help_questions.js", "tours.js", "help.js", "court.js", "account.js", f"{name}.js",

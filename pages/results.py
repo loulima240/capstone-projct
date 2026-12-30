@@ -60,6 +60,7 @@ result = draw.draw("results", {
     "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
     "visit": page["visit"], "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
     "problems": page["problems"],
+    "example": "" if page["file"] else draw.example(),  # the photo of a sheet, until the user chooses theirs
     "cartoon": draw.cartoon() if photo and photo.kind == "not results" else ""}, key="results_page")
 
 if action := result.act:
