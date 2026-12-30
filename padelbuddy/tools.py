@@ -126,6 +126,12 @@ LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so t
         "error_pct, the lobs that the player missed, and opponents_back_pct, how often the opponents hit "
         "the next shot from the back of the court: compare it with all players, and with the player's own "
         "forehand and backhand. The data does not show if the pair then reached the net.")
+SERVE = ("On the serve, a winner is called an ace. Say aces, not winners. An error on the serve is a double "
+         "fault: both serves were missed and the point was lost. The data does not show the first serves "
+         "that were missed, or where the serve landed. There is no average serve speed of all players to "
+         "compare with. If error_vs_average is above 1, give this general advice: a missed first serve does "
+         "not lose the point, only missing both does, so after missing the first, hit the second with less "
+         "risk.")
 
 
 def report_order(args):
@@ -191,7 +197,7 @@ def player_shots(args):
             "last_game": games["data"].max().date(),
             "weakest_shot": weak[0]["shot_type"] if weak else None,
             "most_errors_in_total": most["shot_type"] if most["errors"] else None,
-            "about_lobs": LOBS, "shots": rows}
+            "about_lobs": LOBS, "about_serve": SERVE, "shots": rows}
 
 
 def player_movement(args):

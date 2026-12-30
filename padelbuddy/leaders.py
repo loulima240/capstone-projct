@@ -7,7 +7,7 @@ METRICS = {
     "points": ("Points won", "%", 1),
     "matches": ("Matches won", "%", 0),
     "winners": ("Winners per error", "", 2),
-    "distance": ("Metres per minute of rally", " m", 1),
+    "distance": ("Metres run per minute of play", " m", 1),
 }
 
 

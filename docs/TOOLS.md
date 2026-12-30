@@ -44,7 +44,7 @@ before the tool runs, and the results bring the name back, for the coach to use.
   at least 20 times, as the Players page does, and `most_errors_in_total`, the shot with the most errors.
   `opponents_back_pct` is how often the opponents hit the next shot from the back of the court. `about_lobs`
   tells the coach to judge a lob by it and by the errors, not by the winners: a lob is played to push the
-  opponents back.
+  opponents back. `about_serve` tells it to call a winner on the serve an ace.
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
   tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
 
