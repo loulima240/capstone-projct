@@ -152,7 +152,7 @@
 .track u{position:absolute;top:-7px;bottom:-7px;width:3px;background:currentColor}
 .row em{font-style:normal;font-size:24px;font-weight:800;font-stretch:115%;letter-spacing:-.03em;text-align:right}
 .none{grid-column:2/-1;text-align:right}
-.how{margin-top:clamp(56px,7vw,104px)}.pb .how h2{font-size:clamp(30px,3.6vw,54px)}.how h3{margin-top:32px}.how .chips{margin:14px 0 0}
+.playing{margin-top:clamp(56px,7vw,104px)}.pb .playing h2{font-size:clamp(30px,3.6vw,54px)}.playing h3{margin-top:32px}.playing .chips{margin:14px 0 0}
 .head{display:flex;justify-content:space-between;font-size:15px;padding:0 18px 12px;gap:16px}
 
 /* season */
