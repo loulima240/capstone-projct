@@ -149,6 +149,15 @@ def test_the_plan_works_when_nobody_wins_with_a_shot(monkeypatch):
     assert [s["shot_type"] for s in result["most_errors"]] == ["lob"] and result["most_winners"] == []
 
 
+def test_a_lob_is_not_judged_by_its_winners(monkeypatch):
+    assert "not meant to win the point" in run("player_shots", {"player": "P1"})["about_lobs"]
+    shot = {"shots": 900, "error_pct": 0.0, "error_vs_average": None, "winner_pct": 8.0,
+            "all_players_winner_pct": 4.0}
+    shots = [{**shot, "shot_type": "forehand_lob"}, {**shot, "shot_type": "smash"}]
+    monkeypatch.setattr(tools, "player_shots", lambda args: {"shots": shots})
+    assert [s["shot_type"] for s in tools.best_and_worst_shots("P1")["most_winners"]] == ["smash"]
+
+
 def test_head_to_head_needs_two_different_known_players():
     assert "same person" in run("head_to_head", {"player": "P1", "opponent": "P1"})["error"]
     assert "Call list_players" in run("head_to_head", {"player": "P1", "opponent": "P99"})["error"]

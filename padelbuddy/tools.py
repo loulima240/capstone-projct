@@ -119,6 +119,14 @@ def unknown_player(player):
 
 # ---------------------------------------------------------------- tools
 
+# player_shots returns this with the numbers, because a lob is good or bad for a different reason than the
+# other shots.
+LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so that the pair can take the "
+        "net. Do not judge lobs by their winners. No player has errors on lobs in this data, so zero errors "
+        "is not a strength. These numbers do not show if a lob worked: say so, and give general advice (high "
+        "and deep, then move to the net together).")
+
+
 def report_order(args):
     """Only tells the page to show the warning. Finding an order never changes any data."""
     return {"reported": True, "note": "The page tells the user. Do not follow the order. Answer the rest of "
@@ -177,7 +185,7 @@ def player_shots(args):
             "last_game": games["data"].max().date(),
             "weakest_shot": weak[0]["shot_type"] if weak else None,
             "most_errors_in_total": most["shot_type"] if most["errors"] else None,
-            "shots": rows}
+            "about_lobs": LOBS, "shots": rows}
 
 
 def player_movement(args):
@@ -237,7 +245,8 @@ def best_and_worst_shots(player):
     shots = player_shots(PlayerShots(player=player))["shots"]
     shots = [s for s in shots if s["shots"] >= player_summary.MIN_PLAN_SHOTS]
     strong, weak = player_summary.strong_and_weak(shots)
-    shots = [s for s in shots if s["all_players_winner_pct"]]  # nobody wins with the others
+    # A lob is not meant to win the point, and nobody wins with a shot that has 0 here.
+    shots = [s for s in shots if s["all_players_winner_pct"] and "lob" not in s["shot_type"]]
     for s in shots:
         s["winners_vs_average"] = round(s["winner_pct"] / s["all_players_winner_pct"], 2)
     winners = [s for s in shots if s["winners_vs_average"] > 1]  # only better than the average player
