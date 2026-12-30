@@ -128,6 +128,10 @@ Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes
 [`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and what
 we changed.
 
+[`notebooks/playing_styles.ipynb`](notebooks/playing_styles.ipynb) already has its results, so it can be read on GitHub.
+To run it again, install its libraries with `uv sync --group notebooks`. It reads the games like the app does. The app
+doesn't need these libraries.
+
 Several modules can also be tried alone in the terminal, for example `uv run python -m padelbuddy.agent` to talk to
 the coach. The last lines of each file say how.
 
@@ -157,6 +161,7 @@ What happens when somebody writes to the coach:
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
 | `padelbuddy/evaluate.py`, `evaluate_photos.py`, `evals/` | The evaluations of the coach and of the reading of photos, and their results |
+| `notebooks/playing_styles.ipynb` | An analysis outside the app, which groups the players by how they play (clustering) |
 | `tests/` | The tests |
 
 More detail:
