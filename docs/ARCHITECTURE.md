@@ -205,6 +205,10 @@ Everyone can look. To write, a person signs in, and what they write is always in
 
 `accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
 
+- **The terms of use** are accepted before the account exists: with a box in the form, or on the Agree page for someone
+  new from Google. `accounts.py` refuses to sign up without it, not only the page. We save the version and the date. If
+  `TERMS` changes, or the account is from before the terms, the person is asked when they come back. Until they accept
+  they are like a visitor without an account, so no page has to check it.
 - **Passwords.** Only a scrypt hash is saved, with a salt of its own. After five wrong passwords in a row, the account
   waits five minutes.
 - **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
@@ -243,7 +247,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `pancadas_por_tipo` | match, player and shot type: shots, errors, winners, and how often the opponents hit the next shot from the back | no, `data save` writes it |
 | `goals` | training goal | yes |
 | `results` | result read from a photo | yes |
-| `accounts` | account: email, name, player, hash of the password | yes |
+| `accounts` | account: email, name, player, hash of the password, version of the terms accepted and when | yes |
 | `sessions` | browser signed in: hash of the token, until when | yes |
 | `club_people` | player in Club: side, free times, what they look for | yes |
 | `club_games` | open game: day, time, place, four seats | yes |
@@ -323,7 +327,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
 | Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About and Privacy |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
 
 ## Testing
 

@@ -13,7 +13,7 @@ const nice = (t) => t.replaceAll("_", " ");
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const month = (m) => new Date(m + "-15").toLocaleString("en", { month: "short" });
 const PAGES = ["Home", "Players", "Matches", "Club", "Coach", "Results", "Profile"];
-const ALL = [...PAGES, "About", "Privacy"];  // the last two don't fit at the top, so they are in the phone menu and at the end
+const ALL = [...PAGES, "About", "Privacy", "Terms"];  // the last three don't fit at the top, so they are in the phone menu and at the end
 
 // A player as a circle with their initials, and a court on its side to put players on.
 const fullName = (player) => people[player] || player;

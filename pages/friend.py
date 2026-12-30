@@ -10,6 +10,7 @@ from web import draw, visitor
 
 st.session_state.welcomed = True  # this is their first page, so Home doesn't send them to Welcome
 code = st.query_params.get("code") or st.session_state.get("friend_code")
+st.session_state.friend_code = code  # agree.py comes back here, and the address loses the code on the way
 account = visitor.account()
 me, host = account["player"] if account else None, friends.host(code)
 new = bool(account and st.session_state.account.get("new"))  # they still have the first steps to do

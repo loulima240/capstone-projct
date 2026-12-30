@@ -79,3 +79,12 @@ def test_only_a_new_account_goes_from_a_friends_link_to_the_steps(drawn):
         page.run()
         assert not page.exception
         assert drawn["friend"]["state"] == "friends" and drawn["friend"]["new"] == new
+
+
+def test_who_has_to_accept_the_terms_sees_that_page_first(drawn):
+    account = accounts.sign_up(ANA)
+    app = AppTest.from_file(APP, default_timeout=30)
+    app.session_state["waiting"] = {**account, "terms": None}
+    app.run()
+    assert not app.exception
+    assert drawn["agree"]["known"] and "home" not in drawn and "welcome" not in drawn

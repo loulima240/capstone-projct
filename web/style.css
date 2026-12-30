@@ -510,6 +510,13 @@
 .privacy ul{margin-top:20px;padding-left:22px}.privacy li{margin-top:8px}.privacy a{color:inherit;font-weight:700}
 .pb .drop .mind{font-size:15px;margin:22px 0 0}.pb .drop .paste{margin-top:14px}@media(hover:none){.pb .drop .paste{display:none}}.mind .plainb{padding:0;font-size:inherit}.account .private{padding:0;font-size:inherit;color:inherit}
 @media(max-width:700px){.privacy dl div{grid-template-columns:minmax(0,1fr)}}
+.privacy p .plainb{padding:0;font-size:inherit;font-weight:700}
+/* the box to accept the terms, in the window to create an account and on its own page */
+.pb label.agreed{display:flex;gap:14px;align-items:flex-start;margin-top:24px;font-weight:400;line-height:1.4;cursor:pointer}.agreed a{color:inherit;font-weight:700}
+.pb .agreed input[type=checkbox]{flex:none;width:24px;height:24px;margin:0;padding:0;accent-color:var(--ball);color-scheme:light;appearance:auto;cursor:pointer}.pb .agreed input[type=checkbox]:focus-visible{outline:3px solid #fff!important;outline-offset:3px}
+.agree{min-height:100vh;display:flex;flex-direction:column;padding:26px max(5vw,16px) 48px;color:#fff;background:radial-gradient(90% 80% at 68% 45%,#1456c4,#0a2f78 60%,#07142e)}
+.agree form{width:min(720px,100%);margin:auto 0}.agree h1{font-size:clamp(40px,6vw,88px);font-weight:900;letter-spacing:-.06em}.agree p{margin-top:24px;font-size:20px;max-width:46ch}
+.agree .does{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.agree .does button{font-size:19px;padding:15px 30px}.agree small{display:block;margin-top:24px;font-size:15px;color:#dbe6ff;max-width:56ch}.agree small a{color:inherit}
 /* the window to report a problem */
 .report{box-sizing:border-box;width:min(760px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);margin:auto;border:0;padding:26px 34px 28px;overflow:auto;border-radius:22px;box-shadow:0 24px 60px #07142e66}.report[open]{animation:helpin .35s cubic-bezier(.16,1,.3,1) both}
 .report::backdrop{background:#07142ed1}.pb.report :focus-visible{outline-color:var(--court)}.pb.report h2{font-size:29px;padding-right:52px}.report [hidden]{display:none}

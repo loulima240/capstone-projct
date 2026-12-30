@@ -28,12 +28,16 @@ PAGES = [
     st.Page("pages/friend.py", title="Friend", icon=":material/person_add:"),
     st.Page("pages/about.py", title="About", icon=":material/info:"),
     st.Page("pages/privacy.py", title="Privacy", icon=":material/shield:"),
+    st.Page("pages/terms.py", title="Terms", icon=":material/gavel:"),
+    st.Page("pages/agree.py", title="Agree", icon=":material/check_box:"),
 ]
 
 try:
     visitor.arrive()
     visitor.here()
     page = st.navigation(PAGES)
+    if st.session_state.get("waiting") and page.title not in ("Agree", "Terms", "Privacy"):
+        st.switch_page("pages/agree.py")  # they have to accept the terms before they enter
     feedback.window(page.title)
     page.run()
 except PyMongoError as error:  # can happen on any page, when it loads or saves data

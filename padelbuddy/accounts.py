@@ -7,12 +7,14 @@ import datetime
 import hashlib
 import hmac
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, StringConstraints, ValidationError
 
 from padelbuddy import names, store
 
+# The version of the terms in web/terms.js. When it changes, everybody who has an account is asked again.
+TERMS = "30 December 2026"
 STAYS = datetime.timedelta(days=30)
 WRONG = 5  # wrong passwords in a row before the account has to wait
 WAIT = datetime.timedelta(minutes=5)
@@ -20,7 +22,8 @@ WAIT = datetime.timedelta(minutes=5)
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=200,
                                          pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")]
 WORDS = {"name": "A name has 3 to 40 letters.", "email": "Check the email address.",
-         "password": "A password has 8 to 100 characters."}
+         "password": "A password has 8 to 100 characters.",
+         "agree": "To create an account, accept the terms of use."}
 
 
 class SignIn(BaseModel):
@@ -30,6 +33,7 @@ class SignIn(BaseModel):
 
 class SignUp(SignIn):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=40)]
+    agree: Literal["yes"]  # the box in the form
 
 
 class Problem(Exception):
@@ -71,6 +75,30 @@ def new_session(email):
     return token
 
 
+# ---------------------------------------------------------------- the terms of use
+
+def accepted():
+    """Returns what we save when a person accepts the terms, which is the version and the date."""
+    return {"terms": TERMS, "terms_at": now()}
+
+
+def has_agreed(account):
+    """Checks if this person accepted the terms as they are now. The accounts from before the terms
+    existed have nothing saved, so they are asked too."""
+    return account.get("terms") == TERMS
+
+
+def agree(account):
+    """The person has an account and now accepts the terms."""
+    accounts = store.make_accounts()
+    known = accounts.by_email(account["email"])
+    if known is None:
+        raise Problem("This account was deleted.")
+    yes = accepted()
+    accounts.change(account["email"], yes)
+    return {**known, **yes}
+
+
 # ---------------------------------------------------------------- signing up and in
 
 def name_taken(name):
@@ -88,10 +116,11 @@ def name_taken(name):
 
 def create(email, name, password):
     """Creates an account. If a player of the games data has that name, the account is that player. If
-    not, it is a new player with that name."""
+    not, it is a new player with that name. We only call this after the person accepted the terms."""
     player = names.code(name)
     name = names.name(player)
-    account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0}
+    account = {"email": email, "name": name, "player": player, "password": password, "wrong": 0,
+               **accepted()}
     if not store.make_accounts().add(account):
         raise Problem("There is already an account with this email. Sign in instead.")
     store.make_club().save_person(player, {})
@@ -119,8 +148,13 @@ def sign_in(fields):
     return account
 
 
+def exists(email):
+    return store.make_accounts().by_email(email.lower()) is not None
+
+
 def with_google(email, name):
-    """Google already checked who this is. If it is the first time, we create the account."""
+    """Google already checked who this is. If it is the first time, we create the account, and visitor.py
+    asks the person to accept the terms before that."""
     email, accounts = email.lower(), store.make_accounts()
     account = accounts.by_email(email)
     if account and account["password"]:

@@ -54,7 +54,7 @@ function render(root, data, on) {
         : `<p>${p ? "<b>This does not look like padel results.</b> Try another photo." : "Upload a photo or PDF of any match or tournament sheet, even one you did not play in. An AI reads it, and you check it before it is saved."}</p>
       <label class="lime up">Choose a photo or PDF<input id="pb-file" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.jfif,.bmp,.avif,.pdf"></label>
       <p class="mind paste">You can also copy a photo and paste it here with Ctrl+V.</p>
-      <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone, so make sure the people on it do not mind. <button class="plainb" data-page="Privacy">Privacy</button></p>`}
+      <p class="mind">The file is sent to Anthropic, the AI that reads it, and we do not keep it. What you save can be seen by everyone. By choosing a file, you confirm that you may share the names on it. <button class="plainb" data-page="Privacy">Privacy</button> <button class="plainb" data-page="Terms">Terms</button></p>`}
       ${p && p.problems.length ? `<ul class="problems">${p.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : ""}
       ${p && p.order ? `<div class="order" role="alert"><b>This file has a text that gives orders to the AI.</b><q>${esc(cut(p.order))}</q>
         Nothing saved was deleted or changed. If you did not know about this text, do not trust the file${good ? ", and check every score before you save" : ""}.</div>` : ""}${good ? "" : problems}</div>
