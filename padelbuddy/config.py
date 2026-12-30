@@ -17,8 +17,8 @@ LANGFUSE_TRACING_ENVIRONMENT  a name; default                   a tag on every t
 TRACE_CONTENT                 true, false; false                true also saves what the user, the
                                                                 model and the tools wrote
 
-These are set in the code below: EFFORT, MAX_TOKENS, FILE_MAX_TOKENS, MAX_ROUNDS, MAX_TEXT, MAX_FILE,
-MAX_RETRIES, APP_NAME, CONTACT, UNTIL, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
+These are set in the code below: EFFORT, CHECK_EFFORT, MAX_TOKENS, FILE_MAX_TOKENS, MAX_ROUNDS, MAX_TEXT,
+MAX_FILE, MAX_RETRIES, APP_NAME, CONTACT, UNTIL, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
 """
 
 import logging
@@ -47,6 +47,7 @@ API_KEY = os.getenv("ANTHROPIC_API_KEY")
 MODEL = os.getenv("MODEL") or "claude-haiku-5-5"  # an empty MODEL= line also uses the default
 
 EFFORT: Literal["low", "medium", "high"] = "medium"  # how much the model thinks before it answers
+CHECK_EFFORT: Literal["low", "medium", "high"] = "low"  # for the check of each answer, which is simpler
 MAX_TOKENS = 4096  # for the thinking and the answer together
 FILE_MAX_TOKENS = 16000  # more tokens to read a file, because a draw with 31 matches gives a long answer
 MAX_ROUNDS = 8  # how many times the model can call tools for one message

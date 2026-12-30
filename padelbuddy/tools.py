@@ -18,7 +18,18 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, ValidationError
 
-from padelbuddy import club_page, config, data, features, names, player_summary, store, styles, tracing
+from padelbuddy import (
+    club_page,
+    config,
+    data,
+    features,
+    names,
+    player_summary,
+    scope,
+    store,
+    styles,
+    tracing,
+)
 
 # ---------------------------------------------------------------- arguments
 
@@ -341,6 +352,10 @@ def add_goal(args):
         tracing.tool_failed("invalid_arguments")
         return {"error": f"The goal is too long: at most {config.MAX_TEXT} letters. Nothing was saved. "
                          "Write it in one short sentence."}
+    # A goal stays on the page, so it is checked like an answer, or it could be used to write anything there.
+    if scope.replacement(f"A training goal: {args.goal}"):
+        tracing.tool_failed("off_topic")
+        return {"error": "Nothing was saved: a goal has to be about padel."}
     # The ids come from a counter and are never used twice, so repeating a delete can't remove a newer
     # goal.
     row = store.make_goals().add_goal({"player": args.player, "goal": args.goal,

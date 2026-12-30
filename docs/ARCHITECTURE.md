@@ -17,6 +17,7 @@ flowchart TB
         page["*_page.py, report.py, accounts.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
+        scope["scope.py<br/>is the answer about padel?"]
         stats["features.py, *_summary.py, leaders.py, styles.py<br/>statistics"]
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
@@ -42,6 +43,10 @@ flowchart TB
     page --> store
     agent --> prompts
     agent --> llm
+    agent --> scope
+    run --> scope
+    scope --> llm
+    scope --> prompts
     agent --> run
     docs --> schemas
     docs --> prompts
@@ -63,7 +68,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `scope.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | Talk to the model. Only `llm.py` imports the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -110,12 +115,20 @@ sequenceDiagram
     T-->>A: shots, errors and averages
     A->>L: the result
     L-->>A: the answer, with no more calls
+    A->>L: only the answer: is it about padel?
+    L-->>A: yes
     A-->>P: the answer
     P-->>U: answer, charts and the tools used
 ```
 
 - **The model chooses the tools.** It can call several, one after another. The loop in `agent.py` stops when a
   reply holds no call, or after `MAX_ROUNDS` (8) rounds.
+- **Only padel.** The instruction says that the coach helps with padel and nothing else, whoever asks and for whatever
+  reason. A good story can still convince a model, so `scope.py` sends every answer to a second request before it is
+  shown. That request reads only the answer and never the user's message, so a threat or an important job in the
+  message can't reach it. An answer about something else is replaced by a fixed sentence, and the model forgets it. If
+  the check fails, nothing is shown. The same check runs before a goal is saved. It is still a model that decides, so a
+  very well hidden text could pass, and a good answer could be stopped by mistake.
 - **Limits on what is sent.** The AI is paid by what it reads. A message has at most `MAX_TEXT` (20000) letters and a
   photo or PDF at most `MAX_FILE` (10 MB). Above that, the page says so and nothing is sent.
 - **The numbers come from code.** The tools compute the statistics with pandas. The model chooses what matters
@@ -344,7 +357,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 45 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 62 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
   a report is a false alarm and the question fails.
