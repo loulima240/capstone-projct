@@ -18,7 +18,7 @@ TRACE_CONTENT                 true, false; false                true also saves 
                                                                 model and the tools wrote
 
 These are set in the code below: EFFORT, MAX_TOKENS, FILE_MAX_TOKENS, MAX_ROUNDS, MAX_TEXT, MAX_FILE,
-MAX_RETRIES, APP_NAME, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
+MAX_RETRIES, APP_NAME, CONTACT, UNTIL, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
 """
 
 import logging
@@ -57,6 +57,8 @@ MAX_RETRIES = 2  # the SDK already retries 429 and 5xx errors
 # app
 
 APP_NAME = "PadelBuddy"
+CONTACT = "20241710@novaims.unl.pt"  # for questions about personal data, in Privacy and Terms
+UNTIL = "31 July 2027"  # when everything that people wrote is deleted, at the latest
 DATA_DIR = ROOT / "data"  # the folder with the files, used when MONGODB_URI is not set
 GAMES_FILE = DATA_DIR / "padel_games.xlsx"  # the games data
 MONGODB_URI = os.getenv("MONGODB_URI", "")

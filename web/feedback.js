@@ -5,8 +5,8 @@
 
 const KINDS = { problem: ["Something is broken", "What happened?", "What did you do, and what did you expect to see?"],
   idea: ["I have an idea", "What is your idea?", "What would you like the site to do?"] };
-// The site never shows the names Welcome and Friend, so the list says what those pages are for.
-const SAID = { Welcome: "Sign up or sign in", Friend: "The link of a friend" };
+// The site never shows the names Welcome, Friend and Agree, so the list says what those pages are for.
+const SAID = { Welcome: "Sign up or sign in", Friend: "The link of a friend", Agree: "Accept the terms" };
 const option = (p) => `<option value="${p}">${SAID[p] || p}</option>`;
 
 function create(data) {

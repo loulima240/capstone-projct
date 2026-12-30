@@ -310,7 +310,7 @@ class FileAccounts(JsonFile):
     def read(self):
         data = super().read()  # the dates are text in the file, and we turn them back into dates
         for row in data["accounts"] + data["sessions"]:
-            for key in {"wrong_at", "until"} & row.keys():
+            for key in {"wrong_at", "until", "terms_at"} & row.keys():
                 row[key] = datetime.datetime.fromisoformat(row[key])
         return data
 

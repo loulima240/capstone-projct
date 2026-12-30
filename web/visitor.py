@@ -2,6 +2,8 @@
 Who is visiting, if they are signed in and which player they are. The rules are in accounts.py. This file
 saves the answer in st.session_state for the pages: `account` (None if nobody signed in), `me` (the player
 that the pages open on) and `token` (what the browser has to keep, or empty if it has to forget it).
+Someone who still has to accept the terms is in `waiting`, and not in `account`. Until they accept, they are
+like a visitor without an account, and app.py opens the page that asks them (pages/agree.py).
 """
 import datetime
 
@@ -24,12 +26,18 @@ def google_ready():
 def arrive():
     """Runs every time the app runs. It signs in the people who come back from Google's page."""
     known = st.user.get("is_logged_in") and st.user.get("email_verified")
-    if known and not st.session_state.get("account"):
+    if not known or st.session_state.get("account") or st.session_state.get("waiting"):
+        return
+    if accounts.exists(st.user.email):
         enter(accounts.with_google(st.user.email, st.user.get("name")))
+    else:  # we only create the account after they accept the terms
+        st.session_state.waiting = {"email": st.user.email, "name": st.user.get("name")}
 
 
 def for_the_page():
-    return {"account": bool(st.session_state.get("account")), "token": st.session_state.get("token")}
+    # someone in `waiting` counts as an account here, so that the browser doesn't send its token again
+    known = st.session_state.get("account") or st.session_state.get("waiting")
+    return {"account": bool(known), "token": st.session_state.get("token")}
 
 
 def back(key):
@@ -48,10 +56,24 @@ def back(key):
 
 
 def enter(account, token=None):
-    st.session_state.account = account
     if token:
         st.session_state.token = token
+    if not accounts.has_agreed(account):
+        st.session_state.waiting = account
+        return
+    st.session_state.account, st.session_state.waiting = account, None
     become(account["player"], recorded=account["player"] in names.NAMES)
+
+
+def agree():
+    """The person in `waiting` accepted the terms, so now they enter. Someone new, from Google, gets their
+    account here."""
+    person = st.session_state.waiting
+    try:
+        known = "player" in person
+        enter(accounts.agree(person) if known else accounts.with_google(person["email"], person["name"]))
+    except accounts.Problem:  # the account was deleted in another tab
+        leave()
 
 
 def account():
@@ -86,7 +108,7 @@ def news_due():
 
 def join(action):
     """Handles the form of account.js, to sign up, sign in or go to Google. Returns a message for the page
-    if something is wrong, or None when the person is signed in."""
+    if something is wrong, or None when the person is signed in, or only has to accept the terms."""
     if action["do"] == "google":
         st.login()
         st.stop()
@@ -108,7 +130,7 @@ def leave():
         st.session_state.here_at = None
     if token := st.session_state.get("token"):
         accounts.sign_out(token)
-    st.session_state.account, st.session_state.token = None, ""
+    st.session_state.account, st.session_state.waiting, st.session_state.token = None, None, ""
     become(None, recorded=False)
     if st.user.get("is_logged_in"):
         st.logout()

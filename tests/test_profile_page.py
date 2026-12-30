@@ -49,9 +49,11 @@ def test_a_new_player_has_only_their_results():
     ("Rita Nova", ["P02"]),  # P01 belongs to the other account
     (None, ["P01", "P02"])])
 def test_only_who_has_no_recorded_player_yet_can_choose(name, wants, monkeypatch):
-    accounts.sign_up({"email": "first@mail.pt", "name": "Lourenço Lima", "password": "long password"})
+    accounts.sign_up({"email": "first@mail.pt", "name": "Lourenço Lima", "password": "long password",
+                      "agree": "yes"})
     if name == "Rita Nova":
-        accounts.sign_up({"email": "rita@mail.pt", "name": name, "password": "long password"})
+        accounts.sign_up({"email": "rita@mail.pt", "name": name, "password": "long password",
+                      "agree": "yes"})
     email = {"Lourenço Lima": "first@mail.pt", "Rita Nova": "rita@mail.pt"}.get(name)
     account = email and store.make_accounts().by_email(email)
     listed = {"players": [{"player": "P01"}, {"player": "P02"}], "new_players": []}
