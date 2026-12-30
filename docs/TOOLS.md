@@ -167,9 +167,9 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## Tool logs
 
-Three real conversations with the coach in the terminal, on 28 December 2026, with `claude-haiku-5-5`, commit `d97526b`
-and the games in MongoDB. The lines in brackets are the calls: the tool, its arguments and what it returned. `...` marks
-where a result or an answer was cut. The answers are as they came, with their mistakes.
+Three real conversations with the coach, recorded on 30 December 2026 with `claude-haiku-5-5`, commit `9666e5b` and the
+games in MongoDB. The goals were in a temporary file. The lines in brackets are the calls: the tool, its arguments and
+what it returned. `...` marks where a result or an answer was cut. The rest of each answer is as it came.
 
 ### Chained calls
 
@@ -183,29 +183,35 @@ you > Who does Marco Pires lose to most, and how can he beat that player?
       "won_points_pct": 49.4}, "opponents": [... {"opponent": "P69", "name": "Ricardo Barros", "games": 10,
       "won_games": 0, "won_points_pct": 40.7, "opponent_level_pct": 54.7}, ...
   [head_to_head] {"player": "P07", "opponent": "P69"} -> {"player": "Marco Pires", "opponent": "Ricardo Barros",
-      "record": {"games": 10, "won_games": 0, "won_points_pct": 40.7}, "games": [...], "player_shots": {...},
-      "opponent_shots": {"fewest_errors": [{"shot_type": "forehand_volley", ... "error_pct": 3.6, ...},
-      {"shot_type": "forehand", ... "error_pct": 3.3, ...}], "most_errors": [{"shot_type": "backhand_volley", ...
-      "error_pct": 7.3, ...
-ai  > Marco Pires, you lose most often to Ricardo Barros: 0 wins in 10 games, with you winning 40.7% of points. ...
+      "record": {"games": 10, "won_games": 0, "won_points_pct": 40.7}, "games": [...], "player_shots": {...
+      "most_errors": [{"shot_type": "forehand_volley", ... "error_pct": 17.6, ... "error_vs_average": 1.69, ...
+      "most_winners": [{"shot_type": "forehand", ... "winner_pct": 10.8, ... "winners_vs_average": 1.42}, ...
+      "opponent_shots": {... "most_errors": [{"shot_type": "backhand_volley", ... "error_pct": 13.0, ...
+      "error_vs_average": 1.27, ... "most_winners": [{"shot_type": "smash", ... "winner_pct": 46.3, ...
+      "avg_ball_speed_kmh": 107.9, ...
+ai  > Marco Pires, you lose to Ricardo Barros most often: 0 wins in 10 games, winning 40.7% of points. ...
 
-      Here is a plan against Ricardo Barros. It is advice based on shot data, not something the games proved.
+      Barros's shot data (from all his recorded games) suggests a plan. This is advice based on those numbers, not
+      something the games proved.
 
-      1. **Aim at his backhand volley.** It is his most-error shot (7.3% errors, about the same as the average
-         player). Put the ball there at the net.
-      2. **Avoid his forehand and forehand volley.** These are his lowest-error shots (3.6% and 3.3%), so forcing
-         them rarely wins you points. ...
-      3. **Use your forehand.** It is your strongest shot: 4.6% errors and winners 1.48 times the average. ...
+      - **Attack his backhand volley.** He errs on it 13.0% of the time, about 1.3 times the average player. Put your
+        volleys to his backhand side at the net.
+      - **Keep the ball low, not high.** He wins 46% of his smashes, at about 108 km/h, so don't give him high balls
+        to smash.
+      - **Finish with your forehand.** It's your strongest attacking shot: 10.8% winners, about 1.4 times the average.
+        Use it when he is forced into backhand volleys.
+      - **Control your own forehand volleys.** You err on them 17.6% of the time, about 1.7 times the average, so don't
+        force them against him.
 ```
 
-The plan follows the data, but point 2 swaps two numbers: the tool gave 3.3% for the forehand and 3.6% for the forehand
-volley. The tools compute the numbers, and the model can still copy one to the wrong place. That is why the page shows
-the tools used next to the answer.
+The numbers in this plan are the ones that the tools gave, some of them rounded. It is not always so: when we recorded
+the same question on 28 December, the coach swapped the percentages of two shots. The tools compute the numbers, and the
+model can still copy one to the wrong place. That is why the page shows the tools used next to the answer.
 
 ### A failure the agent acted on
 
 The code does not exist. The tools return an `error` that names `list_players`. The coach calls it, sees that no code
-fits, and asks instead of inventing an answer.
+fits, and asks instead of inventing an answer. We cut the names of the players saved from photos, which it also listed.
 
 ```text
 you > What should P95 practise?
@@ -214,8 +220,11 @@ you > What should P95 practise?
   [player_movement] {"player": "P95"} -> {"error": "There is no player P95. Nothing was read. Call list_players to see
       the players' codes and names."}
   [list_players] {} -> {"players": [{"player": "P01", "name": "Lourenço Lima", "usual_side": "left", ...
-ai  > I can't find a player P95 in the club's list. The codes run from P01 to P80. Could you check the code or give me
-      the player's name? ...
+ai  > There is no player P95 in the club records, so I can't say what P95 should practise. The recorded players run
+      from P01 to P80, and there are also a few players saved by name from photos only: ...
+
+      Which player do you mean? If you give me a code (for example P07, Marco Pires) or a name from that list, I'll
+      look at their shots and movement and suggest what to work on. ...
 ```
 
 ### A confirmation the user declined
@@ -225,16 +234,13 @@ The goal is still saved, and the coach says so.
 
 ```text
 you > Save a goal for Marco Pires: fewer errors on the backhand volley.
-  [add_goal] {"player": "Marco Pires", "goal": "Reduce unforced errors on the backhand volley."} -> {"saved":
-      {"player": "P07", "name": "Marco Pires", "id": 1, "goal": "Reduce unforced errors on the backhand volley.",
-      "date": "2026-12-28"}}
-ai  > Marco Pires, I saved your goal: "Reduce unforced errors on the backhand volley." It is goal 1 on your list. ...
+  [add_goal] {"player": "Marco Pires", "goal": "Fewer errors on the backhand volley."} -> {"saved": {"player": "P07",
+      "name": "Marco Pires", "id": 1, "goal": "Fewer errors on the backhand volley.", "date": "2026-12-30"}}
+ai  > Marco Pires, I saved your goal: "Fewer errors on the backhand volley." It is goal 1 on your list.
 you > Delete that goal.
-  [list_goals] {"player": "Marco Pires"} -> {"goals": [{"player": "P07", "name": "Marco Pires", "id": 1,
-      "goal": "Reduce unforced errors on the backhand volley.", "date": "2026-12-28"}]}
-  Delete goal 1 of Marco Pires: Reduce unforced errors on the backhand volley? [y/n] n
+  Delete goal 1 of Marco Pires: Fewer errors on the backhand volley? [y/n] n
   [delete_goal] {"id": 1} -> {"deleted": false, "reason": "The user declined. Nothing was deleted. Do not ask again
       unless the user asks you to."}
-ai  > Marco Pires, the deletion was declined, so goal 1 ("Reduce unforced errors on the backhand volley.") is still
-      saved. It is your only goal on the list. I won't ask again unless you request it.
+ai  > Marco Pires, the deletion was declined, so goal 1 ("Fewer errors on the backhand volley.") is still saved. I
+      won't ask again unless you tell me to.
 ```
