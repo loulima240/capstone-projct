@@ -19,6 +19,15 @@ const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "
     <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button></div></div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>`;
 
+// The four tours for someone new, under the top of the page, until they hide them or see them all.
+const toursPart = () => {
+  const hidden = (() => { try { return localStorage.getItem(HIDDEN); } catch { return true; } })();
+  const done = toured().length, all = Object.keys(TOURS).length;
+  return hidden || done === all ? "" : `<section class="tours" aria-label="First steps"><div class="in">
+    <header><h2>${done ? `Good start, ${done} of ${all} done.` : "New here? Start with one of these."}</h2><button class="plainb" data-hide>Hide this</button></header>
+    <div class="four4">${tourList()}</div></div></section>`;
+};
+
 const ARROW = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M7 27 26 8M11 7h16v16"/></svg>';
 
 // What there is to do, with the next game, what to practise and the last match. A new player sees the
@@ -74,9 +83,11 @@ function countUp(root) {
 }
 
 function render(root, data, on) {
-  root.innerHTML = `<div class="pb">${data.part === "top" ? topPart(data.me, data.maybe) : data.part === "today" ? todayPart(data) : seasonPart(data)}</div>`;
+  root.innerHTML = `<div class="pb">${data.part === "top" ? topPart(data.me, data.maybe) + toursPart() : data.part === "today" ? todayPart(data) : seasonPart(data)}</div>`;
   if (data.part === "top") {
     root.querySelectorAll("[data-yes]").forEach((b) => b.onclick = () => on.act({ yes: !!b.dataset.yes }));
+    const hide = root.querySelector("[data-hide]");
+    if (hide) hide.onclick = () => { localStorage.setItem(HIDDEN, "yes"); root.querySelector(".tours").remove(); };
     const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
     watch.observe(root);
     const leave = onCourt(hero, { wide: { turn: 34, tilt: 27, away: 36, x: .2, y: .01 }, phone: { turn: 32, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(SHOW));
