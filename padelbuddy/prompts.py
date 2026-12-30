@@ -1,7 +1,7 @@
 """
 The texts that the model reads, which are the coach's instruction, the one that checks its answers and the
-one for photos of results. They have their own module, like config.py and schemas.py, so we can change a prompt without changing the code
-that uses it.
+one for photos of results. They have their own module, like config.py and schemas.py, so we can change a
+prompt without changing the code that uses it.
 
 They are functions because the date changes and the model has no other way to know it (Week 3).
 The descriptions of the tools are in tools.py, next to their arguments (Week 5).

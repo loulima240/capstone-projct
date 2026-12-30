@@ -7,8 +7,8 @@ class per provider. We only use Claude, so we didn't need GeminiModel or make_mo
 Like the robust version in that section, the reply also has the tool calls and a status,
 and we can send either a text or the results of the tools.
 
-read_file() is for a photo or a PDF, and read_text() for a text. The answer follows a Pydantic schema, with messages.parse from
-section 5 of the same notebook.
+read_file() is for a photo or a PDF, and read_text() for a text. The answer follows a Pydantic schema,
+with messages.parse from section 5 of the same notebook.
 """
 import base64
 import json
