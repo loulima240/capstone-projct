@@ -152,3 +152,8 @@ def test_the_page_replays_only_complete_rallies(monkeypatch):
 
 def test_a_match_without_the_order_of_the_shots_has_no_rallies():
     assert match_page.rallies("G1") == []
+
+
+def test_the_club_and_the_court_are_in_english():
+    assert match_page.place({"clube": "Clube 3", "campo": "Campo 2"}) == "Club 3, Court 2"
+    assert match_page.place({}) == ""

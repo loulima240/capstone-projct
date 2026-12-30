@@ -22,9 +22,12 @@ chosen, me = st.session_state.get("players_name"), st.session_state.get("me")
 if chosen not in names:
     chosen = max(listed["players"], key=lambda row: row["games"])["player"]  # the one with the most games
 
+account = st.session_state.get("account")
+mine = bool(account) and account["player"] == chosen  # the link to the coach is only for this player
+
 draw.full_window()
 with draw.loading("Reading the shots..."):  # only the first time for each player
     player = player_page.page_data(chosen)
     pdf = base64.b64encode(report.make(chosen)).decode()  # sent as text to the JavaScript
 draw.draw("players", {"names": names, "player": player, "report": pdf,
-                      "newcomer": bool(me) and me not in names}, key="players")
+                      "newcomer": bool(me) and me not in names, "mine": mine}, key="players")

@@ -13,9 +13,10 @@ from web import draw
 PARTNERS = [{"name": "MatchlyticsAI", "logo": "matchlytics.webp", "site": "https://matchlytics.ai"},
             {"name": "TiePlayer", "logo": "tieplayer.webp", "site": "https://www.tiesports.com/tieplayer",
              "symbol": True}]
-PHONES = {"match": "A match in PadelBuddy: the score, and a rally played again on the court",
-          "player": "A player in PadelBuddy: where their shots were hit, on the court",
-          "season": "A season in PadelBuddy: the points won in each month"}
+# One phone for each question of the page, in the same order as in web/about.js.
+PHONES = {"player": "A player in PadelBuddy: where their shots were hit, on the court",
+          "season": "A season in PadelBuddy: the points won in each month, and the shots that changed",
+          "match": "A match in PadelBuddy: the two pairs, and a rally played again on the court"}
 
 
 @cache  # the files don't change while the app runs

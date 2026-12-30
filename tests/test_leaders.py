@@ -22,8 +22,8 @@ def season(monkeypatch):
 
 
 def test_each_metric_has_its_own_order_and_few_games_do_not_count():
-    assert leaders.leaders("points") == [{"player": "A", "games": 2, "value": "55.0"},
-                                         {"player": "B", "games": 2, "value": "45.0"}]
+    assert leaders.leaders("matches") == [{"player": "A", "games": 2, "value": "50"},
+                                          {"player": "B", "games": 2, "value": "0"}]
     assert [row["player"] for row in leaders.leaders("distance")] == ["B", "A"]
 
 

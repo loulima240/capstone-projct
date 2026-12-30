@@ -39,6 +39,9 @@ const weekGrid = (card, others) => `<div class="week" role="group" aria-label="W
   }).join("")}`).join("")}</div>`;
 const chips = (name, choices, chosen) => `<div class="chips" role="group" aria-label="${name}">${Object.entries(choices).map(([key, text]) => `<button type="button" data-${name}="${key}" aria-pressed="${key === chosen}">${text}</button>`).join("")}</div>`;
 
+const inWords = (card) => `${SIDES[card.side]}, ${MOODS[card.mood].toLowerCase()} games`;
+const SHORT = 4;  // how many suggestions we show next to the week at first, the same as in style.css
+
 const mate = (s) => {
   const why = [`Free ${s.shared.slice(0, 3).join(", ")}${s.shared.length > 3 ? ` and ${s.shared.length - 3} more` : ""}`];
   if (s.together) why.push(`${s.together} ${s.together === 1 ? "match" : "matches"} together`);
@@ -163,6 +166,7 @@ function render(root, data, on) {
   // is.
   if (root.querySelector(".pb") && (same === root.seen || wait)) {
     root.querySelector(".pb").classList.remove("going", "leaving");
+    root.querySelector(".mates2")?.classList.remove("looking");
     root.querySelectorAll("[data-in]").forEach((b) => b.removeAttribute("data-in"));  // already animated
     if (!wait) friendsBar(root, data, on);
     return listen(root, on);
@@ -186,11 +190,13 @@ function render(root, data, on) {
     ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
   <section class="yours"><div class="in" ${first}><div><h2>When can you play?</h2>
       ${me ? `<p class="lead-in">Choose the times that usually suit you. The numbers say how many others are free.</p>${weekGrid(me, data.free)}` : `<p class="lead-in">With an account, you choose the times that suit you and see who else is free.</p><button class="lime" data-enter>Create your account</button>`}</div>
-    ${me ? `<div class="card2"><h3>Your side</h3>${chips("side", { left: "Left", right: "Right", both: "Both" }, me.side)}<h3>You want a game that is</h3>${chips("mood", MOODS, me.mood)}
-      <h3><label for="pb-about">About you</label></h3><form id="pb-aboutform"><input id="pb-about" maxlength="140" autocomplete="off" placeholder="I play after work, near the river" value="${esc(me.about)}"><button class="next">Save</button></form></div>` : ""}</div></section>
-  ${me ? `<section class="mates2"><div class="in" ${first}><h2>Good games for you.</h2>
-    ${data.suggestions.length ? `<p class="lead-in">Free when you are. First who plays the other side of the court.</p><div class="mlist">${data.suggestions.map(mate).join("")}</div>`
-      : `<p class="lead-in">${me.free.length ? "Nobody else is free at your times yet. Open a game, and they can come to you." : "Choose your times above to see who is free with you."}</p>`}</div></section>` : ""}
+    ${me ? `<div class="mates2" aria-live="polite"><h2>Good games for you.</h2>
+      ${data.suggestions.length ? `<p class="lead-in">Free when you are. First who plays the other side of the court.</p><div class="mlist ${root.everyone ? "" : "short"}">${data.suggestions.map(mate).join("")}</div>
+        ${data.suggestions.length > SHORT ? `<button class="plainb" data-everyone>${root.everyone ? "Show fewer" : `Show all ${data.suggestions.length}`}</button>` : ""}`
+        : `<p class="lead-in">${me.free.length ? "Nobody else is free at your times yet. Open a game, and they can come to you." : "Choose your times to see who is free with you."}</p>`}</div>
+    <details class="card2" ${root.tuning ? "open" : ""}><summary><b>About you</b><span>${inWords(me)}</span></summary>
+      <h3>Your side</h3>${chips("side", { left: "Left", right: "Right", both: "Both" }, me.side)}<h3>You want a game that is</h3>${chips("mood", MOODS, me.mood)}
+      <h3><label for="pb-about">What the others should know</label></h3><form id="pb-aboutform"><input id="pb-about" maxlength="140" autocomplete="off" placeholder="I play after work, near the river" value="${esc(me.about)}"><button class="next">Save</button></form></details>` : ""}</div></section>
   <section class="talks" id="pb-chat"><div class="in"><h2>Club chat.</h2><div class="box"><div class="rooms" role="group" aria-label="Chats"></div>
     <div class="talkbox"><div class="log" aria-live="polite" tabindex="0"></div>
       <form id="pb-sayform"><input id="pb-say" maxlength="400" autocomplete="off" aria-label="Your message"><button class="dark">Send</button></form>
@@ -199,6 +205,7 @@ function render(root, data, on) {
   const all = (q) => [...root.querySelectorAll(q)], q = (s) => root.querySelector(s), say = q("#pb-say");
   const enter = () => on.page("Welcome");  // people need an account to write here
   const card = (change) => {  // we save the week and the choices a moment after the last click
+    q(".mates2").classList.add("looking");  // paler until the new suggestions arrive
     root.edits = { ...root.edits, ...change };
     Object.assign(me, change);
     clearTimeout(root.saving);
@@ -242,6 +249,13 @@ function render(root, data, on) {
   for (const name of ["side", "mood"]) all(`.card2 [data-${name}]`).forEach((b) => b.onclick = () => {
     all(`.card2 [data-${name}]`).forEach((o) => o.setAttribute("aria-pressed", o === b));
     card({ [name]: b.dataset[name] });
+    q(".card2 summary span").textContent = inWords(me);
+  });
+  if (me) q(".card2").ontoggle = (e) => { root.tuning = e.target.open; };
+  all("[data-everyone]").forEach((b) => b.onclick = () => {
+    root.everyone = !root.everyone;
+    q(".mlist").classList.toggle("short", !root.everyone);
+    b.textContent = root.everyone ? "Show fewer" : `Show all ${data.suggestions.length}`;
   });
   if (me) q("#pb-aboutform").onsubmit = (e) => { e.preventDefault(); card({ about: q("#pb-about").value.trim() }); };
   q("#pb-sayform").onsubmit = (e) => {
