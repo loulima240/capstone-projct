@@ -184,12 +184,12 @@ function render(root, data, on) {
   ${me && !data.friends.length ? `<section class="ask bringin"><div class="in"><h2>Bring the people you play with.</h2><p class="lead-in">Send them a link. When they join, you see who is online and plan the next game together.</p><button class="lime" data-add>Invite a friend</button></div></section>` : ""}
   <section class="opens"><div class="in" ${first}><h2>Open games.</h2>
     ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
-  <section class="yours"><div class="in" ${first}><div><h2>When can you play?</h2>
+  <section class="yours"><div class="in" ${first}><div><h2>When do you usually play?</h2>
       ${me ? `<p class="lead-in">Choose the times that usually suit you. The numbers say how many others are free.</p>${weekGrid(me, data.free)}` : `<p class="lead-in">With an account, you choose the times that suit you and see who else is free.</p><button class="lime" data-enter>Create your account</button>`}</div>
     ${me ? `<div class="card2"><h3>Your side</h3>${chips("side", { left: "Left", right: "Right", both: "Both" }, me.side)}<h3>You want a game that is</h3>${chips("mood", MOODS, me.mood)}
       <h3><label for="pb-about">About you</label></h3><form id="pb-aboutform"><input id="pb-about" maxlength="140" autocomplete="off" placeholder="I play after work, near the river" value="${esc(me.about)}"><button class="next">Save</button></form></div>` : ""}</div></section>
-  ${me ? `<section class="mates2"><div class="in" ${first}><h2>Good games for you.</h2>
-    ${data.suggestions.length ? `<p class="lead-in">Free when you are. First who plays the other side of the court.</p><div class="mlist">${data.suggestions.map(mate).join("")}</div>`
+  ${me ? `<section class="mates2"><div class="in" ${first}><h2>Players free when you are.</h2>
+    ${data.suggestions.length ? `<p class="lead-in">These players share your times. First who plays the other side of the court.</p><div class="mlist">${data.suggestions.map(mate).join("")}</div>`
       : `<p class="lead-in">${me.free.length ? "Nobody else is free at your times yet. Open a game, and they can come to you." : "Choose your times above to see who is free with you."}</p>`}</div></section>` : ""}
   <section class="talks" id="pb-chat"><div class="in"><h2>Club chat.</h2><div class="box"><div class="rooms" role="group" aria-label="Chats"></div>
     <div class="talkbox"><div class="log" aria-live="polite" tabindex="0"></div>

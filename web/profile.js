@@ -2,8 +2,8 @@
 function render(root, data, on) {
   const m = data.me, s = m && m.stats, played = m ? m.won + m.lost : 0;
   const facts = s ? [[`${s.overall.won_points_pct.toFixed(1)}%`, "points won"], [`${s.overall.won_games}/${s.overall.games}`, "matches won"],
-    [Math.round(s.metres_per_minute), "m per rally minute"], [`${Math.round(s.net_pct)}%`, "time at the net"]] : m ? [[m.won, "won"], [m.lost, "lost"]] : [["–", "points won"], ["–", "matches won"], ["–", "m per rally minute"], ["–", "time at the net"]];
-  const above = s && s.rank ? [`#${s.rank.place}`, `of ${s.rank.of} by points won`] : m ? ["New", "not enough matches yet"] : ["?", "choose your player"];
+    [Math.round(s.metres_per_minute), "metres run per minute"], [`${Math.round(s.net_pct)}%`, "time at the net"]] : m ? [[m.won, "won"], [m.lost, "lost"]] : [["–", "points won"], ["–", "matches won"], ["–", "metres run per minute"], ["–", "time at the net"]];
+  const above = s && s.rank ? [`#${s.rank.place}`, `of ${s.rank.of} players by points won`] : m ? ["New", "not enough matches yet"] : ["?", "choose your player"];
   root.innerHTML = `<div class="pb profile">
   <section class="you">${menu("Profile")}<div class="in youin">
     <div><h1>Your padel,<br>on one card</h1><p>${!data.account ? "Say which player you are. Players, Matches, Coach and Results then open on you." : s ? "This player is yours. In the Club, only you write in this name." : "Were your matches recorded? Say which player you are, and this card fills with your numbers."}</p>

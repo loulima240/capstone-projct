@@ -157,6 +157,10 @@ def test_how_often_the_opponents_hit_the_next_shot_from_the_back():
     assert shots["backhand"]["opponents_back_pct"] is None  # nobody hit after it
 
 
+def test_a_winner_on_the_serve_is_called_an_ace():
+    assert "ace" in run("player_shots", {"player": "P1"})["about_serve"]
+
+
 def test_a_lob_is_not_judged_by_its_winners(monkeypatch):
     about = run("player_shots", {"player": "P1"})["about_lobs"]
     assert "not meant to win the point" in about and "opponents_back_pct" in about
