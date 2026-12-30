@@ -118,13 +118,13 @@ def draw_top(pdf, page):
     numbers = [(f"{overall['won_points_pct']:.1f}%", "points won"),
                (str(overall["won_games"]), f"of {overall['games']} matches won")]
     if rank:
-        numbers.append((f"#{rank['place']}", f"of {rank['of']} by points won"))
+        numbers.append((f"#{rank['place']}", f"of {rank['of']} players by points won"))
     if page["ball_kmh"]:
-        numbers.append((str(page["ball_kmh"]), "km/h average ball"))
-    numbers.append((str(round(page["metres_per_minute"])), "m per rally minute"))
+        numbers.append((str(page["ball_kmh"]), "km/h average ball speed"))
+    numbers.append((str(round(page["metres_per_minute"])), "metres run per minute"))
     for i, (number, label) in enumerate(numbers):
         write(pdf, LEFT + i * 37, 63.5, number, 17, "wide", BALL if i == 0 else WHITE)
-        write(pdf, LEFT + i * 37, 72.5, label, 8.5, "regular", WHITE)
+        write(pdf, LEFT + i * 37, 72.5, label, 8, "regular", WHITE)
 
 
 def draw_games(pdf, games, y):

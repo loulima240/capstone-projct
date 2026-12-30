@@ -48,16 +48,16 @@ function render(root, data, on) {
     <div class="stats"><div class="in">
       <div class="y"><div><b>${o.won_points_pct.toFixed(1)}%</b><span>points won</span></div></div>
       <div><div><b>${o.won_games}</b><span>of ${o.games} matches won</span></div></div>
-      ${d.ball_kmh ? `<div><div><b>${d.ball_kmh}</b><span>km/h average ball</span></div></div>` : ""}
-      ${d.rank ? `<div><div><b>#${d.rank.place}</b><span>of ${d.rank.of} by points won</span></div></div>` : ""}
-      <div><div><b>${Math.round(d.metres_per_minute)}</b><span>m per rally minute</span></div></div></div></div>
+      ${d.ball_kmh ? `<div><div><b>${d.ball_kmh}</b><span>km/h average ball speed</span></div></div>` : ""}
+      ${d.rank ? `<div><div><b>#${d.rank.place}</b><span>of ${d.rank.of} players by points won</span></div></div>` : ""}
+      <div><div><b>${Math.round(d.metres_per_minute)}</b><span>metres run per minute of play</span></div></div></div></div>
   </section>
 
   <section class="shots"><div class="in">
     <h2 data-in>${strong ? `The ${nice(strong)} beats the average.` : "No shot stands out yet."}${weak ? `<br>The ${nice(weak)} ${worse ? "needs work" : "is next to improve"}.` : ""}</h2>
     <div class="two" data-in><div class="above"><div class="flat"><canvas></canvas><div class="zones"></div></div><p class="cap"></p></div>
       <div><div class="head"><span>Choose a shot to see where it is hit</span><span>Shots that end in an error</span></div>
-      ${d.shots.map((s) => `<button class="row" data-shot="${esc(s.shot_type)}" aria-pressed="false"><span><strong>${esc(cap(nice(s.shot_type)))}</strong><small>${s.shots.toLocaleString("en")} shots, ${s.winner_pct}% winners</small></span>
+      ${d.shots.map((s) => `<button class="row" data-shot="${esc(s.shot_type)}" aria-pressed="false"><span><strong>${esc(cap(nice(s.shot_type)))}</strong><small>${s.shots.toLocaleString("en")} shots, ${s.winner_pct}% ${s.shot_type === "serve" ? "aces" : "winners"}</small></span>
         ${s.all_players_error_pct ? `<span class="track"><i style="width:${(s.error_pct / worst) * 100}%"></i><u style="left:${(s.all_players_error_pct / worst) * 100}%"></u></span><em>${s.error_pct.toFixed(1)}%</em>` : `<small class="none">No errors recorded for any player</small>`}</button>`).join("")}
       <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players. A bar that stops before it means fewer errors than the others.</p></div></div>
   </div></section>
@@ -96,7 +96,7 @@ function render(root, data, on) {
     $(".half canvas").style.opacity = key === "all" ? 1 : 0;
     $(".dots").innerHTML = (d.dots[key] || []).map(([x, y]) => `<i style="left:${Math.min(98, Math.max(2, x * 10 + 50))}%;top:${Math.min(98, Math.max(2, y * 10))}%"></i>`).join("");
     $(".about").textContent = key === "all" ? intro
-      : `Each dot is one of the ${d.dots[key].length} ${key} of the last ${d.last_games.length} matches. The percentages are from the whole season.`;
+      : `Each dot is where the player stood to hit one of the ${d.dots[key].length} ${key} of the last ${d.last_games.length} matches. The percentages say how many shots from each area were ${key}, over the season.`;
     open = key;
     if (real) onReal();
     // the share of the balls hit in each third of the court that were a winner or an error

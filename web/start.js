@@ -30,7 +30,7 @@ const STEPS = [
   (me) => `<h1 tabindex="-1">Take your side.</h1><p class="say">Tap where you play. The net is in front of you.</p>
     <div class="half"><hr>${half(me, "left")}${half(me, "right")}</div>
     <div class="sideby"><div><h3>Or</h3>${chips("side", { both: "I play both" }, me.side)}</div><div><h3>You like games that are</h3>${chips("mood", MOODS, me.mood)}</div></div>`,
-  (me) => `<h1 tabindex="-1">When do you play?</h1><p class="say">Tap the times that usually suit you. The others see them on your card in Club, and you can change them there.</p>
+  (me) => `<h1 tabindex="-1">When do you usually play?</h1><p class="say">Tap the times that usually suit you. The others see them on your card in Club, and you can change them there.</p>
     <div class="week" role="group" aria-label="When you can play"><span></span>${DAYS.map((day) => `<b>${day}</b>`).join("")}${TIMES.map((time) => `<b>${cap(time)}</b>${DAYS.map((day) => `<button data-slot="${day} ${time}" aria-pressed="${me.free.includes(`${day} ${time}`)}" aria-label="${day} ${time}"></button>`).join("")}`).join("")}</div>`,
   () => `<h1 tabindex="-1">What comes first?</h1><p class="say">Choose one and it opens now. The others stay in the menu.</p>
     <div class="wants">${OPENS.map(([page, title, text]) => `<button data-first="${page}"><b>${title}</b>${text}</button>`).join("")}</div>`,
