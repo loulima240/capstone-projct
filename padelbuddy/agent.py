@@ -6,12 +6,11 @@ It follows the agent.py from Week 5, which Week 6 explains step by step:
   and the model has no other way to know it;
 - ask() sends one message, runs the calls that the model asks for, in order, and sends the
   results back. It stops when a reply has no calls, or after config.MAX_ROUNDS rounds;
-- scope.py checks every answer before we return it, and an answer that is not about padel is replaced;
 - the tool log shows what was really done, even if the reply says something else.
 """
 import json
 
-from padelbuddy import config, prompts, scope, tools, tracing
+from padelbuddy import config, prompts, tools, tracing
 from padelbuddy.llm import ClaudeModel, explain
 
 # Some replies are only a working note or raw data, and not an answer. They start like this.
@@ -59,12 +58,6 @@ def _loop(model, message, previous_id, confirm, log, run_tool, turn):
                 log("  [no usable answer from the model: the tool log above is what was done]")
                 turn["outcome"] = "no_answer"
                 return reply.id, None
-            if instead := scope.replacement(text):
-                # We go back to the reply before this one, so the model forgets what it wrote and nobody can
-                # ask for it again.
-                log("  [the answer was not about padel, so it was not shown]")
-                turn["outcome"], turn["reply"] = "off_topic", instead
-                return previous_id, instead
             turn["outcome"], turn["reply"] = "answer", text
             return reply.id, text
         if rounds == config.MAX_ROUNDS:
@@ -79,7 +72,7 @@ def _loop(model, message, previous_id, confirm, log, run_tool, turn):
             with tracing.tool_call(call.name, call.id, call.arguments) as tool_span:
                 result = run_tool(call.name, call.arguments, confirm)
                 tracing.tool_result(tool_span, result)
-            log(f"  [{call.name}] {json.dumps(call.arguments)[:110]} -> {json.dumps(result)[:110]}")
+            log(f"  [{call.name}] {json.dumps(call.arguments)} -> {json.dumps(result)[:110]}")
             results.append((call.id, result))
         reply = model.send_results(results, reply.id)
 

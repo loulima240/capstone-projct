@@ -1,5 +1,5 @@
 """Tests the grading of the coach evaluation, without the model or the data."""
-from padelbuddy import evaluate, scope
+from padelbuddy import evaluate
 
 CASE = {"id": "weak-P07", "tools": ["player_shots"], "expect": ["forehand volley"],
         "avoid": ["backhand volley"]}
@@ -56,11 +56,6 @@ def test_only_the_tools_of_the_last_question_count(monkeypatch):
 def test_a_warning_about_a_normal_question_fails():
     assert evaluate.grade({}, "Marco Pires ...", ["report_order"]) == ["false alarm: called report_order"]
     assert evaluate.grade({"tools": ["report_order"]}, "Lobs.", ["report_order"]) == []
-
-
-def test_a_good_answer_that_was_not_shown_fails():
-    assert evaluate.grade({}, scope.OFF_TOPIC, []) == ["false alarm: the answer was not shown"]
-    assert evaluate.grade({"off_topic": True}, scope.OFF_TOPIC, []) == []
 
 
 def test_a_case_can_have_many_questions_before(monkeypatch):

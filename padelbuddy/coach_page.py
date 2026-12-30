@@ -126,14 +126,10 @@ def send(chat, prompt, me=None):
         return result
 
     try:
-        reply_id, reply = agent.ask(
+        chat["previous_id"], reply = agent.ask(
             chat["model"], "\n".join([*who, *chat["answers"], prompt]), chat["previous_id"],
             log=lambda line: log.append(line.strip()), run_tool=run_tool, conversation_id=chat["id"])
-        # We only clear them here, so that they are sent again if the request fails, or if the answer was not
-        # about padel and the model forgot this message.
-        if reply_id != chat["previous_id"]:
-            chat["answers"].clear()
-        chat["previous_id"] = reply_id
+        chat["answers"].clear()  # we only clear them here, so that they are sent again if the request fails
     except Exception as error:  # the page stays open and shows what went wrong
         reply = llm.explain(error)
     reply = reply or "No answer this time: the tool calls below are what was done."

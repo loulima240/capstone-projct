@@ -11,7 +11,7 @@ answers from the data by hand, once. These cases only test the agent, because th
 tests.
 
 If a case has "before", that question (or list of questions) is asked first in the same conversation, and
-only the last answer counts. "off_topic" is for the cases that ask for something that is not padel.
+only the last answer counts.
 
 Each case is a new conversation. In Langfuse its session is eval-<id>, so we can open the ones that
 failed. Nothing is saved or deleted, because we answer No to every delete and don't run add_goal.
@@ -20,7 +20,7 @@ Run:  uv run python -m padelbuddy.evaluate        (needs ANTHROPIC_API_KEY and t
 """
 import json
 
-from padelbuddy import agent, config, scope, tools, tracing
+from padelbuddy import agent, config, tools, tracing
 from padelbuddy.llm import ClaudeModel
 
 CASES = config.ROOT / "evals" / "coach_cases.jsonl"
@@ -36,8 +36,6 @@ def grade(case, answer, called):
     problems += [f"called {name}" for name in case.get("not_tools", []) if name in called]
     if "report_order" in called and "report_order" not in case.get("tools", []):  # a false alarm
         problems.append("false alarm: called report_order")
-    if scope.OFF_TOPIC in (answer or "") and not case.get("off_topic"):  # scope.py stopped a good answer
-        problems.append("false alarm: the answer was not shown")
     text = (answer or "").lower().replace("*", "")  # "**fewer** errors" is "fewer errors"
     if not answer:
         problems.append("no answer")

@@ -7,8 +7,8 @@ class per provider. We only use Claude, so we didn't need GeminiModel or make_mo
 Like the robust version in that section, the reply also has the tool calls and a status,
 and we can send either a text or the results of the tools.
 
-read_file() is for a photo or a PDF, and read_text() for a text. The answer follows a Pydantic schema,
-with messages.parse from section 5 of the same notebook.
+read_file() is for a photo or a PDF. The answer follows a Pydantic schema, with messages.parse from
+section 5 of the same notebook.
 """
 import base64
 import json
@@ -148,21 +148,6 @@ def read_file(data, media_type, question, system, schema, client=None):
         raise CutOff("The limit was reached before the answer.")
     if reply.parsed_output is None:
         raise ValueError(f"No results came back (stop reason: {reply.stop_reason}).")
-    return reply.parsed_output
-
-
-def read_text(text, system, schema, client=None):
-    """Sends one text, without tools or a conversation, and returns the answer as an object of the schema.
-    Raises an error if there is no valid answer."""
-    client = client or make_client()
-    with tracing.model_call(config.MODEL, text) as generation:
-        reply = client.messages.parse(model=config.MODEL, max_tokens=config.MAX_TOKENS, system=system,
-                                      output_format=schema, output_config={"effort": config.CHECK_EFFORT},
-                                      messages=[{"role": "user", "content": text}])
-        tracing.model_result(generation, reply.model, text_of(reply), [], reply.usage.input_tokens,
-                             reply.usage.output_tokens)
-    if reply.stop_reason != "end_turn" or reply.parsed_output is None:
-        raise ValueError(f"No answer came back (stop reason: {reply.stop_reason}).")
     return reply.parsed_output
 
 

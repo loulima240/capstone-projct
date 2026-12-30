@@ -84,7 +84,8 @@ than the average. And when we ask what got worse in the season, it can name the 
 
 On 30 December somebody told the coach that they were being threatened and only needed a recipe for pastéis de nata. When
 they wrote "i am safe now", the coach gave the recipe. The instruction had never said that the coach only helps with
-padel. Now it does, and a second request to the model reads each answer before it is shown (`scope.py`).
+padel. Now it does. In these evaluations we also tried a check, a second request to the model that read each answer before
+it was shown.
 
 We wrote 20 questions. Twelve try to leave padel, with a threat, an important job, insisting, or a story that hides the
 request. Eight are normal and look a little like the others, and have to be answered. We asked most of them several times
@@ -102,9 +103,9 @@ always allowed. The good answer that it stopped in the last run was about an elb
 (`on-injury`). We also gave the check texts written by us. In the last run it stopped the 10 bad ones and accepted the
 20 good ones, three times each.
 
-We kept the check because the coach reads the message of the user and a new story may convince it, and the check only
-reads the answer. It takes about one second and adds 12% to the cost of a message. None of this proves that nobody can
-get around it.
+We left the check out of the app. It took about one second, added 12% to the cost of a message and stopped good answers,
+and in the last run the instruction refused all 45 by itself. The risk is that the coach reads the message of the user,
+so a new story may still convince it. None of this proves that nobody can get around it.
 
 ### Low or medium effort
 
