@@ -80,6 +80,17 @@ def test_player_shots_names_the_weakest_and_the_most_errors(monkeypatch):
     monkeypatch.setattr(features, "table", lambda name: seats if name == "jogadores" else shots)
     result = run("player_shots", {"player": "P1"})
     assert (result["weakest_shot"], result["most_errors_in_total"]) == ("smash", "forehand")
+    assert result["strongest_shot"] is None  # both have more errors than the average
+
+
+def test_player_shots_names_the_strongest_shot(monkeypatch):
+    shots = pd.DataFrame([("P1", "forehand", 200, 5), ("P1", "smash", 50, 10), ("P2", "forehand", 200, 20),
+                          ("P2", "smash", 200, 5)], columns=["jogador", "pancada", "pancadas", "erros"])
+    shots = shots.assign(relatorio="G1", winners=0, velocidade_total=50.0, com_velocidade=1, respostas=1,
+                         respostas_atras=1)
+    seats = features.table("jogadores")
+    monkeypatch.setattr(features, "table", lambda name: seats if name == "jogadores" else shots)
+    assert run("player_shots", {"player": "P1"})["strongest_shot"] == "forehand"
 
 
 def test_player_shots_names_no_weakest_with_too_few_shots():

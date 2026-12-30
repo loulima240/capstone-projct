@@ -326,7 +326,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
 | K-means with three groups | The groups are easy to explain, and the hierarchical clustering gives the same ones | Two or four groups have a similar score, so three was our choice |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 42 of our 43 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 44 of our 45 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |

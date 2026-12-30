@@ -51,7 +51,7 @@ def about(page):
 
 def sure(shot):
     """Returns a warning if the shot was played few times, like the coach does."""
-    return " Few shots, so this is less certain." if shot["shots"] < player_summary.MIN_PLAN_SHOTS else ""
+    return " Still early, with few shots." if shot["shots"] < player_summary.MIN_PLAN_SHOTS else ""
 
 
 def strong_text(shot):
@@ -65,14 +65,14 @@ def practise_text(shot):
     if shot["error_vs_average"] > 1:
         text += f"The goal: get down to the average of all players, {average:.1f}%."
     else:  # for a strong player, when every shot is at least as good as the average
-        text += f"No worse than the average of all players, {average:.1f}%, but the closest to it."
+        text += f"Already level with the average of all players, {average:.1f}%, or better."
     return text + sure(shot)
 
 
 def season_text(change):
     """Says how the second half of the season compares with the first."""
     if change is None:
-        return "Only one month with matches: too little to compare."
+        return "The comparison starts with the second month of matches."
     text = f"Points won went from {change['points_before']:.1f}% in the first half to " \
            f"{change['points_after']:.1f}% in the second."
     for words, shot in (("Fewer", change["better"]), ("More", change["worse"])):
@@ -84,7 +84,7 @@ def season_text(change):
 
 def partner_text(best, min_games):
     if best is None:
-        return f"No partner with at least {min_games} matches yet."
+        return f"The place is open. A partner counts from {min_games} matches together."
     return (f"{names.name(best['partner'])}. Together they won {best['won_points_pct']:.1f}% of the points "
             f"and {best['won_games']} of {best['games']} matches.")
 
@@ -218,8 +218,9 @@ def make(player):
     draw_top(pdf, page)
     draw_games(pdf, page["last_games"], y=90)
     draw_points(pdf, LEFT, 138, "Strong points", strong, strong_text,
-                "No shot with fewer errors than the average yet.")
-    draw_points(pdf, MIDDLE, 138, "What to practise", weak, practise_text, "Too few shots to say.")
+                "Every shot has room to grow. A shot with fewer errors than the average goes here.")
+    draw_points(pdf, MIDDLE, 138, "What to practise", weak, practise_text,
+                "More shots will show what to practise.")
     draw_shots(pdf, page["shots"], page["weak"], y=185)
     draw_court(pdf, page["court"], page["weak"], y=185)
     write(pdf, LEFT, 256, "This season", 10.5, "bold")

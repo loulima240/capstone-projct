@@ -19,6 +19,7 @@ def page_data(player, recorded=True):
     return {**kept, "stats": {
         "side": player_summary.usual_side(player),
         "rank": leaders.rank(player),
+        "min_games": leaders.MIN_GAMES,  # to have a place in the table
         "overall": partners["overall"],
         "metres_per_minute": movement["metres_per_minute_of_rally"],
         "net_pct": movement["time_share_pct"]["net"],

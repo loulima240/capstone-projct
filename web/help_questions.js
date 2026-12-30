@@ -10,7 +10,7 @@ const HELP = {
     { "ask": "What are these numbers?", "at": ".plan",
       "answer": "Everything recorded this season: the players, the matches, the points and each shot. The rest of the site is worked out from them." },
     { "ask": "How is the top of the season decided?", "at": ".chips",
-      "answer": "Choose what to order by, and the list changes. Only players with enough matches count, and the line under the list says how many." },
+      "answer": "Choose what to order by, and the list changes. Players join the list once they have enough matches, and the line under it says how many." },
     { "ask": "What can I do on each page?", "at": ".tile",
       "answer": "Each picture opens a page. After the players come the matches, the coach that answers your questions, and the results you save from a photo." }
   ],
@@ -20,11 +20,11 @@ const HELP = {
     { "ask": "What do the colours on the court mean?", "at": ".view",
       "answer": "The brighter the area, the more shots were hit there. Winners and Errors show a dot for each one in the last matches. Drag the court to turn it." },
     { "ask": "How do I know which shot to practise?", "at": ".shots .row[aria-pressed=true], .shots .row",
-      "answer": "Each bar is how often a shot ends in an error, and the upright line is the average of all players. A bar that goes past the line needs work." },
+      "answer": "Each bar is how often a shot ends in an error, and the upright line is the average of all players. A bar that goes past the line is the shot to work on." },
     { "ask": "Is the player getting better?", "at": ".season svg",
       "answer": "The line is the share of points won in each month. Above the dotted line, the player won more than half of them." },
     { "ask": "How is the best partner chosen?", "at": ".mates h2",
-      "answer": "It is the partner with whom the player wins the biggest share of points. Partners with only a few matches together do not count." }
+      "answer": "It is the partner with whom the player wins the biggest share of points. Partners count once they have enough matches together." }
   ],
   "Matches": [
     { "ask": "How do I find a match?", "at": ".finds",
@@ -84,13 +84,13 @@ const HELP = {
     { "ask": "Can I look without an account?", "at": ".look",
       "answer": "Yes. Choose Look around first. Every page is open to read, and you can create the account later with Join, in the menu." },
     { "ask": "What if I have no recorded matches?", "at": ".later",
-      "answer": "You can still find people to play with, set goals and save your scores. These numbers come when your matches are recorded." }
+      "answer": "You can already find people to play with, set goals and save your scores. These numbers come when your matches are recorded." }
   ],
   "About": [
     { "ask": "Where do I start?", "at": ".path button",
       "answer": "Create your account, or say who you are if you have one. Then the other pages open on you. Each line opens the page it is about." },
     { "ask": "What if I have no matches recorded?", "at": ".know",
-      "answer": "You can still find games in Club and save scores in Results. The statistics need recorded matches." },
+      "answer": "You can already find games in Club and save scores in Results. The statistics come with your recorded matches." },
     { "ask": "Where do the numbers come from?", "at": "#how .trio",
       "answer": "Our code works out the statistics from the recorded shots. The coach only looks them up and explains them." },
     { "ask": "Who made PadelBuddy?", "at": ".duo",
