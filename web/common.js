@@ -72,7 +72,18 @@ function findPlayer(root, then, { title = "Find a player", players = Object.keys
   box.showModal();
 }
 // For someone without recorded matches, says whose numbers these are and what to do next.
-const newcomer = (text) => `<p class="newcomer">You have no recorded matches yet. ${text} <button class="plainb" data-page="Profile">Find me in the matches</button> <button class="plainb" data-page="Club">Find a game</button></p>`;
+const newcomer = (text) => `<p class="newcomer">${text} <button class="plainb" data-page="Profile">Find me in the matches</button> <button class="plainb" data-page="Club">Find a game</button></p>`;
+// The whole page for them, before they choose another player to see. `choose` is the HTML of the buttons.
+const noMatches = (here, title, text, choose) => `<div class="pb"><section class="hero soon">${menu(here)}
+  <div class="front"><h1>${title}</h1><p>${text}</p><div class="go">${choose}</div>
+    <p class="newcomer">Already played? <button class="plainb" data-page="Profile">Find me in the matches</button> <button class="plainb" data-page="Club">Find a game</button></p></div>
+  ${court3d()}</section>${footer()}</div>`;
+const emptyCourt = (root) => {
+  const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
+  watch.observe(root);
+  const leave = onCourt(hero, { wide: { turn: -24, tilt: 34, away: 37, x: .2, y: -.01 }, phone: { turn: -20, tilt: 44, away: 72, x: 0, y: -.2 } }, (c) => { c.quiet(); c.heat(null); });
+  return () => { watch.disconnect(); leave(); };
+};
 const picker = (id, text) => `<button class="pick" id="${id}">${text}</button>`;
 
 // Each block with data-in moves up a little the first time it is seen, and the bars inside it grow.
@@ -167,6 +178,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const invited = data.account && localStorage.getItem("padelbuddy-friend");
   if (invited) { localStorage.removeItem("padelbuddy-friend"); setTriggerValue("friend", invited); }  // back from Google: friend.js
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
+  root.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => { chooseTour(b.dataset.tour); on.page(b.dataset.tour); });
   root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {
     root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page
     document.dispatchEvent(new Event("pb-report"));
@@ -188,7 +200,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   scroller.addEventListener("scroll", scrolled, { passive: true });
   document.addEventListener("keydown", slash);
   scrolled();
-  const quit = help(root, parentElement, scroller);
+  const quit = help(root, parentElement, scroller, on);
   return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); document.removeEventListener("click", outside); document.removeEventListener("keydown", escape); };
 }
 
