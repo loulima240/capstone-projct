@@ -17,11 +17,11 @@ flowchart TB
         page["*_page.py, report.py, accounts.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
-        stats["features.py, *_summary.py, leaders.py<br/>statistics"]
+        stats["features.py, *_summary.py, leaders.py, styles.py<br/>statistics"]
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
     subgraph tools [Tools]
-        run["tools.py<br/>run_tool() and the fourteen tools"]
+        run["tools.py<br/>run_tool() and the fifteen tools"]
     end
     subgraph ai [AI access]
         llm["llm.py<br/>every request to the model"]
@@ -63,7 +63,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | Talk to the model. Only `llm.py` imports the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -269,6 +269,15 @@ saved results also keep the code, so changing a name changes nothing in the data
   Excel file, which we used while building the app and is not part of the delivery.
 - **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
 
+## Playing styles
+
+`styles.py` groups the players by how they play, with K-means. It uses the share of each kind of shot, without serves,
+winners or errors, so a style says how someone plays and not how well. The three groups are net, balanced and back.
+Players and the coach (`player_style`) show the style and the three players with the closest mix of shots. The groups are
+calculated once, when the app starts. They describe the players in our data, not padel players in general.
+[`notebooks/playing_styles.ipynb`](../notebooks/playing_styles.ipynb) explains why we chose these shots and three groups,
+and how we checked them.
+
 ## Tracing
 
 `tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, and
@@ -309,6 +318,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 |---|---|---|
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
+| K-means with three groups | The groups are easy to explain, and the hierarchical clustering gives the same ones | Two or four groups have a similar score, so three was our choice |
 | Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 42 of our 43 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
@@ -333,7 +343,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   Leave `MONGODB_URI` empty when running the tests: one of them writes to the database when it is set.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 43 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 45 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
   a report is a false alarm and the question fails.

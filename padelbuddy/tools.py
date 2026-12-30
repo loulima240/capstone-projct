@@ -18,7 +18,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, ValidationError
 
-from padelbuddy import club_page, config, data, features, names, player_summary, store, tracing
+from padelbuddy import club_page, config, data, features, names, player_summary, store, styles, tracing
 
 # ---------------------------------------------------------------- arguments
 
@@ -42,6 +42,10 @@ class PlayerShots(BaseModel):
 
 
 class PlayerMovement(BaseModel):
+    player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
+
+
+class PlayerStyle(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name, as in list_players")
 
 
@@ -133,6 +137,11 @@ SERVE = ("On the serve, a winner is called an ace. Say aces, not winners. An err
          "not lose the point, only missing both does, so after missing the first, hit the second with less "
          "risk.")
 
+STYLE = ("The styles are groups that the app made by comparing the shots of all players: net has the most "
+         "volleys, overheads and smashes, back has the most groundstrokes and lobs, and balanced is in "
+         "between. A style is not good or bad and says nothing about level. similar are the players with the "
+         "closest mix of shots, not good partners.")
+
 
 def report_order(args):
     """Only tells the page to show the warning. Finding an order never changes any data."""
@@ -215,6 +224,16 @@ def player_movement(args):
         "all_players_time_share_pct": {zone: round(seats[zone].mean() * 100, 1)
                                        for zone in ["net", "transition", "back"]},
     }
+
+
+def player_style(args):
+    if error := unknown_player(args.player):
+        return error
+    style = styles.player_style(args.player)
+    if style is None:
+        return {"player": names.name(args.player), "style": None, "note": "Too few shots to tell the style."}
+    return {"player": names.name(args.player), **style, "similar": named(style["similar"]),
+            "about_styles": STYLE}
 
 
 def player_partners(args):
@@ -454,6 +473,9 @@ TOOLS = {
     "player_movement": (PlayerMovement, player_movement,
                         "One player's movement: metres per minute of rally, speed, and share of time "
                         "at the net, in transition and at the back, with the average of all players."),
+    "player_style": (PlayerStyle, player_style,
+                     "How one player plays: their style (net, balanced or back), the share of each kind of "
+                     "shot with the average of all players, and the players with the most similar game."),
     "player_partners": (PlayerPartners, player_partners,
                         "Every partner one player has had on the same team: games together, games won "
                         "and share of points won, most games first, and the player's overall record. "
@@ -544,6 +566,7 @@ if __name__ == "__main__":
     print(run_tool("list_players", {}, ask)["players"][:3])
     print(run_tool("player_shots", {"player": "P01"}, ask)["shots"][:2])
     print(run_tool("player_movement", {"player": "P01"}, ask))
+    print(run_tool("player_style", {"player": "P01"}, ask))
     print(run_tool("player_partners", {"player": "P01"}, ask)["partners"][:3])
     print(run_tool("player_opponents", {"player": "P01"}, ask)["opponents"][:3])
     print(run_tool("head_to_head", {"player": "P01", "opponent": "P52"}, ask)["record"])

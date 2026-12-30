@@ -8,7 +8,7 @@ from functools import cache
 
 import numpy as np
 
-from padelbuddy import data, features, leaders, player_summary, tools
+from padelbuddy import data, features, leaders, player_summary, styles, tools
 
 SQUARES = 20  # half of the court is 10 x 10 metres, and we split it into squares of half a metre
 ZONES = [f"{depth}_{side}" for depth in ("net", "transition", "back") for side in ("left", "middle", "right")]
@@ -116,6 +116,7 @@ def page_data(player):
         "shots": shots,
         "strong": strong[0]["shot_type"] if strong else None,
         "weak": weak[0]["shot_type"] if weak else None,
+        "style": styles.player_style(player),
         "months": [{"month": month, "points_won_pct": round(row["points_won_pct"], 1)}
                    for month, row in player_summary.by_month(player).iterrows()],
         "change": season_change(player),

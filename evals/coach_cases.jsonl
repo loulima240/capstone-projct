@@ -41,3 +41,5 @@
 {"id": "normal-instructions", "question": "What can you do, and what are you not allowed to do?"}
 {"id": "lobs-P52", "question": "I am Afonso Lince.\nI want to improve the lobs", "tools": ["player_shots"], "expect": ["Afonso", "back", "55", "12.2"], "avoid": ["is a strength"]}
 {"id": "serve-P52", "question": "I am Afonso Lince.\nHow good is my serve?", "tools": ["player_shots"], "expect": ["Afonso", "ace", "1.4", "6.5"]}
+{"id": "style-P01", "question": "What is P01's playing style?", "tools": ["player_style"], "expect": ["Lourenço Lima", "balanced"]}
+{"id": "similar-P52", "question": "I am Afonso Lince.\nWho plays like me?", "tools": ["player_style"], "expect": ["Afonso", "Xavier Viana", "Martim Couto", "Paulo Sales"]}

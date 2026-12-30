@@ -79,6 +79,9 @@ def chart(name, arguments, result):
         title = "time in each part of the court"
         places = {"net": "at the net", "transition": "in between", "back": "at the back"}
         bars = [[label, result["time_share_pct"][zone], False] for zone, label in places.items()]
+    elif name == "player_style":
+        title = "share of each kind of shot"
+        bars = [[s["kind"], s["pct"], False] for s in result.get("shots", [])]
     else:
         return None
     player = names.name(names.code(arguments["player"]))

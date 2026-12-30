@@ -1,6 +1,6 @@
 # Tools
 
-The coach's fourteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+The coach's fifteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
 unknown tool, invalid arguments or an exception come back as an `error` result the agent can
 act on, never as a crash. The games are only read. The training goals and
 the saved results live in MongoDB, or in `data/goals.json` and `data/results.json` without it.
@@ -10,6 +10,7 @@ the saved results live in MongoDB, or in `data/goals.json` and `data/results.jso
 | `list_players` | no | yes | no |
 | `player_shots` | no | yes | no |
 | `player_movement` | no | yes | no |
+| `player_style` | no | yes | no |
 | `player_partners` | no | yes | no |
 | `player_opponents` | no | yes | no |
 | `head_to_head` | no | yes | no |
@@ -55,6 +56,15 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Returns:** `games`, `metres_per_minute_of_rally`, `avg_speed`, `max_speed`, `time_share_pct`
   at the net, in transition and at the back, and `all_players_time_share_pct`.
 - **Fails with:** an unknown player, as above.
+
+## player_style
+
+- **Purpose:** how one player plays, and who plays like them.
+- **Parameters:** `player`.
+- **Returns:** `style` (`net`, `balanced` or `back`), `players_with_this_style`, `players_compared`, `shots` (the share of
+  each kind of shot, with the average of all players), `similar` (the three players with the closest mix of shots) and
+  `about_styles`, which tells the agent that a style is not good or bad.
+- **Fails with:** an unknown player, as above. Too few shots or players: `style: null` and a note.
 
 ## player_partners
 

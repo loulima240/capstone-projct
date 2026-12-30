@@ -1,5 +1,12 @@
 // The Players page. It draws the dictionary that player_page.py makes for one player.
 
+// What we say about each style of styles.py.
+const STYLE = {
+  net: ["Likes to play at the net.", "More volleys and fewer groundstrokes than the average player."],
+  balanced: ["Does a bit of everything.", "A mix of the net and the back of the court, close to the average player."],
+  back: ["Builds the point from the back.", "More groundstrokes and fewer volleys than the average player."],
+};
+
 // One half of the court from above, with the net at the top and the share of shots in each of the nine
 // zones.
 function half(counts) {
@@ -11,6 +18,17 @@ function half(counts) {
   return `<svg viewBox="0 0 500 500" aria-hidden="true"><g fill="none" stroke="#fff">
     <path stroke-width="4" d="M0 347H500M250 0V347"/><path stroke-width="1.5" stroke-dasharray="3 9" opacity=".65" d="M167 0V500M333 0V500M0 247H500M0 297H500"/></g>
     <g fill="#fff" stroke="#07142e" stroke-width="7" paint-order="stroke" stroke-linejoin="round" text-anchor="middle" font-weight="800" style="font-stretch:115%;letter-spacing:-.03em">${label}</g></svg>`;
+}
+
+// How the player plays, with the share of each kind of shot next to the average player.
+function styled(s) {
+  const [title, text] = STYLE[s.style], most = Math.max(...s.shots.map((k) => Math.max(k.pct, k.all_players_pct))) * 1.08;
+  return `<div class="two how" data-in><div><h2>${title}</h2>
+      <p class="cap">${text} We compared the shots of the ${s.players_compared} players, and ${s.players_with_this_style} have this style. No style is better than another.</p>
+      <h3>Who plays most like this</h3><div class="chips">${s.similar.map((p) => `<button data-like="${esc(p.player)}">${called(p.player)}</button>`).join("")}</div></div>
+    <div><div class="head"><span>Kind of shot</span><span>Share of the shots, without serves</span></div>
+      ${s.shots.map((k) => `<div class="row"><strong>${esc(cap(k.kind))}</strong><span class="track"><i style="width:${(k.pct / most) * 100}%"></i><u style="left:${(k.all_players_pct / most) * 100}%"></u></span><em>${k.pct.toFixed(1)}%</em></div>`).join("")}
+      <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players.</p></div></div>`;
 }
 
 function season(svg, months) {
@@ -60,6 +78,7 @@ function render(root, data, on) {
       ${d.shots.map((s) => `<button class="row" data-shot="${esc(s.shot_type)}" aria-pressed="false"><span><strong>${esc(cap(nice(s.shot_type)))}</strong><small>${s.shots.toLocaleString("en")} shots, ${s.winner_pct}% ${s.shot_type === "serve" ? "aces" : "winners"}</small></span>
         ${s.all_players_error_pct ? `<span class="track"><i style="width:${(s.error_pct / worst) * 100}%"></i><u style="left:${(s.all_players_error_pct / worst) * 100}%"></u></span><em>${s.error_pct.toFixed(1)}%</em>` : `<small class="none">No errors recorded for any player</small>`}</button>`).join("")}
       <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players. A bar that stops before it means fewer errors than the others.</p></div></div>
+    ${d.style ? styled(d.style) : ""}
   </div></section>
 
   <section class="season"><div class="in" data-in><h2>${moved > 1 ? "Winning more points in the second half of the season." : moved < -1 ? "Winning fewer points in the second half of the season." : "A steady season."}</h2>
@@ -120,6 +139,7 @@ function render(root, data, on) {
   show(weak || "all");
 
   all("[data-match]").forEach((b) => b.onclick = () => on.match(b.dataset.match));
+  all("[data-like]").forEach((b) => b.onclick = () => on.player(b.dataset.like));
   $("#pb-player").onclick = () => findPlayer(root, on.player, { players: data.names, chosen: d.name });
   const watch = new ResizeObserver(() => { fit(); season($(".season svg"), d.months); });
   watch.observe($(".pb"));
