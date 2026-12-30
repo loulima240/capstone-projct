@@ -19,12 +19,13 @@ const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "
     <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button></div></div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>`;
 
-// The four tours for someone new, under the top of the page, until they hide them or see them all.
+// The four tours, under the top of the page. If the person hides them, one line stays to open them again.
 const toursPart = () => {
-  const hidden = (() => { try { return localStorage.getItem(HIDDEN); } catch { return true; } })();
+  const hidden = (() => { try { return localStorage.getItem(HIDDEN); } catch { return false; } })();
   const done = toured().length, all = Object.keys(TOURS).length;
-  return hidden || done === all ? "" : `<section class="tours" aria-label="First steps"><div class="in">
-    <header><h2>${done ? `Good start, ${done} of ${all} done.` : "New here? Start with one of these."}</h2><button class="plainb" data-hide>Hide this</button></header>
+  const title = done === all ? "You know your way around." : done ? `Good start, ${done} of ${all} done.` : "New here? Start with one of these.";
+  return `<section class="tours ${hidden ? "closed" : ""}" aria-label="Short tours"><div class="in">
+    <header><h2>${title}</h2><p>See how PadelBuddy works, in four short tours.</p><button class="plainb" data-hide aria-expanded="${!hidden}">${hidden ? "Show the tours" : "Hide the tours"}</button></header>
     <div class="four4">${tourList()}</div></div></section>`;
 };
 
@@ -87,7 +88,12 @@ function render(root, data, on) {
   if (data.part === "top") {
     root.querySelectorAll("[data-yes]").forEach((b) => b.onclick = () => on.act({ yes: !!b.dataset.yes }));
     const hide = root.querySelector("[data-hide]");
-    if (hide) hide.onclick = () => { localStorage.setItem(HIDDEN, "yes"); root.querySelector(".tours").remove(); };
+    hide.onclick = () => {
+      const closed = root.querySelector(".tours").classList.toggle("closed");
+      hide.textContent = closed ? "Show the tours" : "Hide the tours";
+      hide.setAttribute("aria-expanded", !closed);
+      try { if (closed) localStorage.setItem(HIDDEN, "yes"); else localStorage.removeItem(HIDDEN); } catch { /* no storage */ }
+    };
     const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
     watch.observe(root);
     const leave = onCourt(hero, { wide: { turn: 34, tilt: 27, away: 36, x: .2, y: .01 }, phone: { turn: 32, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(SHOW));
