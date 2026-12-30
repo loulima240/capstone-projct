@@ -1,8 +1,12 @@
 """Tests the data that the Profile page receives, for a player with games and for a new one with only
 photo results."""
-import pytest
+from types import SimpleNamespace
 
-from padelbuddy import config, leaders, player_summary, profile_page, store
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from padelbuddy import accounts, config, leaders, names, player_summary, profile_page, store, tools
+from web import draw
 
 OVERALL = {"games": 10, "won_games": 6, "won_points_pct": 52.0}
 TOOLS = {
@@ -38,3 +42,24 @@ def test_a_player_with_games_has_the_card_and_only_their_goals():
 def test_a_new_player_has_only_their_results():
     assert profile_page.page_data("Ana", recorded=False) == {
         "name": "Ana", "goals": [], "won": 1, "lost": 0, "stats": None}
+
+
+@pytest.mark.parametrize("name, wants", [
+    ("Lourenço Lima", []),  # already a recorded player, so there is nothing to choose
+    ("Rita Nova", ["P02"]),  # P01 belongs to the other account
+    (None, ["P01", "P02"])])
+def test_only_who_has_no_recorded_player_yet_can_choose(name, wants, monkeypatch):
+    accounts.sign_up({"email": "first@mail.pt", "name": "Lourenço Lima", "password": "long password"})
+    if name == "Rita Nova":
+        accounts.sign_up({"email": "rita@mail.pt", "name": name, "password": "long password"})
+    email = {"Lourenço Lima": "first@mail.pt", "Rita Nova": "rita@mail.pt"}.get(name)
+    account = email and store.make_accounts().by_email(email)
+    listed = {"players": [{"player": "P01"}, {"player": "P02"}], "new_players": []}
+    monkeypatch.setattr(tools, "run_tool", lambda *args, **more: listed)
+    drawn = {}
+    monkeypatch.setattr(draw, "draw", lambda page, data, key: drawn.update(data) or SimpleNamespace(act=None))
+    app = AppTest.from_file(str(config.ROOT / "pages" / "profile.py"))
+    app.session_state["account"], app.session_state["me"] = account, account and account["player"]
+    app.run()
+    assert not app.exception
+    assert [player for player in drawn["names"] if player in names.NAMES] == wants

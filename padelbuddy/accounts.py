@@ -81,7 +81,7 @@ def name_taken(name):
     taken = accounts.players()
     if names.code(name) in names.NAMES:
         return names.code(name) in taken
-    taken += accounts.names()  # someone who is now a recorded player may go back to their own name
+    taken += accounts.names()  # also the name that someone had before saying which player they are
     taken += [person["player"] for person in store.make_club().people()]
     return names.simple(name) in [names.simple(names.name(player)) for player in taken]
 
@@ -191,17 +191,20 @@ def not_them(account):
 
 
 def play_as(account, player):
-    """The person says which player of the games data they are, or goes back to their own name. Each
-    player can only belong to one account, so nobody else can write in their name."""
-    player = names.code(player)  # their own name may be the one of a recorded player
-    if player != account["name"] and player not in names.NAMES:
+    """The person says which player of the games data they are. They can only do it once, because an account
+    is always the same player, and each player can only belong to one account. We read the account again,
+    because it may have changed in another tab."""
+    accounts = store.make_accounts()
+    now, player = accounts.by_email(account["email"]), names.code(player)
+    if now is None:
+        raise Problem("This account was deleted.")
+    old = now["player"]
+    if old in names.NAMES:
+        raise Problem(f"Your account is already {names.name(old)}, and that cannot change.")
+    if player not in names.NAMES:
         raise Problem("Choose a player from the list.")
-    if not store.make_accounts().change(account["email"], {"player": player, "asked": True}):
+    if not accounts.change(account["email"], {"player": player, "asked": True}):
         raise Problem(f"Another account is already {names.name(player)}.")
-    if player != account["player"]:  # their card, games and messages in the Club go with them
-        store.make_club().rename(account["player"], player)
-        store.make_friends().rename(account["player"], player)
-        if account["player"] not in names.NAMES:  # what they saved in their own name also goes with them
-            store.make_goals().rename(account["player"], player)
-            store.make_results().rename(account["player"], player)
+    for records in (store.make_club(), store.make_friends(), store.make_goals(), store.make_results()):
+        records.rename(old, player)  # what they saved in their own name goes with them
     return {**account, "player": player, "asked": True}

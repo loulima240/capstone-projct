@@ -56,7 +56,7 @@ def enter(account, token=None):
 
 def account():
     """Returns the account as it is now, for the pages that write. In another tab or computer it may have
-    been deleted, taken back with Google by the owner of the email, or given another player."""
+    been deleted, taken back with Google by the owner of the email, or become a recorded player."""
     known = st.session_state.get("account")
     if known is None:
         return None

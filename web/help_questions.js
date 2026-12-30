@@ -69,8 +69,8 @@ const HELP = {
       "answer": "No. A photo only has the score, so these results stay apart from the shots and the movement on the page of each player." }
   ],
   "Profile": [
-    { "ask": "How do I choose my player?", "at": "#pb-me",
-      "answer": "Choose this button and find your name. The other pages then open on you. With an account, that player is yours alone." },
+    { "ask": "How do I choose my player?", "at": "#pb-me, .card",
+      "answer": "Without an account, choose the button and find your name, and change it when you like. An account is always the same player, and nobody else can have it." },
     { "ask": "What is on my card?", "at": ".card",
       "answer": "Your place among the players, your side of the court, the points and matches you won, how much you run and your time at the net." },
     { "ask": "Where are my goals and my results?", "at": ".mine, .card",
