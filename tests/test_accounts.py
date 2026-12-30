@@ -101,8 +101,19 @@ def test_each_player_belongs_to_one_account():
     for player in ("P07", "Ana Silva", "Nobody"):
         with pytest.raises(accounts.Problem):
             accounts.play_as(rui, player)
-    accounts.play_as(sign_in(ANA), "Ana Silva")  # back to her own name
-    assert accounts.play_as(rui, "P07")["player"] == "P07"
+
+
+def test_an_account_is_always_the_same_player():
+    ana = accounts.sign_up(ANA)
+    accounts.play_as(ana, "P07")
+    for account in (sign_in(ANA), ana):  # `ana` is a tab left open since before the choice
+        for player in ("P08", "P07", "Ana Silva"):
+            with pytest.raises(accounts.Problem, match="already Marco Pires"):
+                accounts.play_as(account, player)
+    assert sign_in(ANA)["player"] == "P07"
+    accounts.delete(ana)
+    with pytest.raises(accounts.Problem, match="deleted"):
+        accounts.play_as(ana, "P08")
 
 
 def test_google_makes_the_account_once():
@@ -137,8 +148,7 @@ def club_of(ana):
 def test_what_is_in_the_club_goes_with_the_account_to_its_new_player():
     ana = accounts.sign_up(ANA)
     club, _ = club_of(ana)
-    ana = accounts.play_as(ana, "P07")
-    accounts.play_as(ana, "P07")  # doing it again changes nothing
+    accounts.play_as(ana, "P07")
     assert "Ana Silva" not in str([club.people(), club.games(), club.messages(0, 9)])
     assert {"player": "P07", "about": "Evenings"} in club.people()
     assert [game["seats"][:2] for game in club.games()] == [["P07", None], ["Rui Sousa", "P07"]]
@@ -222,8 +232,6 @@ def test_what_was_saved_in_the_persons_own_name_goes_with_them():
     for player in ("Afonso Lince Fernandes", "P07"):
         goals.add_goal({"player": player, "goal": "Fewer errors at the net", "date": "2026-12-29"})
         results.add_result({"player": player, "score": "6-1 6-1"})
-    account = accounts.play_as(account, "P52")
+    accounts.play_as(account, "P52")
     assert [goal["player"] for goal in goals.all_goals()] == ["P52", "P07"]
     assert [row["player"] for row in results.all_results()] == ["P52", "P07"]
-    accounts.play_as(account, "Afonso Lince Fernandes")  # what a recorded player has stays with that player
-    assert [goal["player"] for goal in goals.all_goals()] == ["P52", "P07"]

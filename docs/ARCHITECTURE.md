@@ -213,8 +213,10 @@ Everyone can look. To write, a person signs in, and what they write is always in
   in the name of an account that was deleted meanwhile.
 - **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
   two people sign up at the same time.
-- **Changing player** in Profile takes the card, the games, the seats, the messages and the friends in Club to the new player.
-  Goals and results saved in the person's own name go too.
+- **An account is always the same player.** Someone whose account has no recorded matches can say, once, which recorded
+  player they are. The card, the games, the seats, the messages and the friends in Club go to that player, with the goals
+  and results saved in the person's own name. After that `play_as()` refuses any change, not only the page. Without an
+  account, anyone can still choose a player for the visit.
 - **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
   once, if the person is that player. It never decides alone.
 - **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends and what the person wrote in
@@ -222,7 +224,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
 - **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
-  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them.
+  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them. Whoever chooses the wrong player has to
+  delete the account and create it again.
 
 ## The data
 

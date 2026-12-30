@@ -1,6 +1,7 @@
 """
-Profile page, where the user says which player they are, and the other pages open on that player. With an
-account the player is only theirs. Without one, it is just a choice for this visit.
+Profile page, where the user says which player they are, and the other pages open on that player. Without an
+account it is just a choice for this visit. An account is always the same player, so only someone whose
+account has no recorded matches can choose, and only once (play_as in accounts.py).
 profile_page.py calculates the numbers and web/profile.js draws them.
 """
 import streamlit as st
@@ -17,7 +18,7 @@ if "error" in listed:
 
 players, account = [row["player"] for row in listed["players"]], visitor.account()
 if account:
-    names = [account["name"], *accounts.free_players(players)]
+    names = [] if account["player"] in players else accounts.free_players(players)
 else:  # also players with only results from photos, or who joined the Club
     names = players + sorted({*listed["new_players"], *club_page.members()})
 me = st.session_state.get("me")
