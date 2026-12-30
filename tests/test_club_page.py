@@ -4,7 +4,7 @@ import datetime
 import pandas as pd
 import pytest
 
-from padelbuddy import club_page, config, store, tools
+from padelbuddy import club_page, config, results_page, store, tools
 
 TOMORROW = datetime.date.today() + datetime.timedelta(days=1)
 GAME = {"do": "open", "day": str(TOMORROW), "time": "19:30", "place": "Club A", "note": "",
@@ -165,3 +165,76 @@ def test_a_game_cannot_be_opened_for_an_hour_that_passed(monkeypatch):
     monkeypatch.setattr(club_page, "now", lambda: datetime.datetime.fromisoformat(f"{TOMORROW} 20:00"))
     assert "already passed" in club_page.act("P01", GAME)
     assert club_page.act("P01", {**GAME, "time": "20:30"}) is None
+
+
+def played(monkeypatch, *players):
+    """Opens a game with these players, moves the clock to when it ends, and returns its id."""
+    club_page.act(players[0], GAME)
+    game_id = games()[0]["id"]
+    for seat, player in enumerate(players[1:], 1):
+        club_page.act(player, {"do": "join", "id": game_id, "seat": seat})
+    move(monkeypatch, club_page.LASTS)
+    return game_id
+
+
+def move(monkeypatch, time):
+    starts = datetime.datetime.fromisoformat(f"{TOMORROW} 19:30")
+    monkeypatch.setattr(club_page, "now", lambda: starts + time)
+
+
+def test_after_the_game_one_player_writes_the_result_for_all_four(monkeypatch):
+    game_id = played(monkeypatch, "P01", "P02", "P03", "Ana, Silva")
+    assert club_page.page_data("P02")["played"][0]["score"] is None
+    assert club_page.page_data("P07")["played"] == [] == club_page.page_data(None)["played"]
+    result = {"do": "result", "id": game_id, "partner": "P03", "score": "6-4 3-6 10-8"}  # they changed pairs
+    assert club_page.act("P01", result) is None
+    rows = {row["player"]: row for row in store.make_results().all_results()}
+    assert set(rows) == {"P01", "P02", "P03", "Ana, Silva"}
+    assert rows["P03"]["won"] and rows["P03"]["score"] == "6-4 3-6 10-8"
+    assert rows["P03"]["date"] == GAME["day"]
+    assert not rows["P02"]["won"] and rows["P02"]["score"] == "4-6 6-3 8-10"
+    assert rows["P02"]["partner"] == "Ana  Silva" and "Club A" not in str(rows)
+    game = club_page.page_data("P02")["played"][0]
+    assert game["score"] == "4-6 6-3 8-10" and game["seats"] == ["P01", "P03", "P02", "Ana, Silva"]
+
+
+def test_the_first_result_stays_and_a_player_can_correct_it(monkeypatch):
+    game_id = played(monkeypatch, "P01", "P02", "P03", "P04")
+    result = {"do": "result", "id": game_id, "partner": "P02", "score": "6-4 6-4"}
+    club_page.act("P01", result)
+    again = club_page.act("P03", {**result, "partner": "P04", "score": "6-0 6-0"})
+    assert "already wrote this result" in again and len(store.make_results().all_results()) == 4
+    monkeypatch.setattr(results_page, "day_problem", lambda text: None)  # in the test the game is tomorrow
+    mine = next(row for row in store.make_results().all_results() if row["player"] == "P03")
+    fields = {name: mine[name] for name in results_page.FIELDS}
+    assert results_page.correct(mine["id"], {**fields, "score": "6-4 7-5"}, "P03") == []
+    assert club_page.page_data("P01")["played"][0]["score"] == "4-6 5-7"
+
+
+@pytest.mark.parametrize("player, change, answer", [
+    ("P07", {}, "Only the players"), ("P01", {"partner": "P07"}, "Only the players"),
+    ("P01", {"partner": "P01"}, "Only the players"), ("P01", {"score": "6-5 6-4"}, "Set 1 (6-5) is not"),
+    ("P01", {"score": "6-4"}, "1 sets"), ("P01", {"score": "we won"}, "The score must look like")])
+def test_a_wrong_result_is_not_saved(monkeypatch, player, change, answer):
+    game_id = played(monkeypatch, "P01", "P02", "P03", "P04")
+    result = {"do": "result", "id": game_id, "partner": "P02", "score": "6-4 6-4", **change}
+    assert club_page.act(player, result).startswith(answer)
+    assert store.make_results().all_results() == []
+    assert club_page.page_data("P01")["played"][0]["score"] is None  # they can still write it
+
+
+def test_the_result_is_asked_only_after_the_game_and_for_two_weeks(monkeypatch):
+    game_id = played(monkeypatch, "P01", "P02", "P03", "P04")
+    result = {"do": "result", "id": game_id, "partner": "P02", "score": "6-4 6-4"}
+    for time in (datetime.timedelta(minutes=89), club_page.LASTS + club_page.ASKS):
+        move(monkeypatch, time)
+        assert club_page.page_data("P01")["played"] == []
+        assert "after it ends" in club_page.act("P01", result)
+
+
+def test_nobody_enters_or_leaves_a_game_that_ended(monkeypatch):
+    game_id = played(monkeypatch, "P01", "P02", "P03")
+    assert club_page.page_data("P01")["played"] == []  # it never had four players
+    for player, action in [("P04", "join"), ("P02", "leave"), ("P01", "cancel")]:
+        assert "no longer open" in club_page.act(player, {"do": action, "id": game_id, "seat": 3})
+    assert store.make_club().games()[0]["seats"] == ["P01", "P02", "P03", None]

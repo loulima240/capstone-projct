@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, field_validator
 
-from padelbuddy import features, friends, names, store
+from padelbuddy import features, friends, names, results_page, store
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 PARTS = ("morning", "afternoon", "evening")
@@ -21,6 +21,7 @@ MESSAGES = 200  # the page only shows the last ones of each room
 MAX_GAMES = 5  # maximum open games of one player at a time
 MAX_A_MINUTE = 10  # maximum messages of one player in one room
 LASTS = datetime.timedelta(minutes=90)  # an open game stays in the list until it ends
+ASKS = datetime.timedelta(days=14)  # after a game ends, how long we ask its players for the result
 EVERYONE = 0  # the room of the whole club, the other rooms have the id of their game
 
 
@@ -81,6 +82,12 @@ class Seat(BaseModel):
 
 class Row(BaseModel):
     id: int
+
+
+class Result(BaseModel):
+    id: int
+    partner: text(1, 40)  # the pairs may change on the court, so the player says who was with them
+    score: text(3, 20)  # like 6-4 3-6 10-8, with the games of who writes first
 
 
 class Friend(BaseModel):
@@ -171,12 +178,29 @@ def slot_of(game):
     return f"{DAYS[datetime.date.fromisoformat(game['day']).weekday()]} {part}"
 
 
+def ends(game):
+    return datetime.datetime.fromisoformat(f"{game['day']} {game['time']}") + LASTS
+
+
 def open_games(club):
     """Returns the games that have not ended, the next one first. During a game its players still see its
     chat."""
+    return sorted([game for game in club.games() if ends(game) > now()], key=lambda g: (g["day"], g["time"]))
+
+
+def played_games(club, me):
+    """Returns the games of this player that ended in the last days, the newest first, to write the result
+    or to see it. A game that never had four players is not here."""
     games = [game for game in club.games()
-             if datetime.datetime.fromisoformat(f"{game['day']} {game['time']}") + LASTS > now()]
-    return sorted(games, key=lambda g: (g["day"], g["time"]))
+             if me in game["seats"] and None not in game["seats"] and ends(game) <= now() < ends(game) + ASKS]
+    if not games:
+        return []
+    saved = {row["game"]: row["score"] for row in store.make_results().all_results()
+             if row["player"] == me and "game" in row}
+    # a game with a result that is no longer saved for this player was deleted by them in Results
+    games = [{**game, "score": saved.get(game["id"])} for game in games
+             if not game.get("result") or game["id"] in saved]
+    return sorted(games, key=lambda g: (g["day"], g["time"]), reverse=True)
 
 
 def page_data(me):
@@ -188,6 +212,7 @@ def page_data(me):
     return {
         "me": card(me, saved) if me else None,
         "games": [{**game, "even": even_pairs(game["seats"])} for game in games],
+        "played": played_games(club, me) if me else [],
         "suggestions": suggestions(me, saved) if me else [],
         "free": {slot: others.count(slot) for slot in SLOTS},  # how many of the others are free
         "messages": [m for room in rooms for m in club.messages(room, MESSAGES)],
@@ -202,6 +227,9 @@ def act(me, action):
     club = store.make_club()
     fields = {key: value for key, value in action.items() if key != "do"}
     try:
+        if action["do"] in ("join", "leave", "cancel"):
+            if Row(**fields).id not in [game["id"] for game in open_games(club)]:
+                return "This game is no longer open."  # who played does not change after the game
         match action["do"]:
             case "card":
                 club.save_person(me, Card(**fields).model_dump())
@@ -224,6 +252,15 @@ def act(me, action):
                 club.leave_seat(chosen.id, chosen.seat, me)
             case "cancel":
                 club.delete_game(Row(**fields).id, me)
+            case "result":
+                written = Result(**fields)
+                game = next((g for g in played_games(club, me) if g["id"] == written.id), None)
+                if game is None or written.partner == me or written.partner not in game["seats"]:
+                    return "Only the players of a game can write its result, after it ends."
+                others = [player for player in game["seats"] if player not in (me, written.partner)]
+                if problems := results_page.save_club_game(game, [me, written.partner, *others],
+                                                           written.score):
+                    return f"{problems[0][0].upper()}{problems[0][1:]}."
             case "say":
                 message = Message(**fields)
                 inside = [game["id"] for game in club.games() if me in game["seats"]]

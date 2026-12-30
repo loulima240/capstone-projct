@@ -1,5 +1,5 @@
-// The Club page, with the open games as courts with four seats, the player's week, who to play with, the
-// chat and the friends (only with an account). Every few seconds it asks Python for news, to show what
+// The Club page, with the open games as courts with four seats, the games that ended and wait for a
+// result, the player's week, who to play with, the chat and the friends (only with an account). Every few seconds it asks Python for news, to show what
 // the others did.
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], PARTS = ["morning", "afternoon", "evening"];
@@ -31,6 +31,13 @@ function gameCard(game, me, today) {
       <div class="does">${mine >= 0 && me ? `<button class="next" data-room="${game.id}">Open the chat</button>` : ""}
       ${host ? `<button class="plainb" data-cancel="${game.id}">Cancel the game</button>` : mine >= 0 && me ? `<button class="plainb" data-leave="${game.id} ${mine}">Leave</button>` : ""}</div></footer></article>`;
 }
+
+// A game that ended. Its four players write the result once, and then all of them see it, from their side.
+const playedCard = (game, me, today) => `<article class="match1 ${game.score ? "" : "full"}"><header><h3>${dayName(game, today)}<br>${esc(game.time)}</h3><p><b>${esc(game.place)}</b>${MOODS[game.mood]}, by ${called(game.host)}</p></header>
+    ${plan(game, me)}
+    <footer><strong>${game.score ? esc(game.score) : "What was the score?"}</strong>
+      <p>${game.score ? "Your games come first. It is in the history of all four of you." : "Write it once, and it goes to the history of all four of you."}</p>
+      <div class="does">${game.score ? '<button class="next" data-page="Results">See it in Results</button>' : `<button class="lime" data-result="${game.id}">Write the result</button>`}</div></footer></article>`;
 
 const weekGrid = (card, others) => `<div class="week" role="group" aria-label="When you can play"><span></span>${WEEK.map((d) => `<b>${d}</b>`).join("")}
   ${PARTS.map((part) => `<b>${cap(part)}</b>${WEEK.map((d) => {
@@ -73,6 +80,34 @@ function openForm(root, data, on, me, other) {
     <label>Anything else<input name="note" maxlength="140" autocomplete="off" placeholder="Court booked, 90 minutes" value="${other ? esc(`${fullName(other.player)}, are you in?`) : ""}"></label>
     ${choice("mood", MOODS, me.mood)}${choice("seat", { 0: "I play on the left", 1: "I play on the right" }, me.side === "right" ? "1" : "0")}`,
   "Open the game", (written) => on.act({ do: "open", ...written, seat: +written.seat }));
+}
+
+// Writes the result of a game that ended. The pairs may have changed on the court, so we ask for the partner.
+function resultForm(root, on, me, game) {
+  const others = game.seats.filter((p) => p !== me.player), pair = [[0, 1], [2, 3]].find((p) => p.includes(game.seats.indexOf(me.player)));
+  const partner = pair.map((i) => game.seats[i]).find((p) => p !== me.player), first = (p) => called(p).split(" ")[0];
+  const row = (side, name) => `<b data-pair="${side}"></b>${[1, 2, 3].map((n) => `<input name="${side}${n}" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Set ${n}, ${name}" ${n < 3 ? "required" : ""}>`).join("")}`;
+  const box = formWindow(root, "How did it go?", `<p class="lead-in">${esc(game.place)}, ${dayName(game)}, ${esc(game.time)}. You played with:</p>
+    <div class="chips" role="group" aria-label="You played with">${others.map((p) => `<label><input type="radio" name="partner" value="${esc(p)}" ${p === partner ? "checked" : ""}><span>${called(p)}</span></label>`).join("")}</div>
+    <div class="score"><i></i><i>Set 1</i><i>Set 2</i><i>Set 3</i>${row("a", "your games")}${row("b", "their games")}</div>
+    <p class="wrong" role="alert"></p><p class="small">Leave set 3 empty if you did not play it. Everyone who opens the site can see saved results.</p>`, "Save for all four", () => {});
+  const form = box.querySelector("form"), written = () => Object.fromEntries(new FormData(form));
+  const pairs = () => {
+    const chosen = written().partner;
+    box.querySelector("[data-pair=a]").innerHTML = `You and ${first(chosen)}`;
+    box.querySelector("[data-pair=b]").innerHTML = others.filter((p) => p !== chosen).map(first).join(" and ");
+  };
+  pairs();
+  form.onchange = pairs;
+  form.onsubmit = (e) => {  // the window stays open while the score is not right
+    e.preventDefault();
+    const w = written(), score = [1, 2, 3].filter((n) => w[`a${n}`] || w[`b${n}`]).map((n) => `${w[`a${n}`]}-${w[`b${n}`]}`).join(" ");
+    const { problem } = judge(score);
+    box.querySelector(".wrong").textContent = problem ? `${problem}.` : "";
+    if (problem) return;
+    box.close();
+    on.act({ do: "result", id: game.id, partner: w.partner, score });
+  };
 }
 
 // ---------------------------------------------------------------- friends
@@ -160,7 +195,7 @@ function listen(root, on) {
 }
 
 function render(root, data, on) {
-  const same = JSON.stringify([data.me, data.games, data.suggestions, data.free, data.messages, data.problem, !data.friends.length]);
+  const same = JSON.stringify([data.me, data.games, data.played, data.suggestions, data.free, data.messages, data.problem, !data.friends.length]);
   const wait = root.querySelector("dialog[open], .sheet:not([hidden]), .sub:not([hidden])");
   // If there is nothing new, or the user is filling in a form or using the menu, we leave the page as it
   // is.
@@ -185,6 +220,7 @@ function render(root, data, on) {
       <p>Open a game, take a seat and sort out the rest in the chat.</p>
       <div class="go"><button class="dark" data-open>Open a game</button>${me ? `<button class="next" data-page="Profile">${called(me.player)}</button>` : `<button class="next" data-enter>Join the club</button>`}</div></div>
     <div class="nextup">${plan(next, me)}<p>${next ? `<b>${mine[0] ? "Your next game" : "Next with a free seat"}</b>${dayName(next, today)}, ${esc(next.time)}, ${esc(next.place)}` : "<b>No open games yet</b>Take a seat to open the first one."}</p></div></div></section>
+  ${data.played.length ? `<section class="opens ended"><div class="in" ${first}><h2>How did it go?</h2><div class="courts">${data.played.map((g) => playedCard(g, me, today)).join("")}</div></div></section>` : ""}
   ${me && !data.friends.length ? `<section class="ask bringin"><div class="in"><h2>Bring the people you play with.</h2><p class="lead-in">Send them a link. When they join, you see who is online and plan the next game together.</p><button class="lime" data-add>Invite a friend</button></div></section>` : ""}
   <section class="opens"><div class="in" ${first}><h2>Open games.</h2>
     ${data.games.length ? `<div class="courts">${data.games.map((g) => gameCard(g, me, today)).join("")}</div>` : `<p class="lead-in">Nobody has opened a game. Choose a day and a place, and the others take the seats.</p><button class="dark" data-open>Open the first game</button>`}</div></section>
@@ -239,6 +275,7 @@ function render(root, data, on) {
   all("[data-open]").forEach((b) => b.onclick = () => me ? openForm(root, data, on, me) : enter());
   all("[data-invite]").forEach((b) => b.onclick = () => openForm(root, data, on, me, data.suggestions.find((s) => s.player === b.dataset.invite)));
   all("[data-seat]").forEach((b) => b.onclick = () => { const [id, n] = b.dataset.seat.split(" ").map(Number); me ? on.act({ do: "join", id, seat: n }) : enter(); });
+  all("[data-result]").forEach((b) => b.onclick = () => resultForm(root, on, me, data.played.find((g) => g.id === +b.dataset.result)));
   all("[data-leave]").forEach((b) => b.onclick = () => { const [id, n] = b.dataset.leave.split(" ").map(Number); on.act({ do: "leave", id, seat: n }); });
   all("[data-cancel]").forEach((b) => b.onclick = () => { if (b.dataset.sure) on.act({ do: "cancel", id: +b.dataset.cancel }); else { b.dataset.sure = 1; b.textContent = "Cancel it for everyone?"; } });
   all("[data-slot]").forEach((b) => b.onclick = () => {

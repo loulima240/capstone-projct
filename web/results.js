@@ -1,21 +1,5 @@
 // The Results page, with a photo, what was read from it, and the results saved so far.
 
-// The rules of schemas.py, only to show a problem while the user types. Python checks again before
-// saving.
-const setWinner = ([a, b]) => {
-  const high = Math.max(a, b), low = Math.min(a, b);
-  const finished = (high === 6 && high - low >= 2) || (high === 7 && (low === 5 || low === 6)) || (high === 10 && low <= 8) || (high > 10 && high - low === 2);
-  return finished ? (a > b ? 1 : 2) : 0;
-};
-function judge(score) {
-  if (!/^\d+-\d+(\s+\d+-\d+)*$/.test(score.trim())) return { problem: "Write the score like 6-4 3-6 10-8" };
-  const sets = score.trim().split(/\s+/).map((s) => s.split("-").map(Number)), wrong = sets.findIndex((s) => !setWinner(s));
-  if (wrong >= 0) return { problem: `Set ${wrong + 1} (${sets[wrong].join("-")}) is not a finished padel set` };
-  if (sets.length < 2 || sets.length > 3) return { problem: "A match has two or three sets" };
-  const mine = sets.filter((s) => setWinner(s) === 1).length;
-  return Math.max(mine, sets.length - mine) < 2 ? { problem: "Nobody won two sets" } : { won: mine >= 2 };
-}
-
 // Returns a file as {name, url}. A big photo is made smaller first, because it is faster and Claude reads
 // it just as well. Claude doesn't take every type of photo, so the others (JFIF, BMP, AVIF) become a JPG.
 const CLAUDE_READS = /\.(png|jpe?g|webp|gif|pdf)$/i;

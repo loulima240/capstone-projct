@@ -19,7 +19,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
 | Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
-| Club | Open games to join, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
+| Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours and does not change |
