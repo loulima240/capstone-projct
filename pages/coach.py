@@ -24,12 +24,6 @@ account = visitor.account()
 chat["owner"] = account["player"] if account else None  # not the player chosen in Profile without an account
 me = st.session_state.get("me")  # the player the user chose in Profile
 newcomer = bool(me) and me not in names.NAMES
-# The first questions are about the user, or about another player if the user has no recorded games.
-who = names.name(me if me in names.NAMES else st.session_state.get("players_name") or "P01")
-hints = [f"What should {who} practise?", f"Who does {who} play best with?", f"Who should {who} play against?",
-         f"Did {who} improve during the season?", f"How does {who} move on court?"]
-if newcomer:
-    hints = ["Save a goal for me: fewer errors at the net", *hints[:3]]
 
 draw.full_window()
 result = draw.draw("coach", {
@@ -38,7 +32,7 @@ result = draw.draw("coach", {
     "messages": chat["messages"],
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
-    "hints": hints, "newcomer": newcomer,
+    "hints": coach_page.hints(me), "newcomer": newcomer,
     "notice": coach_page.AI_NOTICE,
     # The cartoon for a message that is too long or gives orders to the AI. We only send it when it is
     # needed.
