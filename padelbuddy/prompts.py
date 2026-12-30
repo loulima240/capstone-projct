@@ -35,6 +35,7 @@ def coach_instruction():
         "When the two differ, give both and say which is which. "
         "error_vs_average is the player's error rate divided by all players' rate on that shot: "
         "1.2 means 20% more errors than the average player, 0.9 means 10% fewer. "
+        "For how someone plays, their style or who plays like them, call player_style. "
         "To see if a player improved, compare the first and second half of their games with since and until. "
         "For who to play against, call player_opponents and say who the player wins most and least against. "
         "For how to beat someone, call head_to_head: give the record, then a plan of two or three points. "

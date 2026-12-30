@@ -119,7 +119,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 43 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 45 questions to the real coach; needs the key and the games
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
@@ -129,8 +129,8 @@ Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes
 we changed.
 
 [`notebooks/playing_styles.ipynb`](notebooks/playing_styles.ipynb) already has its results, so it can be read on GitHub.
-To run it again, install its libraries with `uv sync --group notebooks`. It reads the games like the app does. The app
-doesn't need these libraries.
+To run it again, install the libraries for the charts with `uv sync --group notebooks`. It reads the games like the app
+does.
 
 Several modules can also be tried alone in the terminal, for example `uv run python -m padelbuddy.agent` to talk to
 the coach. The last lines of each file say how.
@@ -161,13 +161,13 @@ What happens when somebody writes to the coach:
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
 | `padelbuddy/config.py`, `tracing.py` | The settings, and the traces in Langfuse |
 | `padelbuddy/evaluate.py`, `evaluate_photos.py`, `evals/` | The evaluations of the coach and of the reading of photos, and their results |
-| `notebooks/playing_styles.ipynb` | An analysis outside the app, which groups the players by how they play (clustering) |
+| `padelbuddy/styles.py`, `notebooks/playing_styles.ipynb` | The playing styles (clustering): the code the app uses, and the notebook that explains each choice |
 | `tests/` | The tests |
 
 More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
-- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's fourteen tools does, and three real conversations.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's fifteen tools does, and three real conversations.
 
 ## How it is deployed
 

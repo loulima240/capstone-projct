@@ -13,6 +13,7 @@ dependencies = [
     "pydantic==2.14.4",
     "pymongo==4.19.0",
     "python-dotenv==1.2.4",
+    "scikit-learn==1.10.0",
     "streamlit[auth]==1.68.0",
 ]
 
@@ -24,7 +25,6 @@ dev = [
 ]
 notebooks = [
     "matplotlib==3.11.2",
-    "scikit-learn==1.10.0",
     "seaborn==0.13.2",
 ]
 
