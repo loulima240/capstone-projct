@@ -123,9 +123,9 @@ def unknown_player(player):
 # other shots.
 LOBS = ("A lob is not meant to win the point: it pushes the opponents back, so that the pair can take the "
         "net. Do not judge lobs by their winners. Players do miss lobs, often into the glass, but this data "
-        "does not record those errors: 0 errors does not mean that the lobs are safe, so do not call it a "
-        "strength. These numbers do not show if a lob worked: say so, and give general advice (high and deep, "
-        "then move to the net together).")
+        "does not record those errors: 0 errors does not mean that the lobs are safe, so do not call it "
+        "a strength. These numbers do not show if a lob worked: say so, and give general advice (high and "
+        "deep, then move to the net together).")
 
 
 def report_order(args):
