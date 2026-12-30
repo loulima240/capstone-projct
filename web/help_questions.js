@@ -39,8 +39,8 @@ const HELP = {
   "Club": [
     { "ask": "Do I need an account?", "at": ".clubtop .next",
       "answer": "Everyone can look. To take a seat, open a game or write in the chat, you sign in, and nobody else can write in your name." },
-    { "ask": "How do I join or open a game?", "at": ".courts, .opens .dark",
-      "answer": "Each court is a game, and a + is a free seat: choose your side. Or open one with a day and a place. This does not book the court: you do that with the club." },
+    { "ask": "How do I join or open a game?", "at": ".opens:not(.ended) .courts, .opens .dark",
+      "answer": "Choose a + to take a free seat, or open a game with a day and a place. You book the court with the club. After the game, the four of you can write the result here." },
     { "ask": "How do I add friends?", "at": ".pals, .clubtop .next",
       "answer": "With an account, choose the + and send your link. Who opens it and joins is your friend, and a green dot shows who is online. Only friends see it." },
     { "ask": "What are my free times for?", "at": ".week, .yours h2",

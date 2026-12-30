@@ -109,8 +109,8 @@ class MongoGoals:
 
 
 class FileResults(JsonFile):
-    """The results read from photos, in data/results.json. They are not mixed with the games data because
-    they only have the score, with no shot or movement stats."""
+    """The results read from photos or written after a Club game, in data/results.json. They are not mixed
+    with the games data because they only have the score, with no shot or movement stats."""
 
     NAME = "results.json"
     EMPTY = {"next_id": 1, "results": []}
@@ -206,6 +206,17 @@ class FileClub(JsonFile):
                 game["seats"][seat] = None
         self.write(data)
 
+    def finish_game(self, game_id, seats):
+        """Marks that the game has its result, with the pairs that really played. Returns False if somebody
+        did it first."""
+        data = self.read()
+        game = next((g for g in data["games"] if g["id"] == game_id), None)
+        if game is None or game.get("result"):
+            return False
+        game.update(result=True, seats=seats)
+        self.write(data)
+        return True
+
     def delete_game(self, game_id, host):
         """Deletes the game and its messages. Only the host can do it."""
         data = self.read()
@@ -277,6 +288,12 @@ class MongoClub:
     def leave_seat(self, game_id, seat, player):
         self.db["club_games"].update_one({"id": game_id, f"seats.{seat}": player},
                                          {"$set": {f"seats.{seat}": None}})
+
+    def finish_game(self, game_id, seats):
+        # if two players save at the same time, only the first one finds the game without a result
+        waiting = {"id": game_id, "result": None}
+        return self.db["club_games"].update_one(
+            waiting, {"$set": {"result": True, "seats": seats}}).modified_count == 1
 
     def delete_game(self, game_id, host):
         if self.db["club_games"].delete_one({"id": game_id, "host": host}).deleted_count:

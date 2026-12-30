@@ -170,6 +170,7 @@ result corrects the same match for the other players. Deleting one takes it only
 Who can correct or delete a saved result: its player, signed in, or who saved it, in the same visit. The second is for
 somebody who saves a sheet they are not on. Their correction reaches only the copies that they saved.
 
+The players of a Club game can also write its result there, and it is saved in the same place with the same checks.
 Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
 statistics. The coach reads them with `list_results`.
 
@@ -182,6 +183,11 @@ Everyone can look. To write, a person signs in, and what they write is always in
   host cancels a game, only the author deletes a message, and only the players of a game read its chat.
 - **Two people, one seat.** On MongoDB, taking a seat is one operation that succeeds only if the seat is still empty, so
   two people who click at the same time cannot both get it.
+- **The result after a game.** When a game with four players ends, only they see it for 14 days, with a button to
+  write the score. `act()` checks that the person has a seat in that game and that it has ended, and nobody can take or
+  leave a seat after the end. The pairs may change on the court, so who writes says who was the partner. The score
+  follows the same rules as in Results, and each of the four gets a copy, from their side. The first result to arrive
+  stays, and any of the four can correct it in Results, for everyone.
 - **Who to play with is worked out in code:** first who plays the other side, then who shares more free times, then who
   has the closest level (share of points won).
 - **Limits.** A player has at most 5 open games, and writes at most 10 messages a minute in each chat. Each chat shows
@@ -225,7 +231,7 @@ Everyone can look. To write, a person signs in, and what they write is always in
 - **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
   once, if the person is that player. It never decides alone.
 - **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends and what the person wrote in
-  Club go. The goals go too, unless they are of a player with recorded games. Results read from photos stay, because
+  Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
 - **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
@@ -247,11 +253,11 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `pontos` | match and team: the points it won | no, `data save` writes it |
 | `pancadas_por_tipo` | match, player and shot type: shots, errors, winners, and how often the opponents hit the next shot from the back | no, `data save` writes it |
 | `goals` | training goal | yes |
-| `results` | result read from a photo | yes |
+| `results` | result read from a photo or written after a Club game, for one player | yes |
 | `accounts` | account: email, name, player, hash of the password, version of the terms accepted and when | yes |
 | `sessions` | browser signed in: hash of the token, until when | yes |
 | `club_people` | player in Club: side, free times, what they look for | yes |
-| `club_games` | open game: day, time, place, four seats | yes |
+| `club_games` | open game: day, time, place, four seats, and if the result was written | yes |
 | `club_messages` | message, to everyone or to one game | yes |
 | `club_friends` | two players who are friends | yes |
 | `club_links` | link to invite people: random code, player, until when | yes |
