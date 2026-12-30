@@ -8,8 +8,8 @@ import pytest
 from padelbuddy import accounts, config, store
 from web import visitor
 
-ANA = {"name": "Ana Silva", "email": "Ana@mail.pt ", "password": "one long password"}
-RUI = {"name": "Rui Sousa", "email": "rui@mail.pt", "password": "another password"}
+ANA = {"name": "Ana Silva", "email": "Ana@mail.pt ", "password": "one long password", "agree": "yes"}
+RUI = {"name": "Rui Sousa", "email": "rui@mail.pt", "password": "another password", "agree": "yes"}
 
 
 @pytest.fixture(autouse=True)
@@ -42,6 +42,7 @@ def test_the_password_and_the_token_are_never_saved():
     ({"email": "ana"}, "email"),
     ({"email": {"$ne": None}}, "email"),  # not a text, it is a MongoDB search
     ({"password": "short"}, "8 to 100"),
+    ({"agree": None}, "accept the terms"),
 ])
 def test_what_is_wrong_is_said_in_words(change, words):
     with pytest.raises(accounts.Problem, match=words):
@@ -235,3 +236,69 @@ def test_what_was_saved_in_the_persons_own_name_goes_with_them():
     accounts.play_as(account, "P52")
     assert [goal["player"] for goal in goals.all_goals()] == ["P52", "P07"]
     assert [row["player"] for row in results.all_results()] == ["P52", "P07"]
+
+
+def test_the_version_and_the_date_of_the_terms_are_saved():
+    accounts.sign_up(ANA)
+    accounts.with_google("eva@mail.pt", "Eva Reis")
+    for email in ("ana@mail.pt", "eva@mail.pt"):
+        saved = store.make_accounts().by_email(email)
+        assert saved["terms"] == accounts.TERMS
+        assert accounts.now() - saved["terms_at"] < datetime.timedelta(minutes=1)
+
+
+def from_before_the_terms():
+    """Returns Ana's account as it would be if she signed up before the terms existed."""
+    accounts.sign_up(ANA)
+    store.make_accounts().change("ana@mail.pt", {"terms": None})
+    return sign_in(ANA)
+
+
+def test_an_account_from_before_the_terms_only_enters_after_accepting(monkeypatch):
+    tab = open_tab(from_before_the_terms(), monkeypatch)
+    assert tab.account is None and visitor.account() is None  # so no page lets her write
+    visitor.agree()
+    assert tab.account["player"] == "Ana Silva" == tab.me and tab.waiting is None
+    assert accounts.has_agreed(sign_in(ANA))  # the next time she is not asked
+
+
+def test_a_new_version_of_the_terms_asks_everybody_again(monkeypatch):
+    accounts.sign_up(ANA)
+    monkeypatch.setattr(accounts, "TERMS", "1 January 2030")
+    assert not accounts.has_agreed(sign_in(ANA))
+
+
+def test_who_does_not_accept_is_signed_out_and_keeps_the_account(monkeypatch):
+    account = from_before_the_terms()
+    token = accounts.new_session("ana@mail.pt")
+    monkeypatch.setattr(visitor, "st", SimpleNamespace(session_state=State(), user={}))
+    visitor.enter(account, token)
+    visitor.leave()
+    tab = visitor.st.session_state
+    assert tab.waiting is None and tab.account is None and tab.token == ""
+    assert accounts.back(token) is None and sign_in(ANA)
+
+
+def test_accepting_after_the_account_was_deleted_leaves(monkeypatch):
+    account = from_before_the_terms()
+    tab = open_tab(account, monkeypatch)
+    accounts.delete(account)
+    visitor.agree()
+    assert tab.account is None and tab.waiting is None and not accounts.exists("ana@mail.pt")
+
+
+class GoogleUser(dict):
+    """Works like st.user after Google's page."""
+    __getattr__ = dict.get
+
+
+def test_someone_new_from_google_has_no_account_until_accepting(monkeypatch):
+    user = GoogleUser(is_logged_in=True, email_verified=True, email="Eva@mail.pt", name="Eva Reis")
+    monkeypatch.setattr(visitor, "st", SimpleNamespace(session_state=State(), user=user))
+    visitor.arrive()
+    visitor.arrive()  # the app runs again while the page waits for the answer
+    tab = visitor.st.session_state
+    assert tab.account is None and not accounts.exists("Eva@mail.pt")
+    visitor.agree()
+    assert tab.account["player"] == "Eva Reis" and tab.account["new"]
+    assert accounts.exists("Eva@mail.pt")

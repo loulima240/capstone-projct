@@ -26,6 +26,8 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
 | About | What the app is for, how to start, and who made it |
 | Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of the other pages, except Coach |
+| Terms | What a person accepts to have an account. Linked in the same places |
+| Agree | Asks to accept the terms, the first time with Google or when an account is from before them |
 
 Questions to try in Coach:
 
@@ -96,7 +98,8 @@ Never commit `.env`. Git already ignores it.
 
 ### Accounts
 
-Accounts with email and password work without any setup, and can be deleted in Profile. "Continue with Google"
+Accounts with email and password work without any setup, and can be deleted in Profile. To have one, a person
+accepts the terms of use. "Continue with Google"
 shows only when the secrets of the app have the part below, with the id and the secret of an OAuth client made in
 the Google Cloud Console. On your computer the file is `.streamlit/secrets.toml`, which stays out of Git; online,
 it is the Secrets of Streamlit Cloud. `redirect_uri` has to be the address of the app followed by
