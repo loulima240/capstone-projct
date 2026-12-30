@@ -2,25 +2,25 @@
 
 // Each question comes with the phone in the same place of PHONES, in pages/about.py.
 const WHY = [
-  ["Where do I lose points?", "Every shot of a match has a place on the court and a result. Together they show what works and what goes wrong."],
+  ["Where can I win more points?", "Every shot of a match has a place on the court and a result. Together they show what works and what to work on."],
   ["What should I practise?", "The coach looks up your numbers before it answers, and keeps the goals you agree on."],
   ["Who should I play with?", "See the partners you win most with, and who is free at the same time as you."],
 ];
 const STEPS = [  // the first step is for people with an account, and NEW is for people without one
   ["Profile", "Say who you are", "Choose your name, and the other pages open on you."],
-  ["Players", "Look at your game", "See your strong and weak shots, and your best partner."],
+  ["Players", "Look at your game", "See your strong shots, what to practise next, and your best partner."],
   ["Coach", "Ask what to practise", "Write as you would to a coach. Ask for a plan against an opponent too."],
   ["Club", "Find a game", "Join an open game, or mark when you can play."],
   ["Results", "Bring your results", "Take a photo of the score sheet, check what was read and save it."],
 ];
 const NEW = ["Welcome", "Create your account", "Your games, goals and results stay in your name. You can also look around without one."];
 const KNOW = [
-  ["No matches recorded yet?", "You can still use Club and Results. The numbers and the court pictures need recorded matches."],
+  ["You can start today.", "Club and Results are ready for you. The numbers and the court pictures come with your recorded matches."],
   ["The coach is an AI.", "It takes the numbers from the matches, but it can still be wrong. Use it to prepare, not as the last word."],
   ["Nothing is saved from a photo before you confirm.", "You see the scores first and can correct them."],
 ];
 const HOW = [
-  ["Our code<br>counts.", "It goes through every recorded shot, and works out what you do well and where the points get away."],
+  ["Our code<br>counts.", "It goes through every recorded shot, and works out what you do well and where there are more points to win."],
   ["The coach<br>explains.", "It looks up the numbers it needs, and tells you in plain words what they mean for your game."],
   ["You see it<br>on a court.", "Your shots appear in the place where you hit them, and you can watch the longest rallies of a match again."],
 ];

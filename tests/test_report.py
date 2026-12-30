@@ -44,8 +44,8 @@ def test_the_goal_is_the_average_only_for_a_shot_below_it():
 
 def test_few_shots_come_with_a_warning():
     few = player_summary.MIN_PLAN_SHOTS - 1
-    assert "less certain" in report.strong_text(shot("smash", 0.8, shots=few))
-    assert "less certain" not in report.strong_text(shot("smash", 0.8, shots=few + 1))
+    assert "Still early" in report.strong_text(shot("smash", 0.8, shots=few))
+    assert "Still early" not in report.strong_text(shot("smash", 0.8, shots=few + 1))
 
 
 def test_a_player_with_shots_has_a_report(page):

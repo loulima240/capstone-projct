@@ -42,7 +42,7 @@ function render(root, data, on) {
   ${played ? `<section class="apart"><div class="in" data-in><h2>${title}</h2>
     ${!tie && m.points[won] < m.points[lost] ? `<p class="lead-in">They won the match with fewer points, ${m.points[won]} to ${m.points[lost]}. Padel is won by sets.</p>` : ""}
     <div class="chips" role="group" aria-label="Compare">${["errors", "winners", "shots"].map((t, i) => `<button data-compare="${t}" aria-pressed="${!i}">${cap(t)}</button>`).join("")}</div>
-    <div class="wings"></div></div></section>` : `<section class="apart"><div class="in"><h2>No shots recorded for this match, so there is only the result.</h2></div></section>`}
+    <div class="wings"></div></div></section>` : `<section class="apart"><div class="in"><h2>The result is in. This match was saved without its shots.</h2></div></section>`}
 
   <section class="four" data-in>${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
     <span>${[[p.winners, "winners"], [p.errors, "errors"], [p.shots, "shots"], [(p.metres / 1000).toFixed(1), "km run"]].map(([v, t]) => `<span><b>${v}</b>${t}</span>`).join("")}</span><em>Open the player's page</em></button>`).join("")}</section>
