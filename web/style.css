@@ -139,10 +139,10 @@
 .flat{position:relative;aspect-ratio:1/1;background:#1a63dc;border-radius:6px;overflow:hidden;box-shadow:0 0 0 12px #0b2f77}
 .cap{margin-top:32px;font-size:17px;max-width:44ch}
 .cap b{font-weight:700}
-.row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 92px;gap:20px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1.5px solid #07142e;padding:17px 18px;transition:background .2s,color .2s}
+.row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 92px;gap:20px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1.5px solid #07142e;padding:9px 18px;transition:background .2s,color .2s}
 .row:last-child{border-bottom:1.5px solid #07142e}
-.row strong{font-size:clamp(20px,2.1vw,29px);font-stretch:115%;font-weight:700;letter-spacing:-.03em;line-height:1.1;display:block}
-.row small{font-size:15px;opacity:.72}
+.row strong{font-size:clamp(18px,1.5vw,21px);font-stretch:115%;font-weight:700;letter-spacing:-.03em;line-height:1.1;display:block}
+.row small{display:block;font-size:14px;line-height:1.4;opacity:.72}
 .row:hover{background:#e9f0ff}
 .row[aria-pressed=true]{background:var(--navy);color:#fff}
 .track{position:relative;height:12px;border-radius:9px;background:#d3def3}
@@ -150,9 +150,9 @@
 .track i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--court)}
 .row[aria-pressed=true] .track i{background:var(--ball)}
 .track u{position:absolute;top:-7px;bottom:-7px;width:3px;background:currentColor}
-.row em{font-style:normal;font-size:24px;font-weight:800;font-stretch:115%;letter-spacing:-.03em;text-align:right}
+.row em{font-style:normal;font-size:19px;font-weight:800;font-stretch:115%;letter-spacing:-.03em;text-align:right}
 .none{grid-column:2/-1;text-align:right}
-.playing{margin-top:clamp(56px,7vw,104px)}.pb .playing h2{font-size:clamp(30px,3.6vw,54px)}.playing h3{margin-top:32px}.playing .chips{margin:14px 0 0}
+.playing{margin-top:clamp(56px,7vw,104px)}.pb .playing h2{font-size:clamp(30px,3.6vw,54px)}.playing h3{margin-top:32px}.playing .row{padding-block:15px}.playing .chips{margin:14px 0 0}
 .head{display:flex;justify-content:space-between;font-size:15px;padding:0 18px 12px;gap:16px}
 
 /* season */
