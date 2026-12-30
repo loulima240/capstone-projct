@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from padelbuddy import coach_page, config, llm, store
+from padelbuddy import coach_page, config, llm, names, store
 from padelbuddy.llm import Call, Reply
 from web import draw
 
@@ -242,3 +242,17 @@ def test_the_page_opens_with_the_cartoon():
     coach_page.take(app.session_state.chat, "a" * (config.MAX_TEXT + 1))
     app.run()
     assert not app.exception
+
+
+@pytest.mark.parametrize("me", ["Ana", None, "P52"])
+def test_the_first_questions_name_no_other_player(monkeypatch, me):
+    sent = []
+    monkeypatch.setattr(draw, "draw", lambda name, data, key: sent.append(data) or SimpleNamespace(act=None))
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["me"] = me
+    app.session_state["players_name"] = "P01"  # the last player opened in Players
+    app.run()
+    assert not app.exception
+    hints = " ".join(sent[-1]["hints"])
+    assert hints
+    assert [code for code, name in names.NAMES.items() if name in hints] == ([me] if me == "P52" else [])
