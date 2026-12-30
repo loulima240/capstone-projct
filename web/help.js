@@ -2,18 +2,19 @@
 // questions. Each question scrolls to a part of the page, lights it up and shows a short answer. The
 // questions are in help_questions.js. The box is a <dialog>, so the browser keeps the keyboard inside it,
 // closes it with Esc and then goes back to the ?.
-// The same box shows the tours of tours.js, which take someone new through one page, step by step. A tour only
-// opens if the person chooses it, in the first visit to Home, in the last of the first steps or in Home.
+// The same box shows the tours of tours.js, which take someone new through one page, step by step. A tour
+// opens by itself the first time that the person sees its page, and after that only if they choose it, in Home or
+// in the ?.
 
 const FIRST = "Home", SEEN = "pb-help-seen";  // it opens by itself on this page, only once in each browser
 const CROSS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg>';
 const helpButton = (here) => HELP[here] ? `<button class="helpb" data-help="${here}" aria-label="Help with this page" aria-haspopup="dialog">?</button>` : "";
 
-// The browser remembers the tours that were seen to the end, and if the person hid them from Home. The tour
-// that was chosen waits in sessionStorage while its page opens. Without storage there are no tours.
-const TOURED = "pb-tours-seen", HIDDEN = "pb-tours-hidden", CHOSEN = "pb-tour";
-const toured = () => { try { return (localStorage.getItem(TOURED) || "").split(" ").filter((page) => TOURS[page]); } catch { return Object.keys(TOURS); } };
-const seenTour = (page) => { try { localStorage.setItem(TOURED, [...new Set([...toured(), page])].join(" ")); } catch { /* no storage */ } };
+// The browser remembers the tours that opened, the ones that were seen to the end, and if the person closed the
+// list in Home. The tour that was chosen waits in sessionStorage while its page opens. Without storage there are no tours.
+const TOURED = "pb-tours-seen", OPENED = "pb-tours-opened", HIDDEN = "pb-tours-hidden", CHOSEN = "pb-tour";
+const toured = (list = TOURED) => { try { return (localStorage.getItem(list) || "").split(" ").filter((page) => TOURS[page]); } catch { return Object.keys(TOURS); } };
+const keepTour = (page, list = TOURED) => { try { localStorage.setItem(list, [...new Set([...toured(list), page])].join(" ")); } catch { /* no storage */ } };
 function chooseTour(page) {
   try {
     sessionStorage.setItem(CHOSEN, page);
@@ -73,7 +74,7 @@ function openHelp(parent, here, scroller, on, how) {
   };
   // The last step of a tour, where the person does it, or goes to a tour they haven't seen.
   const finish = () => {
-    seenTour(here);
+    keepTour(here);
     const next = Object.keys(TOURS).find((page) => !toured().includes(page));
     $(".steps").innerHTML = `<button class="next" data-go="-1">Previous</button><button class="lime" data-do>${tour.button}</button>${next ? `<button class="plainb" data-next>Next: ${TOURS[next].goal.toLowerCase()}</button>` : ""}`;
     $("[data-do]").onclick = () => {
@@ -147,8 +148,8 @@ function openHelp(parent, here, scroller, on, how) {
   follow();
 }
 
-// Connects the ? to the box, and opens it by itself the first time somebody sees FIRST, or if they chose the
-// tour of this page. Returns a function to stop it.
+// Connects the ? to the box, and opens it by itself the first time somebody sees FIRST, or the tour
+// of this page. Returns a function to stop it.
 function help(root, parent, scroller, on) {
   const button = root.querySelector("[data-help]"), here = button?.dataset.help;
   if (!button) return () => {};
@@ -156,7 +157,7 @@ function help(root, parent, scroller, on) {
     root.querySelector(".burger[aria-expanded=true]")?.click();  // the menu of the phone would hide the page
     openHelp(parent, here, scroller, on);
   };
-  if (TOURS[here]) return waitForTour(parent, here, scroller, on);
+  if (TOURS[here]) return waitForTour(root, parent, here, scroller, on);
   const timer = here === FIRST && setTimeout(() => {
     try {
       if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden]), .sub:not([hidden])")) return;
@@ -167,14 +168,18 @@ function help(root, parent, scroller, on) {
   return () => clearTimeout(timer);
 }
 
-// Opens the tour that the person chose, when the page is still. In Players it waits until there is a player
-// open, because the steps are about that page.
-function waitForTour(parent, here, scroller, on) {
+// Opens the tour of the page when the page is still, if the person chose it or has never seen it. In Players it
+// waits until there is a player open, because the steps are about that page. If the person already started to
+// use the page, we don't interrupt, and a tour they have never seen opens in the next visit.
+function waitForTour(root, parent, here, scroller, on) {
+  if (hasPage(here)) root.onpointerdown = root.onkeydown = () => { root.started = true; };
   const timer = setTimeout(() => {
     try {
-      if (sessionStorage.getItem(CHOSEN) !== here || parent.querySelector("dialog[open], .going")) return;
-      if (!hasPage(here)) return;
-      sessionStorage.removeItem(CHOSEN);
+      const chosen = sessionStorage.getItem(CHOSEN) === here, first = !toured(OPENED).includes(here) && !root.started;
+      if (!(chosen || first) || !hasPage(here)) return;
+      if (parent.querySelector("dialog[open], .going, .leaving, .sheet:not([hidden]), .sub:not([hidden])")) return;
+      if (chosen) sessionStorage.removeItem(CHOSEN);
+      keepTour(here, OPENED);
     } catch { return; }
     openHelp(parent, here, scroller, on, "tour");
   }, 700);
