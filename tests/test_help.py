@@ -26,3 +26,10 @@ def test_the_questions_of_a_page(page):
         assert len(question["answer"]) <= 180  # it has to be short to fit on a phone
         for name in re.findall(r"[.#]([\w-]+)", question["at"]):  # this part still exists in the page
             assert re.search(rf"\b{name}\b", script), f"{page}: {name} is not in the page any more"
+
+
+def test_the_menu_at_the_top_has_every_page():
+    menu = COMMON[COMMON.index("const GROUPS"):COMMON.index("const ALL")]
+    menu += COMMON[COMMON.index("const menu ="):COMMON.index("const footer")]
+    for page in PAGES:
+        assert re.search(rf'{page}: "|\["{page}"\]|data-page="{page}"', menu), f"{page} is not at the top"
