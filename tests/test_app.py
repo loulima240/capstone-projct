@@ -80,7 +80,16 @@ def test_when_the_database_fails_the_user_reads_a_plain_sentence(monkeypatch):
     monkeypatch.setattr(visitor, "arrive", fail)
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not app.exception
-    assert "We cannot reach the data right now." in app.get("html")[-1].proto.body
+    assert any("We cannot reach the data right now." in html.proto.body for html in app.get("html"))
+
+
+def test_the_menu_of_streamlit_is_hidden_before_any_page_opens(monkeypatch):
+    # Here no page runs, so what hides the menu has to come from app.py.
+    def fail():
+        raise ServerSelectionTimeoutError("no database")
+    monkeypatch.setattr(visitor, "arrive", fail)
+    app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    assert any("stSidebar" in html.proto.body for html in app.get("html"))
 
 
 def test_the_technical_details_of_an_error_are_not_shown():
