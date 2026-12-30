@@ -380,7 +380,7 @@ def no_results(player, saved):
 
 
 def list_results(args):
-    # These are matches that the user saved from photos, so they only have the score and no shot or
+    # These are matches saved from photos or after a Club game, so they only have the score and no shot or
     # movement stats.
     saved = store.make_results().all_results()
     rows = [r for r in saved if r["player"] == args.player]
@@ -388,7 +388,7 @@ def list_results(args):
         return no_results(args.player, saved)
     won = sum(r["won"] for r in rows)
     return {"player": names.name(args.player), "results": rows, "won": won, "lost": len(rows) - won,
-            "note": "From photos the user uploaded: scores only, not in the games data."}
+            "note": "From photos or games in the Club: scores only, not in the games data."}
 
 
 def who_can_play(args):

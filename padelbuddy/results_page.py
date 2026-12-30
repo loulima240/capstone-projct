@@ -1,7 +1,8 @@
 """
 What the Results page does. It gets the matches from a photo that was read, saves them for everyone on it
 or for one player, and corrects or deletes saved ones. The person who uploads a photo doesn't have to be
-on it. Every score is checked here with schemas.check, whatever the page sends.
+on it. It also saves the result that a player writes after a Club game. Every score is checked here with
+schemas.check, whatever the page sends.
 A match is saved once for each of its players, from their side, and same_match() finds the other copies.
 """
 import datetime
@@ -138,6 +139,19 @@ def save(photo, me, player, date, rows, visit, taken=None):
     return problems
 
 
+def for_each_player(first, second, score, won, fields):
+    """Returns one row for each of the four players of a match, from their side. first and second are the
+    names of the pairs, and won says if the first one won."""
+    ready = []
+    for pair, others, their_score, pair_won in [(first, second, score, won),
+                                                (second, first, other_side(score), not won)]:
+        for name in pair:
+            ready.append({"player": names.code(name), "name": name, **fields,
+                          "partner": ", ".join(n for n in pair if n != name),
+                          "opponents": ", ".join(others), "score": their_score, "won": pair_won})
+    return ready
+
+
 def save_everyone(photo, date, rows, visit):
     """Saves each match once for each of its four players, from their side. Returns the problems, and if
     there are any, nothing is saved. A name from the games data goes to that player, and any other name is
@@ -155,15 +169,29 @@ def save_everyone(photo, date, rows, visit):
         if found:
             continue
         won = schemas.match_winner(match) == "team_1"
-        for pair, others, score, pair_won in [(first, second, row["score"], won),
-                                              (second, first, other_side(row["score"]), not won)]:
-            for name in pair:
-                ready.append({"player": names.code(name), "name": name, "event": photo.event, "date": date,
-                              "round": row["round"], "partner": ", ".join(n for n in pair if n != name),
-                              "opponents": ", ".join(others), "score": score, "won": pair_won})
+        ready += for_each_player(first, second, row["score"], won,
+                                 {"event": photo.event, "date": date, "round": row["round"]})
     if not problems:
         add_new(ready, visit)
     return problems
+
+
+def save_club_game(game, seats, score):
+    """Saves the result that a player wrote after a Club game, once for each of the four players. seats
+    has their codes, with the pair of who wrote it first. Returns the problems, and if there are any,
+    nothing is saved."""
+    called = {names.name(player).replace(",", " "): player for player in seats}  # commas separate names
+    first, second = list(called)[:2], list(called)[2:]
+    match, problems = checked({"score": score, "opponents": ", ".join(second)}, first)
+    if problems:
+        return problems
+    if not store.make_club().finish_game(game["id"], seats):
+        return ["another player already wrote this result, and you can correct it in Results"]
+    # The place was written by a user and the coach reads the results, so we don't save it here.
+    fields = {"event": "Club game", "date": game["day"], "round": "", "game": game["id"]}
+    ready = for_each_player(first, second, score, schemas.match_winner(match) == "team_1", fields)
+    add_new([{**row, "player": called[row["name"]]} for row in ready], [])
+    return []
 
 
 def not_theirs(row, owner, visit=()):

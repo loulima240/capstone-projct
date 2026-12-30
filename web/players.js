@@ -23,7 +23,7 @@ function half(counts) {
 // How the player plays, with the share of each kind of shot next to the average player.
 function styled(s) {
   const [title, text] = STYLE[s.style], most = Math.max(...s.shots.map((k) => Math.max(k.pct, k.all_players_pct))) * 1.08;
-  return `<div class="two how" data-in><div><h2>${title}</h2>
+  return `<div class="two playing" data-in><div><h2>${title}</h2>
       <p class="cap">${text} We compared the shots of the ${s.players_compared} players, and ${s.players_with_this_style} have this style. No style is better than another.</p>
       <h3>Who plays most like this</h3><div class="chips">${s.similar.map((p) => `<button data-like="${esc(p.player)}">${called(p.player)}</button>`).join("")}</div></div>
     <div><div class="head"><span>Kind of shot</span><span>Share of the shots, without serves</span></div>
