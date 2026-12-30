@@ -33,6 +33,21 @@ def new_chat(model):
     }
 
 
+def hints(me):
+    """Returns the questions to choose from in a new conversation. The only name in them is the user's own,
+    so a new player, or a visitor who chose no player, gets questions without names."""
+    if me in names.NAMES:
+        who = names.name(me)
+        return [f"What should {who} practise?", f"Who does {who} play best with?",
+                f"Who should {who} play against?", f"Did {who} improve during the season?",
+                f"How does {who} move on court?"]
+    if me:  # has an account, but no recorded games yet
+        return ["Save a goal for me: fewer errors at the net", "Who can I play with on Saturday?",
+                "Is there an open game I can join?", "What can you help me with?"]
+    return ["What can you help me with?", "Which players have the most games?",
+            "What do you look at to say what to practise?"]
+
+
 def take(chat, text):
     """Saves a message from the user. The coach answers it next, unless it is too long to send to the
     AI."""
