@@ -138,10 +138,10 @@ def leave():
 
 def become(me, recorded):
     """Changes which player the user is (None for nobody), and the other pages open on that player. With
-    recorded=False it is a new player, without games to show."""
+    recorded=False it is a new player, without games to show, so Players and Matches forget what was open."""
     st.session_state.me = me
+    st.session_state.matches_match = None
     st.session_state.matches_player = me if recorded else None
-    if recorded:
-        st.session_state.players_name = me
+    st.session_state.players_name = me if recorded else None
     if "results" in st.session_state:
         st.session_state.results["who"] = None  # so that it opens on the user again
