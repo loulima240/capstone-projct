@@ -1,8 +1,9 @@
 """
 Start page, with three short steps for someone who just created an account. They choose their side of the
-court, when they usually play and what to open first, and that page opens at the end with its tour (web/tours.js). The choices are saved
-in the player's card in Club, where they can be changed. Someone who came with a friend's link may have
-filled in that card already, so the steps open with what it says. web/start.js draws the steps.
+court, when they usually play and what to open first. That page opens at the end, with its tour
+(web/tours.js). The choices are saved in the player's card in Club, where they can be changed. Someone who
+came with a friend's link may have filled in that card already, so the steps open with what it says.
+web/start.js draws the steps.
 """
 import streamlit as st
 

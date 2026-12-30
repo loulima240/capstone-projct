@@ -1,8 +1,8 @@
 """
 Draws our own pages inside Streamlit. Each page is one JavaScript file (home.js, players.js), and they share
-common.js, the help (help.js, help_questions.js and tours.js), the 3D court (court.js), the window to sign up or sign
-in (account.js) and the styles (style.css). `data` goes to the JavaScript with the players' names, and what
-the user chooses there comes back in the result, in one of these:
+common.js, the help (help.js, help_questions.js and tours.js), the 3D court (court.js), the window to sign
+up or sign in (account.js) and the styles (style.css). `data` goes to the JavaScript with the players'
+names, and what the user chooses there comes back in the result, in one of these:
 
 player  the code of a player
 match   a game
