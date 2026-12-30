@@ -72,7 +72,7 @@ function render(root, data, on) {
   </section>
 
   <section class="shots"><div class="in">
-    <h2 data-in>${strong ? `The ${nice(strong)} beats the average.` : "No shot stands out yet."}${weak ? `<br>The ${nice(weak)} ${worse ? "needs work" : "is next to improve"}.` : ""}</h2>
+    <h2 data-in>${strong ? `The ${nice(strong)} beats the average.` : "Every shot has room to grow."}${weak ? `<br>The ${nice(weak)} ${worse ? "is the one to work on" : "is next to improve"}.` : ""}</h2>
     <div class="two" data-in><div class="above"><div class="flat"><canvas></canvas><div class="zones"></div></div><p class="cap"></p></div>
       <div><div class="head"><span>Choose a shot to see where it is hit</span><span>Shots that end in an error</span></div>
       ${d.shots.map((s) => `<button class="row" data-shot="${esc(s.shot_type)}" aria-pressed="false"><span><strong>${esc(cap(nice(s.shot_type)))}</strong><small>${s.shots.toLocaleString("en")} shots, ${s.winner_pct}% ${s.shot_type === "serve" ? "aces" : "winners"}</small></span>
@@ -81,15 +81,15 @@ function render(root, data, on) {
     ${d.style ? styled(d.style) : ""}
   </div></section>
 
-  <section class="season"><div class="in" data-in><h2>${moved > 1 ? "Winning more points in the second half of the season." : moved < -1 ? "Winning fewer points in the second half of the season." : "A steady season."}</h2>
+  <section class="season"><div class="in" data-in><h2>${moved > 1 ? "Already improving, with more points won in the second half of the season." : moved < -1 ? "The first half of the season was the stronger one." : "A steady season."}</h2>
     <div class="${change ? "year" : ""}"><svg role="img" aria-label="Points won, month by month"></svg>
     ${change ? `<div class="why"><div><b>${moved >= 0 ? "+" : "−"}${Math.abs(moved).toFixed(1)}</b><span>points in every hundred, from the first half of the season to the second</span></div>
       <div>${[["Fewer errors", change.better], ["More errors", change.worse]].filter(([, s]) => s).map(([t, s]) => `<p><strong>${t} on the ${esc(nice(s.shot_type))}</strong> from ${s.before.toFixed(1)}% to ${s.after.toFixed(1)}%</p>`).join("")}</div></div>` : ""}</div>
     <h3>Last ${d.last_games.length} matches: ${d.last_games.filter((g) => g.won).length} won, ${d.last_games.filter((g) => !g.won).length} lost</h3>
     <div class="games">${d.last_games.map((g) => `<button class="game ${g.won ? "won" : ""}" data-match="${esc(g.match)}"><span>${g.won ? "Won" : "Lost"}, ${new Date(g.date + "T12:00").toLocaleString("en", { day: "numeric", month: "short" })}</span><b>${esc(g.score)}</b><span>with ${g.partners.map(called).join(" and ")} against ${g.opponents.map(called).join(" and ")}</span></button>`).join("")}</div></div></section>
 
-  <section class="mates"><div class="in" data-in><h2>${best ? "The best partner so far." : "No regular partner yet."}</h2>
-    ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Only partners with at least ${d.min_games} matches count.</p>` : ""}
+  <section class="mates"><div class="in" data-in><h2>${best ? "The best partner so far." : "The place of best partner is open."}</h2>
+    ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Partners count from ${d.min_games} matches together.</p>` : `<p class="lead-in">A partner counts from ${d.min_games} matches together.</p>`}
     <div class="bars">${others.slice(0, 4).map((p) => `<div><b>${called(p.partner)}</b><i style="width:${p.won_points_pct}%"></i><span>${p.won_points_pct.toFixed(1)}% in ${p.games} ${p.games === 1 ? "match" : "matches"}</span></div>`).join("")}</div></div></section>
 
   ${data.mine ? `<section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>

@@ -72,7 +72,7 @@ function render(root, data, on) {
     ${problems}<button class="dark save"></button>` : ""}</div></section>` : ""}
 
   <section class="kept"><div class="in">${data.note ? `<p class="done" role="status">${esc(data.note)}</p>` : ""}
-    <h2>${!data.saved_names.length ? "Nothing saved yet." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : data.me && !data.saved_names.includes(data.me) ? "No results of yours yet." : "Whose results?"}</h2>
+    <h2>${!data.saved_names.length ? "Your history starts here." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : data.me && !data.saved_names.includes(data.me) ? "Your first result goes here." : "Whose results?"}</h2>
     <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? `These results have the score only, no shot statistics.${data.saved.every((r) => yours(r, data)) ? "" : ` You can correct or delete only what you save in this visit. ${called(data.who)}, signed in, always can.`}` : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
     ${data.saved_names.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}
     <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}

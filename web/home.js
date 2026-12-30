@@ -15,7 +15,7 @@ const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "
       : '<div class="go"><button class="next" data-page="About">How PadelBuddy works</button></div>'}</div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>` : `<section class="hero home">${menu("Home")}
   <div class="front"><h1>See how<br>you play</h1>
-    <p>Where you hit the ball, what goes wrong and who you win with.</p>
+    <p>Where you hit the ball, what to work on and who you win with.</p>
     <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button></div></div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>`;
 
@@ -29,9 +29,9 @@ function todayPart({ game, practice, last, results }) {
   const { goal, shot } = practice, worse = shot && shot.error_pct > shot.all_players_error_pct;
   const box = (small, title, text, go, to) => `<button ${to}><span>${small}</span><h2>${title}</h2><p>${text}</p><em>${go}</em></button>`;
   return `<section class="todo" aria-label="What there is to do" data-in>
-    ${!game ? box("Your next game", "Nothing planned", "Open a game, and the others take the seats.", "Open a game", 'data-page="Club"')
+    ${!game ? box("Your next game", "Ready when you are", "Open a game, and the others take the seats.", "Open a game", 'data-page="Club"')
       : box(game.mine ? "Your next game" : "Looking for players", `${when(game.day)}, ${esc(game.time)}`, `${esc(game.place)}. ${seats}.`, game.mine ? "See the game" : "Take a seat", 'data-page="Club"')}
-    ${shot ? box("To practise", cap(esc(nice(shot.name))), `${shot.error_pct.toFixed(1)}% end in an error. The average is ${shot.all_players_error_pct.toFixed(1)}%${worse ? "" : ", but it is your weakest shot"}.${goal ? ` Your goal: ${esc(goal)}` : ""}`, "Ask the coach", 'data-page="Coach"')
+    ${shot ? box("To practise", cap(esc(nice(shot.name))), `${worse ? "" : "Already level with the average or better, and your next one to improve. "}${shot.error_pct.toFixed(1)}% end in an error, and the ${worse ? "next step is the average," : "average is"} ${shot.all_players_error_pct.toFixed(1)}%.${goal ? ` Your goal: ${esc(goal)}` : ""}`, "Ask the coach", 'data-page="Coach"')
       : goal ? box("Your goal", "Keep at it", esc(goal), "Open the coach", 'data-page="Coach"')
       : box("To practise", "Set your first goal", "Tell the coach what you want to do better, and it keeps it for you.", "Open the coach", 'data-page="Coach"')}
     ${last ? box("Your last match", `${last.won ? "Won" : "Lost"} ${last.score.map((s) => `${s[last.team - 1]}-${s[2 - last.team]}`).join(" ")}`, `${when(last.date)}, against ${esc(last.against)}.`, "Watch the rallies", `data-match="${esc(last.id)}"`)
