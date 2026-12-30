@@ -1,10 +1,17 @@
 # Results of the evaluations
 
-Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the first five parts. The games were
+Run on 28 December 2026 with `claude-haiku-5-5`, on commit `fd533aa`, except the first six parts. The games were
 only read, and the goals of the click test were in temporary files. The traces are in Langfuse, environment
 `evaluation`.
 
 ## The coach as it is now: 43 questions, once
+
+Run on 30 December 2026, on commit `0610a87`, with the new shots in the database. In them every rally starts with a serve
+and ends with a winner or an error, so an error on the serve is a double fault, and the coach says so. The expected
+answers of six questions changed with the numbers. **42 of 43** were right. We only wrote down the total, so the question
+that failed is not written here.
+
+## Before that: 43 questions, once, with the shots from before
 
 Run on 30 December 2026, on commit `0c0621f`, after two changes in what `player_shots` returns. The coach now judges a
 lob by its errors and by how often the opponents hit the next shot from the back, and not by its winners. It also
