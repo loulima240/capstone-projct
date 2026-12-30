@@ -1,11 +1,13 @@
 """Tests the Matches page with three small games, without real data, a key or network."""
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from padelbuddy import config, data, features, match_page, match_summary
+from web import draw
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "matches.py")
 SEATS = ["player1", "player2", "player3", "player4"]
@@ -129,6 +131,20 @@ def test_with_one_player_the_page_opens_on_their_newest_match():
     app.run()
     assert not app.exception
     assert app.session_state.matches_match == "G2"
+
+
+@pytest.mark.parametrize("only, opens", [("", "G1"), ("P5", "G2")])
+def test_a_new_player_sees_the_other_matches_only_after_asking(monkeypatch, only, opens):
+    sent, answers = [], [None, only]
+    monkeypatch.setattr(draw, "draw", lambda name, data, key: (
+        sent.append(data["match"]) or SimpleNamespace(only=answers.pop(0) if answers else None)))
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state.me = "Ana"
+    app.run()
+    assert sent == [None]
+    app.run()  # the answer comes, and the page runs again with the match
+    assert not app.exception
+    assert sent[-1]["id"] == opens
 
 
 def test_without_data_the_page_says_so(tmp_path, monkeypatch):
