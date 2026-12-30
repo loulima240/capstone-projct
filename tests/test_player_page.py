@@ -7,6 +7,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from padelbuddy import config, data, features, player_page
+from web import draw
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "players.py")
 SEATS = ["player1", "player2", "player3", "player4"]
@@ -113,3 +114,15 @@ def test_the_season_change_compares_the_two_halves():
     change = player_page.season_change("P1")
     assert (change["points_before"], change["points_after"]) == (50.0, 100.0)
     assert change["better"] is None and change["worse"] is None  # too few shots to judge
+
+
+@pytest.mark.parametrize("account, mine", [
+    ({"player": "P1"}, True), ({"player": "P2"}, False), (None, False)])
+def test_the_link_to_the_coach_is_only_for_the_player_of_the_page(monkeypatch, account, mine):
+    sent = []
+    monkeypatch.setattr(draw, "draw", lambda name, data, key: sent.append(data))
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["account"], app.session_state["players_name"] = account, "P1"
+    app.run()
+    assert not app.exception
+    assert (sent[-1]["player"]["name"], sent[-1]["mine"]) == ("P1", mine)

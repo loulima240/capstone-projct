@@ -19,12 +19,12 @@ function season(svg, months) {
   const X = (i) => 24 + (i * (W - 48)) / Math.max(1, months.length - 1), Y = (v) => (1 - (v - lo) / (hi - lo)) * (H - 40);
   const line = months.map((m, i) => `${i ? "L" : "M"}${X(i)} ${Y(m.points_won_pct)}`).join("");
   const last = values.length - 1, top = values.indexOf(Math.max(...values));
-  const best = X(last) - X(top) < 130 && top !== last ? last : top;  // there is no space for two numbers side by side
+  const seen = X(last) - X(top) < 130 ? [top] : [top, last];  // there is no space for two numbers side by side
   svg.innerHTML = `<path d="${line}L${X(last)} ${Y(50)}L${X(0)} ${Y(50)}Z" fill="#1456c4" opacity=".55"/>
-    <path d="M0 ${Y(50)}H${W}" stroke="#b9c8ea" stroke-dasharray="3 7"/><text x="${W}" y="${Y(50) - 9}" text-anchor="end">Half the points</text>
+    <path d="M0 ${Y(50)}H${W}" stroke="#b9c8ea" stroke-dasharray="3 7"/><text x="${W}" y="${Y(50) + (values[last] < 50 ? -9 : 21)}" text-anchor="end">Half the points</text>
     <path d="${line}" fill="none" stroke="#dcff3c" stroke-width="5" stroke-linejoin="round"/>
-    ${months.map((m, i) => `<circle cx="${X(i)}" cy="${Y(m.points_won_pct)}" r="${i === best || i === last ? 9 : 5}" fill="#dcff3c"/>
-      ${i === best || i === last ? `<text class="hi" x="${X(i)}" y="${Y(m.points_won_pct) - 20}" text-anchor="${i === last ? "end" : i ? "middle" : "start"}">${m.points_won_pct.toFixed(1)}%</text>` : ""}
+    ${months.map((m, i) => `<circle cx="${X(i)}" cy="${Y(m.points_won_pct)}" r="${seen.includes(i) ? 9 : 5}" fill="#dcff3c"/>
+      ${seen.includes(i) ? `<text class="hi" x="${X(i)}" y="${Y(m.points_won_pct) - 20}" text-anchor="${i === last ? "end" : i ? "middle" : "start"}">${m.points_won_pct.toFixed(1)}%</text>` : ""}
       ${W > 560 || i % 2 === last % 2 ? `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${month(m.month)}</text>` : ""}`).join("")}`;
 }
 
@@ -63,9 +63,9 @@ function render(root, data, on) {
   </div></section>
 
   <section class="season"><div class="in" data-in><h2>${moved > 1 ? "Winning more points in the second half of the season." : moved < -1 ? "Winning fewer points in the second half of the season." : "A steady season."}</h2>
-    <svg role="img" aria-label="Points won, month by month"></svg>
+    <div class="${change ? "year" : ""}"><svg role="img" aria-label="Points won, month by month"></svg>
     ${change ? `<div class="why"><div><b>${moved >= 0 ? "+" : "−"}${Math.abs(moved).toFixed(1)}</b><span>points in every hundred, from the first half of the season to the second</span></div>
-      <div>${[["Fewer errors", change.better], ["More errors", change.worse]].filter(([, s]) => s).map(([t, s]) => `<p><strong>${t} on the ${esc(nice(s.shot_type))}</strong> from ${s.before.toFixed(1)}% to ${s.after.toFixed(1)}%</p>`).join("")}</div></div>` : ""}
+      <div>${[["Fewer errors", change.better], ["More errors", change.worse]].filter(([, s]) => s).map(([t, s]) => `<p><strong>${t} on the ${esc(nice(s.shot_type))}</strong> from ${s.before.toFixed(1)}% to ${s.after.toFixed(1)}%</p>`).join("")}</div></div>` : ""}</div>
     <h3>Last ${d.last_games.length} matches: ${d.last_games.filter((g) => g.won).length} won, ${d.last_games.filter((g) => !g.won).length} lost</h3>
     <div class="games">${d.last_games.map((g) => `<button class="game ${g.won ? "won" : ""}" data-match="${esc(g.match)}"><span>${g.won ? "Won" : "Lost"}, ${new Date(g.date + "T12:00").toLocaleString("en", { day: "numeric", month: "short" })}</span><b>${esc(g.score)}</b><span>with ${g.partners.map(called).join(" and ")} against ${g.opponents.map(called).join(" and ")}</span></button>`).join("")}</div></div></section>
 
@@ -73,8 +73,8 @@ function render(root, data, on) {
     ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Only partners with at least ${d.min_games} matches count.</p>` : ""}
     <div class="bars">${others.slice(0, 4).map((p) => `<div><b>${called(p.partner)}</b><i style="width:${p.won_points_pct}%"></i><span>${p.won_points_pct.toFixed(1)}% in ${p.games} ${p.games === 1 ? "match" : "matches"}</span></div>`).join("")}</div></div></section>
 
-  <section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>
-    <div class="in"><h2>What should<br>${name} practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section>${footer()}</div>`;
+  ${data.mine ? `<section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>
+    <div class="in"><h2>What should<br>you practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section>` : ""}${footer()}</div>`;
 
   const $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   const press = (group, el) => all(group).forEach((b) => b.setAttribute("aria-pressed", b === el));

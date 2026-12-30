@@ -1,5 +1,6 @@
 // The About page: the purpose, how to start, what to keep in mind, how it works, the team and the partners.
 
+// Each question comes with the phone in the same place of PHONES, in pages/about.py.
 const WHY = [
   ["Where do I lose points?", "Every shot of a match has a place on the court and a result. Together they show what works and what goes wrong."],
   ["What should I practise?", "The coach looks up your numbers before it answers, and keeps the goals you agree on."],
@@ -7,7 +8,7 @@ const WHY = [
 ];
 const STEPS = [  // the first step is for people with an account, and NEW is for people without one
   ["Profile", "Say who you are", "Choose your name, and the other pages open on you."],
-  ["Players", "Look at your game", "Where you hit the ball, your strong and weak shots, and your best partner."],
+  ["Players", "Look at your game", "See your strong and weak shots, and your best partner."],
   ["Coach", "Ask what to practise", "Write as you would to a coach. Ask for a plan against an opponent too."],
   ["Club", "Find a game", "Join an open game, or mark when you can play."],
   ["Results", "Bring your results", "Take a photo of the score sheet, check what was read and save it."],
@@ -19,9 +20,9 @@ const KNOW = [
   ["Nothing is saved from a photo before you confirm.", "You see the scores first and can correct them."],
 ];
 const HOW = [
-  ["Our code counts.", "It works out the statistics from the recorded shots. The AI does not do the sums."],
-  ["The coach explains.", "It looks up the numbers it needs, and tells you in plain words what they mean for your game."],
-  ["You see it on a court.", "The app is written in Python with Streamlit, the data is in MongoDB, and the court is drawn in 3D."],
+  ["Our code<br>counts.", "It goes through every recorded shot, and works out what you do well and where the points get away."],
+  ["The coach<br>explains.", "It looks up the numbers it needs, and tells you in plain words what they mean for your game."],
+  ["You see it<br>on a court.", "Your shots appear in the place where you hit them, and you can watch the longest rallies of a match again."],
 ];
 const US = [
   ["The same degree", "We are both finishing the Bachelor's Degree in Data Science at NOVA IMS, in Lisbon."],
@@ -48,7 +49,8 @@ function render(root, data) {
   ${data.partners.length ? `<section class="helpers"><h2>In partnership with</h2>
     <div class="belt"><div>${logos(data.partners)}</div></div></section>` : ""}
   <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
-    <div class="withapp"><div class="whys">${three(WHY)}</div>
+    <div class="withapp turning"><div><div class="whys" aria-live="off">${three(WHY)}</div>
+      <div class="pips" role="group" aria-label="The three questions">${WHY.map(([title]) => `<button aria-label="${title}"><i></i></button>`).join("")}</div></div>
       <div class="phones">${data.phones.map((p) => `<img src="${p.url}" alt="${esc(p.shows)}" width="520" height="1125">`).join("")}</div></div></div></section>
   <section class="more" id="start" tabindex="-1"><div class="in" data-in><h2>How to start.</h2>
     <ol class="path">${(signedIn ? STEPS : [NEW, ...STEPS.slice(1)]).map(([page, title, text], i) => `<li><button data-page="${page}"><i>${i + 1}</i><b>${title}</b><span>${text}</span><em>${page === "Welcome" ? "Join" : `Open ${page}`}</em></button></li>`).join("")}</ol>
@@ -65,6 +67,23 @@ function render(root, data) {
     part.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
     part.focus({ preventScroll: true });
   };
+  // One question at a time, and the phones turn until the one of that question is in front. The bar under the
+  // question fills up (style.css), and when it is full the next question comes. With the pointer over it, it
+  // waits, and after a click it stops. The bar has no animation for people who asked for less movement.
+  const turning = root.querySelector(".turning"), questions = [...turning.querySelectorAll(".whys>div")];
+  const pips = [...turning.querySelectorAll(".pips button")], phones = [...turning.querySelectorAll(".phones img")];
+  const ask = (now) => {
+    questions.forEach((q, i) => { q.classList.toggle("here", i === now); q.setAttribute("aria-hidden", i !== now); });
+    pips.forEach((b, i) => b.setAttribute("aria-pressed", i === now));
+    phones.forEach((p, i) => { p.dataset.place = ["front", "right", "left"][(i - now + 3) % 3]; });
+  };
+  const choose = (i) => { turning.classList.add("chosen"); ask(i); };
+  pips.forEach((b, i) => {
+    b.onclick = () => choose(i);
+    b.firstChild.onanimationend = () => ask((i + 1) % 3);
+  });
+  phones.forEach((p, i) => p.onclick = () => choose(i));
+  ask(0);
   slide("[data-start]", "#start");
   slide("[data-team]", "#team");
   const leave = onCourt(hero, { wide: { turn: -32, tilt: 24, away: 36, x: .2, y: .01 }, phone: { turn: -28, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(RALLY));

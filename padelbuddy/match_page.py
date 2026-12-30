@@ -26,6 +26,13 @@ def match_rows(player=None):
             for _, game in match_summary.match_list(player).iterrows()]
 
 
+def place(row):
+    """Returns the club and the court in English, because the data says Clube 3 and Campo 2. Empty if the
+    data doesn't have them."""
+    words = ", ".join(str(row[column]) for column in ("clube", "campo") if column in row)
+    return words.replace("Clube", "Club").replace("Campo", "Court")
+
+
 def dots(game):
     """Returns where the errors and winners were hit, as [team, x, y] in metres, with each player facing
     the net."""
@@ -69,7 +76,7 @@ def page_data(game):
         "id": game,
         "date": f"{row['data']:%Y-%m-%d}",
         "time": f"{row['data']:%H:%M}",
-        "place": ", ".join(str(row[column]) for column in ("clube", "campo") if column in row),
+        "place": place(row),
         "teams": [row["equipa_1"], row["equipa_2"]],
         "winner": int(row["vencedor"]),  # 1 or 2, or 0 for a tie
         "sets": score(row),

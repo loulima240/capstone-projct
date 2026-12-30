@@ -4,7 +4,6 @@ from padelbuddy import features
 MIN_GAMES = 20  # with fewer games, one good week could put a player first
 # key -> (title, unit, decimals)
 METRICS = {
-    "points": ("Points won", "%", 1),
     "matches": ("Matches won", "%", 0),
     "winners": ("Winners per error", "", 2),
     "distance": ("Metres run per minute of play", " m", 1),
@@ -12,7 +11,8 @@ METRICS = {
 
 
 def table():
-    """Returns one row per player with enough games, with the games played and the numbers in METRICS."""
+    """Returns one row per player with enough games, with the games played and the numbers in METRICS.
+    points is the share of points won, which only rank() uses."""
     seats, shots = features.table("jogadores"), features.table("pancadas_por_tipo")
     players = seats.groupby("jogador").agg(
         games=("relatorio", "nunique"), points=("pct_pontos", "mean"), matches=("ganhou", "mean"),
