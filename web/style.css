@@ -610,3 +610,14 @@
 @media(min-width:1001px) and (max-height:760px){.start .pball{width:140px;height:140px;right:-36px;top:-36px}}
 .start .half button{padding-bottom:18%}
 .start .face .long.tight{font-size:24px}
+/* the tours, in the help and in Home */
+.q[data-tour]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.q[data-tour] b{font-weight:800}.q[data-tour] span{grid-column:1;font-size:16px;font-weight:500}.q[data-tour] em{grid-area:1/2;font-size:14px;font-style:normal;font-weight:700;color:var(--court)}
+.asks>.plainb{margin-top:14px}.asks>.lime+.plainb{display:block}
+.tours{background:#fff;color:var(--navy);padding-block:34px 38px}.tours header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}.pb .tours h2{font-size:clamp(24px,2.3vw,34px)}
+.four4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 clamp(18px,2.4vw,40px);margin-top:16px}.four4 .q{border-bottom:0;border-top:3px solid var(--court);padding-block:16px;align-content:start}.four4 .q b{font-size:21px;line-height:1.15}
+.wants{grid-template-columns:repeat(4,minmax(0,1fr))}.wants button:nth-child(4){background:#1a63dc}
+@media(max-width:1200px){.wants{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.four4{grid-template-columns:repeat(2,minmax(0,1fr))}.wants{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.four4{grid-template-columns:minmax(0,1fr)}.four4 .q{padding-block:12px}}
+.pb .helpbox .tell[hidden]{display:none}
+@media(min-width:701px){.pb.choose .helpbox{width:min(500px,100vw - 32px);padding-block:20px 18px}.pb.choose .q{padding-block:9px}.pb.choose .helpbox .reply p{margin-top:6px}.choose .asks{margin-top:6px}.choose .asks>.plainb{margin-top:6px}}
