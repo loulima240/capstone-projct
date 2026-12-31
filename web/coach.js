@@ -40,9 +40,33 @@ const question = (q) => {
 // again after each click. `short` is its name on a phone, where the three are side by side.
 const parts = {};
 const onDay = (day) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-const part = (key, title, short, count, body) => `<details class="goals" data-part="${key}" ${(parts[key] ?? !matchMedia("(max-width:1000px)").matches) ? "open" : ""}><summary><span class="wide">${title}</span><span class="short">${short}</span>${count ? ` <small>${count}</small>` : ""}</summary>${body}</details>`;
+const part = (key, title, short, count, body) => `<details class="goals" data-part="${key}" ${(parts[key] ?? !matchMedia("(max-width:1000px)").matches) ? "open" : ""}><summary><span class="wide">${title}</span><span class="short">${short}</span>${count ? ` <small>${count}</small>` : ""}</summary><div class="inside">${body}</div></details>`;
 const plan = (p, off) => `<div><details><summary>${onDay(p.day)}, against ${p.opponents.map(esc).join(" and ")}</summary><p>${esc(p.plan)}</p></details><button data-plan="${p.id}" ${off} aria-label="Delete the plan against ${p.opponents.map(esc).join(" and ")}">Delete</button></div>`;
 const talk = (c, now, off) => `<div class="${c.id === now ? "now" : ""}"><button class="again" data-open="${esc(c.id)}" ${off || (c.id === now ? "disabled" : "")} ${c.id === now ? 'aria-current="true"' : ""}>${esc(c.title)}<small>${onDay(c.day)}</small></button><button data-forget="${esc(c.id)}" ${off} aria-label="Delete the conversation: ${esc(c.title)}">Delete</button></div>`;
+
+// On a phone the buttons at the top hide while the user goes down the conversation, and come back as soon as
+// the user goes up a little. An open list closes when they hide, or with a tap outside it.
+function hideOnTheWayDown(root) {
+  const page = root.getRootNode().host?.closest('[data-testid="stMain"]') || document.scrollingElement;
+  const aside = root.querySelector("aside"), main = root.querySelector("main");
+  // the iPhone lets the page go past both ends for a moment, and that does not count as going up or down
+  const place = () => Math.max(0, Math.min(page.scrollTop, page.scrollHeight - page.clientHeight));
+  const close = () => aside.querySelectorAll("[data-part][open]").forEach((d) => { d.open = false; });
+  const show = (yes) => { aside.classList.toggle("away", !yes); if (!yes) close(); };
+  let before = place(), height = page.scrollHeight;
+  if (before > 40) show(false);
+  const moved = () => {
+    const now = place();
+    // when the text changes size, as when the font arrives, the page moves and the user did nothing
+    if (page.scrollHeight !== height) { height = page.scrollHeight; before = now; return; }
+    if (now > 40 && Math.abs(now - before) < 8) return;
+    show(now <= 40 || now < before);
+    before = now;
+  };
+  page.addEventListener("scroll", moved, { passive: true });
+  main.addEventListener("pointerdown", close);
+  return () => page.removeEventListener("scroll", moved);
+}
 
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
@@ -51,7 +75,7 @@ function render(root, data, on) {
   const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}.\n\n${able}` };
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
-  <aside>
+  <aside class="${fresh ? "" : "talking"}">
     <div class="side"><h1>Ask <br>the coach</h1>${fresh ? "" : `<button class="new" data-new ${off}><span class="wide">New conversation</span><span class="short">New chat</span></button>`}
       ${part("goals", data.me ? "Your goals" : "Training goals", "Goals", data.goals.length, data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
         || `<p>Your first goal starts here. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`)}
@@ -68,12 +92,16 @@ function render(root, data, on) {
     <small>${esc(data.notice)}</small></div></main></section></div>`;
 
   const all = (q) => [...root.querySelectorAll(q)], input = root.querySelector("#pb-ask"), log = root.querySelector(".log");
+  const phone = matchMedia("(max-width:1000px)").matches;
   const ask = (text) => on.act({ do: "ask", text });
   input.value = draft;
   all("[data-hint]").forEach((b) => b.onclick = () => ask(b.dataset.hint));
   all("[data-drop]").forEach((b) => b.onclick = () => on.act({ do: "delete", id: +b.dataset.drop }));
   all("[data-plan]").forEach((b) => b.onclick = () => on.act({ do: "delete_plan", id: +b.dataset.plan }));
-  all("[data-part]").forEach((d) => d.ontoggle = () => { parts[d.dataset.part] = d.open; });
+  all("[data-part]").forEach((d) => d.ontoggle = () => {
+    parts[d.dataset.part] = d.open;
+    if (d.open && phone) all("[data-part]").forEach((other) => { if (other !== d) other.open = false; });
+  });
   all("[data-open]").forEach((b) => b.onclick = () => { input.value = ""; on.act({ do: "open", id: b.dataset.open }); });
   // the first click asks, and the second one deletes
   all("[data-forget]").forEach((b) => b.onclick = () => {
@@ -94,9 +122,10 @@ function render(root, data, on) {
   };
   // We show the last question at the top, so that a long answer is read from the start. A Yes or No is at
   // the end.
-  const last = all(".me,.out-long").pop(), phone = matchMedia("(max-width:1000px)").matches;
+  const last = all(".me,.out-long").pop();
   if (data.questions.length) root.querySelector(phone ? "main" : ".ask1").scrollIntoView({ block: "end" });
   else if (last && phone) last.scrollIntoView({ block: "start" });
   else if (last) log.scrollTop = last.offsetTop - log.offsetTop - 20;
   if (typed && !phone) input.focus({ preventScroll: true });
+  return phone ? hideOnTheWayDown(root) : null;
 }
