@@ -97,6 +97,16 @@ def last_games(player, count=5):
     return rows
 
 
+def last_together(player, count=5):
+    """Returns the last games with each partner, True for the ones they won. The newest is at the end."""
+    seats = features.table("jogadores").sort_values("data")
+    mine = seats.loc[seats["jogador"] == player, ["relatorio", "equipa"]]
+    partners = seats.merge(mine, on=["relatorio", "equipa"])
+    partners = partners[partners["jogador"] != player]
+    return {partner: rows["ganhou"].tail(count).astype(bool).tolist()
+            for partner, rows in partners.groupby("jogador")}
+
+
 @cache  # only calculated once per player, because the games don't change while the app runs
 def page_data(player):
     partners = read("player_partners", player=player)
@@ -124,6 +134,7 @@ def page_data(player):
         "best_partner": player_summary.best_partner(partners["partners"]),
         "min_games": player_summary.MIN_GAMES,
         "partners": partners["partners"],
+        "together": last_together(player),
     }
 
 

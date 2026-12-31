@@ -31,12 +31,14 @@ function styled(s) {
       <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players.</p></div></div>`;
 }
 
-// One ball for each match with the partner, the full ones for the matches they won. The share of points is
-// always near 50%, so bars of it looked the same.
-function sideBySide(partners) {
+// One ball for each of the last matches with the partner, full if they won it. All the matches are in the text,
+// because a pair can have more than twenty.
+function sideBySide(partners, together = {}) {
   if (!partners.length) return "";
-  return `<div class="pairs2"><p><span><i class="full"></i>Match won</span><span><i></i>Match lost</span><span>Points won</span></p>${partners.map((p) =>
-    `<div><b>${called(p.partner)}<small>Won ${p.won_games} of ${p.games} ${p.games === 1 ? "match" : "matches"}</small></b><span aria-hidden="true">${Array.from({ length: p.games }, (_, i) => `<i class="${i < p.won_games ? "full" : ""}"></i>`).join("")}</span><em>${p.won_points_pct.toFixed(1)}%</em></div>`).join("")}</div>`;
+  return `<div class="pairs2"><p><span>Matches won</span><span>Last 5 together</span><span>Points won</span></p>${partners.map((p) => {
+    const last = together[p.partner] || [];
+    return `<div><b>${called(p.partner)}<small>Won ${p.won_games} of ${p.games}</small></b><span role="img" aria-label="Last matches together, the newest at the end: ${last.map((won) => won ? "won" : "lost").join(", ")}">${last.map((won) => `<i class="${won ? "full" : ""}"></i>`).join("")}</span><em>${p.won_points_pct.toFixed(1)}%</em></div>`;
+  }).join("")}<p class="says"><span><i class="full"></i>Won</span><span><i></i>Lost</span><span>The newest match is on the right.</span></p></div>`;
 }
 
 function season(svg, months) {
@@ -104,7 +106,7 @@ function render(root, data, on) {
 
   <section class="mates"><div class="in" data-in><h2>${best ? "The best partner so far." : "The place of best partner is open."}</h2>
     ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Partners count from ${d.min_games} matches together.</p>` : `<p class="lead-in">A partner counts from ${d.min_games} matches together.</p>`}
-    ${sideBySide([...(best ? [best] : []), ...others.slice(0, 4)])}</div></section>
+    ${sideBySide([...(best ? [best] : []), ...others.slice(0, 4)], d.together)}</div></section>
 
   ${data.mine ? `<section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>
     <div class="in"><h2>What should<br>you practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section>` : ""}${footer()}</div>`;
