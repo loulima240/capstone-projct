@@ -258,6 +258,16 @@ def test_a_long_conversation_becomes_a_summary_and_the_recent_messages(chat, mod
     kind, sent = model.sent[-1]
     assert sent[0] == ("user", "<summary>The user plays on the left.</summary>") and len(sent) == 9
 
+def test_a_conversation_that_began_with_a_delete_continues_from_the_first_question(chat, model):
+    goal = store.make_goals().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})
+    coach_page.ask_to_delete(chat, goal["id"])
+    coach_page.answer(chat, next(iter(chat["questions"])), yes=True)
+    talked(chat, model, "P07", "Hello")
+    again = coach_page.open_chat(model, chat["id"], "P07")
+    assert again["messages"][0]["content"] == "The goal was deleted."  # the page still shows it
+    kind, sent = model.sent[-1]
+    assert sent[0] == ("user", "<message>Hello</message>") and len(sent) == 2
+
 def test_without_a_summary_the_conversation_continues_whole(chat, model):
     talked(chat, model, "P07", *[f"Question {number}" for number in range(10)])
     before = chat["previous_id"]
