@@ -186,16 +186,20 @@ def player_shots(args):
     table["winner_pct"] = table["winners"] / table["shots"] * 100
     table["all_players_error_pct"] = everyone["erros"] / everyone["pancadas"] * 100
     table["all_players_winner_pct"] = everyone["winners"] / everyone["pancadas"] * 100
-    # How often the opponents hit the next shot from the back, which is what a lob is for.
+    # How often the opponents hit the next shot from the back, which is what a lob is for. We leave the
+    # serve out, because everybody returns it from the back.
     back = (table.pop("respostas_atras") / table.pop("respostas") * 100).round(1)
-    table["all_players_opponents_back_pct"] = everyone["respostas_atras"] / everyone["respostas"] * 100
+    all_back = (everyone["respostas_atras"] / everyone["respostas"] * 100).round(1).reindex(table.index)
+    back[back.index == "serve"] = all_back[all_back.index == "serve"] = None
     # Below 1 means that the player makes fewer errors than the average player on this shot. The highest
     # value is their worst shot, compared with their own other shots.
     ratio = (table["error_pct"] / table["all_players_error_pct"]).round(2)
     ratio = ratio.astype(object).where(ratio.notna(), None)  # no ratio if nobody makes errors
     back = back.astype(object).where(back.notna(), None)  # none if the opponents never hit after it
+    all_back = all_back.astype(object).where(all_back.notna(), None)
     speed = speed.astype(object).where(speed.notna(), None)  # no speed if none was measured
-    table = table.round(1).assign(error_vs_average=ratio, avg_ball_speed_kmh=speed, opponents_back_pct=back)
+    table = table.round(1).assign(error_vs_average=ratio, avg_ball_speed_kmh=speed, opponents_back_pct=back,
+                                  all_players_opponents_back_pct=all_back)
     table = table.sort_values("shots", ascending=False).reset_index()
     rows = table.rename(columns={"pancada": "shot_type"}).to_dict("records")
     # The code picks them and not the model, so the answer says the same as the chart and the Players
@@ -372,6 +376,8 @@ def list_results(args):
     if not rows:
         return no_results(args.player, saved)
     won = sum(r["won"] for r in rows)
+    # The type (tournament, league or match) is only for the Results page.
+    rows = [{name: value for name, value in r.items() if name != "type"} for r in rows]
     return {"player": names.name(args.player), "results": rows, "won": won, "lost": len(rows) - won,
             "note": "From photos or games in the Club: scores only, not in the games data."}
 

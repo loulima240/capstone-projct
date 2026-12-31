@@ -24,9 +24,50 @@ const yours = (r, data) => r.player === data.owner || data.visit.includes(r.id);
 const shortDay = (date) => new Date(date + "T12:00").toLocaleString("en", { day: "numeric", month: "short", year: "numeric" });
 const field = (id, name, label, value, more = "") => `<label ${more}>${label}<input id="${id}" name="${name}" value="${esc(value || "")}" ${name === "date" ? 'type="date"' : ""}></label>`;
 
+// The tournaments and the leagues. The tables and the draw come ready from events.py.
+const KINDS = { tournament: ["Tournaments", "Tournament"], league: ["Leagues", "League"], match: ["Matches", "Normal matches"] };
+const CUP = '<svg class="cup" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6h20v13a10 10 0 0 1-20 0zM14 10H6c0 8 3 12 9 13M34 10h8c0 8-3 12-9 13M24 29v8M15 42h18M19 42c0-3 2-5 5-5s5 2 5 5"/></svg>';
+const LADDER = '<svg class="cup" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 42V28h12v14M17 42V10h14v32M31 42V21h12v21M3 42h42"/></svg>';
+const many = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
+const plus = (n) => n > 0 ? `+${n}` : String(n).replace("-", "−");
+const pair = (names, mine) => names.map((n) => `<span ${mine(n) ? 'class="me1"' : ""}>${esc(n)}</span>`).join("");
+const days = (e) => e.from === e.to ? shortDay(e.from) : `${shortDay(e.from)} to ${shortDay(e.to)}`;
+const eventName = (e) => esc(e.name || KINDS[e.kind][1]);
+
+// A match as a scoreboard, with the pair that won in bold.
+const board = (m, mine, more = "") => `<div class="tally">${m.pairs.map((names, i) => `<div ${m.winner === i ? 'class="w"' : ""}><p>${pair(names, mine)}</p>${m.sets.map((s) => `<b ${s[i] > s[1 - i] ? 'class="up1"' : ""}>${s[i]}</b>`).join("")}${m.winner === i ? '<em class="out1">Won</em>' : ""}</div>`).join("")}${more}</div>`;
+const eventCard = (e, me) => `<button class="event" data-open="${e.ids.join()}">${e.kind === "league" ? LADDER : CUP}<small>${days(e)}</small><strong>${eventName(e)}</strong>
+  <span>${e.champions ? `Won by ${e.champions.names.map(esc).join(" and ")}` : many(e.players.length, "player")}</span><em>${many(e.matches, "match", "matches")}${me ? ", you played" : ""}</em></button>`;
+const standings = (g, mine) => `<div class="wide"><table><thead><tr><th>#</th><th>${g.table[0].names.length > 1 ? "Pair" : "Player"}</th><th><abbr title="Played">P</abbr></th><th><abbr title="Won">W</abbr></th><th><abbr title="Lost">L</abbr></th><th>Sets</th><th>Games</th></tr></thead>
+  <tbody>${g.table.map((r, i) => `<tr><td><i>${i + 1}</i></td><th scope="row">${pair(r.names, mine)}</th><td>${r.played}</td><td>${r.won}</td><td>${r.lost}</td><td>${plus(r.sets_won - r.sets_lost)}</td><td>${plus(r.games)}</td></tr>`).join("")}</tbody></table></div>`;
+
+function eventPage(e, mine) {
+  const c = e.champions, rounds = e.knockout.columns;
+  const named = e.groups.some((g) => g.name);
+  return `<button class="plainb" data-open="">All ${KINDS[e.kind][0].toLowerCase()}</button>
+  <header class="trophy">${e.kind === "league" ? LADDER : CUP}<div><small>${KINDS[e.kind][1]}, ${days(e)}</small><h2>${eventName(e)}</h2><p>${many(e.players.length, "player")}, ${many(e.matches, "match", "matches")}</p></div>
+    ${c ? `<div class="champ"><small>${e.kind === "league" ? "Won the final" : "Champions"}</small><strong>${pair(c.names, mine)}</strong><p><b>${c.won}</b> of ${many(c.played, "saved match", "saved matches")} won</p><p><b>${c.sets_won}-${c.sets_lost}</b> in sets</p></div>` : ""}</header>
+  ${e.groups.length ? `<h3>${named ? "Groups" : e.kind === "league" ? "Table" : "Results"}</h3><div class="groups ${e.groups.length > 1 ? "pair2" : ""}">${e.groups.map((g) => `<section>${g.name || named ? `<h4>${g.name ? esc(g.name) : "Other matches"}</h4>` : ""}${standings(g, mine)}
+    <details ${named ? "" : "open"}><summary>${many(g.matches.length, "match", "matches")}</summary><div class="tallies">${g.matches.map((m) => board(m, mine, `<small>${[m.round !== g.name && m.round && cap(m.round), shortDay(m.date)].filter(Boolean).map(esc).join(", ")}</small>`)).join("")}</div></details></section>`).join("")}</div>
+    <p class="rule">In order of matches won, then sets, then games, from the matches saved here. A super tie-break counts as one game.</p>` : ""}
+  ${rounds.length ? `<h3>${rounds.length > 1 ? "Knockout draw" : "Knockout"}</h3><div class="wide" tabindex="0" role="region" aria-label="Knockout draw"><div class="tree ${e.knockout.joined ? "joined" : ""}">${rounds.map((r) => `<section><h4>${r.name}</h4><div class="round">${r.matches.map((m) => `<div class="place ${m ? "" : "empty"}">${m ? board(m, mine) : ""}</div>`).join("")}</div></section>`).join("")}</div></div>` : ""}
+  ${e.third.length ? `<h3>Third place</h3><div class="tallies">${e.third.map((m) => board(m, mine)).join("")}</div>` : ""}`;
+}
+
+// The matches that were read, together by round, so that a sheet looks like a sheet.
+function checkList(p, all4) {
+  const rounds = [...new Set(p.matches.map((r) => r.round))];
+  return rounds.map((round) => `<h3>${esc(round ? cap(round) : rounds.length > 1 ? "Other matches" : "Matches")}</h3><div class="edit">${p.matches.map((r, i) => r.round !== round ? "" : `<fieldset data-row="${i}"><legend class="out1">Match ${i + 1}</legend>
+      <div class="stack2">${field(`pb-w${i}`, "partner", all4 ? "First pair" : "With", r.partner)}${field(`pb-a${i}`, "opponents", all4 ? "Second pair" : "Against", r.opponents)}</div>${field(`pb-s${i}`, "score", all4 ? "Score, first pair first" : "Score, their games first", r.score, 'class="sc"')}
+      <output></output><label class="tick"><input type="checkbox" id="pb-t${i}" checked>Save this match</label></fieldset>`).join("")}</div>`).join("");
+}
+
 function render(root, data, on) {
   const p = data.photo, good = p && p.kind !== "not results" && p.matches, act = (what, more) => on.act({ do: what, ...more });
   const all4 = data.name === "*", known = [...data.new_players, ...data.players];  // everyone on the photo, or one player
+  const e = data.event, tab = e ? e.kind : data.tab, events = data.events.filter((one) => one.kind === tab);
+  const printed = new Set(data.saved.map((r) => r.name || r.player));  // the names of the chosen player on the sheets
+  const mine = (name) => printed.has(name), played = (one) => data.me && (one.players.includes(data.me) || one.players.includes(fullName(data.me)));
   const wins = data.saved.filter((r) => r.won).length;
   const problems = data.problems.length ? `<ul class="problems" role="alert">${data.problems.map((t) => `<li>${esc(cap(t))}</li>`).join("")}</ul>` : "";
   const picture = !data.file ? "" : data.file.url.startsWith("data:image") ? `<img src="${esc(data.file.url)}" alt="The photo you chose">` : `<div class="pdf">${esc(data.file.name)}</div>`;
@@ -48,19 +89,22 @@ function render(root, data, on) {
 
   ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Whose results do you want to save?</h2>
     <div class="chips" role="group" aria-label="Whose results"><button data-name="*" aria-pressed="${all4}">Everyone on it</button>${p.names.map((n) => `<button data-name="${esc(n)}" aria-pressed="${n === data.name}">${esc(n)}</button>`).join("")}</div>
-    ${p.matches.length ? `<div class="when">${field("pb-date", "date", "Date played", p.date)}
+    ${p.matches.length ? `<fieldset class="chips kinds"><legend>What is it?</legend>${Object.entries(KINDS).map(([k, [, one]]) => `<label><input type="radio" name="kind" id="pb-k-${k}" value="${k}" ${k === p.type ? "checked" : ""}><span>${one}</span></label>`).join("")}</fieldset>
+    <div class="when">${field("pb-event", "event", "Name of the event", p.event)}${field("pb-date", "date", "Date played", p.date)}
       ${all4 ? "" : `<label>Save to<select id="pb-code"><option value="">A new player, by name</option>${options(known, known.find((code) => (people[code] || code) === data.name))}</select></label>
       ${field("pb-new", "new", "The player's name, to find these results next time", data.name, 'class="new"')}`}</div>
-    <div class="edit">${p.matches.map((r, i) => `<fieldset data-row="${i}"><legend>${esc(r.round || `Match ${i + 1}`)}</legend>
-      ${field(`pb-w${i}`, "partner", all4 ? "First pair" : "With", r.partner)}${field(`pb-a${i}`, "opponents", all4 ? "Second pair" : "Against", r.opponents)}${field(`pb-s${i}`, "score", all4 ? "Score, first pair first" : "Score, their games first", r.score, 'class="sc"')}
-      <output></output><label class="tick"><input type="checkbox" id="pb-t${i}" checked>Save this match</label></fieldset>`).join("")}</div>
+    ${checkList(p, all4)}
     ${problems}<button class="dark save"></button>` : ""}</div></section>` : ""}
 
   <section class="kept"><div class="in">${data.note ? `<p class="done" role="status">${esc(data.note)}</p>` : ""}
-    <h2>${!data.saved_names.length ? "Your history starts here." : data.who ? `${wins} won, ${data.saved.length - wins} lost.` : data.me && !data.saved_names.includes(data.me) ? "Your first result goes here." : "Whose results?"}</h2>
-    <p class="lead-in">${data.saved_names.length && (data.who || !data.me) ? `These results have the score only, no shot statistics.${data.saved.every((r) => yours(r, data)) ? "" : ` You can correct or delete only what you save in this visit. ${called(data.who)}, signed in, always can.`}` : "Choose a photo of a score sheet at the top of the page. Your results appear here after you save them."}</p>
-    ${data.saved_names.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}
-    <div class="cards">${data.saved.map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
+    ${!data.saved_names.length ? `<h2>Your history starts here.</h2><p class="lead-in">Choose a photo of a score sheet at the top of the page. Your results appear here after you save them.</p>` : `
+    <div class="seg tabs" role="group" aria-label="Saved results">${Object.entries(KINDS).map(([k, [name]]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${name} <small>${k === "match" ? data.matches : data.events.filter((one) => one.kind === k).length}</small></button>`).join("")}</div>
+    ${e ? eventPage(e, mine) : tab === "match" ? "" : `<h2>${KINDS[tab][0]}</h2>${events.length ? `<div class="events">${events.map((one) => eventCard(one, played(one))).join("")}</div>` : `<p class="lead-in">Your first ${tab} goes here. Choose a photo of its sheet at the top of the page.</p>`}`}
+    ${!e && tab !== "match" ? "" : `<${e ? "h3" : "h2"} class="whose">${data.who ? `${wins} won, ${data.saved.length - wins} lost.` : data.choices.length ? "Whose results?" : "Your next match goes here."}</${e ? "h3" : "h2"}>
+    <p class="lead-in">${!data.choices.length ? "Choose a photo of the score at the top of the page." : `These results have the score only, no shot statistics.${data.saved.every((r) => yours(r, data)) ? "" : ` You can correct or delete only what you save in this visit. ${called(data.who)}, signed in, always can.`}`}</p>
+    ${data.choices.length ? picker("pb-who", data.who ? called(data.who) : "Choose a player") : ""}`}`}
+    ${tab === "match" && !e && !data.who && data.recent.length ? `<h3>The latest matches</h3><div class="tallies">${data.recent.map((m) => board(m, mine, `<small>${shortDay(m.date)}</small>`)).join("")}</div>` : ""}
+    <div class="cards">${(e || tab === "match" ? data.saved : []).map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
       <output></output><small>${r.player === data.owner ? "The other players of this match get the correction too." : "The other players you saved this match for get the correction too."}</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
       <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
@@ -79,12 +123,19 @@ function render(root, data, on) {
   all("[data-edit]").forEach((b) => b.onclick = () => act("edit", { id: +b.dataset.edit || null }));
   all("[data-del]").forEach((b) => b.onclick = () => act("delete", { id: +b.dataset.del }));
   all("[data-really]").forEach((b) => b.onclick = () => act("answer", { yes: !!b.dataset.really }));
-  if ($("#pb-who")) $("#pb-who").onclick = () => findPlayer(root, (who) => act("who", { who }), { title: "Whose results", players: data.saved_names, chosen: data.who });
+  // After saving, or when a tournament opens, the page goes to it, because it can be far from the button.
+  const goThere = (what, more) => { window.pbGo = true; act(what, more); };
+  if (window.pbGo && $(".tabs")) ($(".done") || $(".tabs")).scrollIntoView({ block: "start" });
+  window.pbGo = false;
+  all("[data-tab]").forEach((b) => b.onclick = () => act("tab", { tab: b.dataset.tab }));
+  all("[data-open]").forEach((b) => b.onclick = () => goThere("open", { ids: b.dataset.open.split(",").filter(Boolean).map(Number) }));
+  if ($("#pb-who")) $("#pb-who").onclick = () => findPlayer(root, (who) => act("who", { who }), { title: "Whose results", players: data.choices, chosen: data.who });
 
   const verdict = (box, score) => {
     const { problem, won } = judge(score);
     box.querySelector("output").textContent = problem || (all4 && !box.classList.contains("change") ? `${won ? "First" : "Second"} pair won` : won ? "Won" : "Lost");
     box.classList.toggle("bad", !!problem);
+    if (all4 && !box.classList.contains("change")) box.dataset.won = problem ? "" : won ? 1 : 2;  // the pair in bold
     return !problem;
   };
   const values = (box) => Object.fromEntries([...box.querySelectorAll("input[name]")].map((i) => [i.name, i.value.trim()]));
@@ -100,10 +151,11 @@ function render(root, data, on) {
   if (!$(".save")) return stop;
   // We keep what the user typed when the page is drawn again or another page is open.
   const form = $(".checkit"), inputs = [...form.querySelectorAll("input[id],select[id]")], key = JSON.stringify([p.event, p.matches, data.name]);
-  if (window.pbDraft?.key === key) inputs.forEach((i) => { const kept = window.pbDraft[i.id]; if (kept !== undefined) i[i.type === "checkbox" ? "checked" : "value"] = kept; });
+  const ticks = (i) => i.type === "checkbox" || i.type === "radio";
+  if (window.pbDraft?.key === key) inputs.forEach((i) => { const kept = window.pbDraft[i.id]; if (kept !== undefined) i[ticks(i) ? "checked" : "value"] = kept; });
   let ready = [];
   const check = () => {
-    window.pbDraft = { key, ...Object.fromEntries(inputs.map((i) => [i.id, i.type === "checkbox" ? i.checked : i.value])) };
+    window.pbDraft = { key, ...Object.fromEntries(inputs.map((i) => [i.id, ticks(i) ? i.checked : i.value])) };
     if (!all4) $(".new").hidden = !!$("#pb-code").value;
     ready = all("[data-row]").filter((box) => verdict(box, values(box).score) && box.querySelector("[type=checkbox]").checked)
       .map((box) => ({ round: p.matches[box.dataset.row].round, ...values(box) }));
@@ -112,6 +164,9 @@ function render(root, data, on) {
   };
   form.oninput = check;
   check();
-  $(".save").onclick = () => all4 ? act("save", { date: $("#pb-date").value, rows: ready }) : act("save", { player: $("#pb-code").value || $("#pb-new").value, is_new: !$("#pb-code").value, date: $("#pb-date").value, rows: ready });
+  $(".save").onclick = () => {
+    const sheet = { type: $("[name=kind]:checked").value, event: $("#pb-event").value, date: $("#pb-date").value, rows: ready };
+    goThere("save", all4 ? sheet : { ...sheet, player: $("#pb-code").value || $("#pb-new").value, is_new: !$("#pb-code").value });
+  };
   return stop;
 }

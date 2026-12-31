@@ -4,7 +4,6 @@ import pytest
 
 from padelbuddy import features, leaders
 
-
 @pytest.fixture(autouse=True)
 def season(monkeypatch):
     # A and B play two games and C only one. B never makes an error.
@@ -20,16 +19,13 @@ def season(monkeypatch):
     monkeypatch.setattr(features, "table", tables.get)
     monkeypatch.setattr(leaders, "MIN_GAMES", 2)
 
-
 def test_each_metric_has_its_own_order_and_few_games_do_not_count():
     assert leaders.leaders("matches") == [{"player": "A", "games": 2, "value": "50"},
                                           {"player": "B", "games": 2, "value": "0"}]
     assert [row["player"] for row in leaders.leaders("distance")] == ["B", "A"]
 
-
 def test_winners_per_error_leaves_out_who_has_no_errors():
     assert leaders.leaders("winners") == [{"player": "A", "games": 2, "value": "2.00"}]
-
 
 def test_a_players_place_and_the_totals():
     assert leaders.rank("B") == {"place": 2, "of": 2}

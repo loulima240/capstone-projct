@@ -14,7 +14,6 @@ GAMES = {
              "forehand": 47},
 }
 
-
 def tables(players):
     """Returns the tables with this many players of each style. Every player is a little different."""
     names = [(f"{style}{i}", style, i) for style in GAMES for i in range(players)]
@@ -22,13 +21,11 @@ def tables(players):
              for player, style, i in names for shot, count in GAMES[style].items()]
     return {"pancadas_por_tipo": pd.DataFrame(shots)}
 
-
 @pytest.fixture(autouse=True)
 def thirty_players(monkeypatch):
     use(monkeypatch, 10)
     yield
     styles.groups.cache_clear()
-
 
 def use(monkeypatch, players):
     made = tables(players)
@@ -36,17 +33,14 @@ def use(monkeypatch, players):
     monkeypatch.setattr(tools, "unknown_player", lambda player: None)
     styles.groups.cache_clear()
 
-
 def test_each_player_is_in_the_group_of_their_style():
     _, _, style = styles.groups()
     assert all(player.startswith(found) for player, found in style.items())
-
 
 def test_the_shares_leave_out_the_serve_and_add_up_to_100():
     shares = styles.shares()
     assert list(shares.columns) == styles.FEATURES
     assert shares.sum(axis=1).round(6).eq(100).all()
-
 
 def test_a_player_gets_the_style_and_who_plays_like_them():
     found = styles.player_style("net3")
@@ -54,7 +48,6 @@ def test_a_player_gets_the_style_and_who_plays_like_them():
     similar = [row["player"] for row in found["similar"]]
     assert len(similar) == 3 and "net3" not in similar
     assert {row["style"] for row in found["similar"]} == {"net"}
-
 
 def test_playing_more_does_not_change_the_style(monkeypatch):
     made = tables(10)
@@ -64,7 +57,6 @@ def test_playing_more_does_not_change_the_style(monkeypatch):
     styles.groups.cache_clear()
     assert styles.player_style("back1")["style"] == "back"
 
-
 def test_no_style_without_shots_or_with_few_players(monkeypatch):
     assert styles.player_style("nobody") is None
     use(monkeypatch, 2)
@@ -72,7 +64,6 @@ def test_no_style_without_shots_or_with_few_players(monkeypatch):
     result = tools.run_tool("player_style", {"player": "net1"}, confirm=None)
     assert result["style"] is None and "Too few" in result["note"]
     assert coach_page.chart("player_style", {"player": "net1"}, result) is None
-
 
 def test_the_coach_gets_the_style_and_the_page_a_chart():
     result = tools.run_tool("player_style", {"player": "back2"}, confirm=None)

@@ -1,11 +1,11 @@
 # PadelBuddy
 
-A virtual padel coach. It turns match statistics into answers a player can use: what they do well, what to
-practise, and who they play best with.
+PadelBuddy is a virtual padel coach. A match leaves a player with a lot of numbers, and we wanted an app that says what
+they mean: what the player does well, what to practise next, and who they play best with.
 
 **Open the app: <https://padelbuddy-nova.streamlit.app>**
 
-If nobody has visited it for a while, the app is asleep: click the button on the page to wake it up, and wait a
+If nobody has opened it for a while, the app goes to sleep. Click the button on the page to wake it up, and give it a
 moment.
 
 Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
@@ -23,7 +23,7 @@ In the menu, Players and Matches are under **Stats**, and Club and Results are u
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
 | Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
-| Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player |
+| Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player. Tournaments show their groups and draw, and leagues their table |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, you choose only once, and that player is only yours |
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
 | About | What the app is for, how to start, and who made it |
@@ -43,9 +43,10 @@ Questions to try in Coach:
 The **?** at the top of the main pages answers questions about that page. Players, Matches, Club, Coach and Results also
 have a short tour. **Report a problem**, at the end of most pages, sends the team a problem or an idea.
 
-For Results there are nineteen examples to upload in `examples/results/`, and its README says what should happen with
-each. Some are bad on purpose: `hidden_text.pdf` hides an order to the AI in white letters, `wrong_score.jpg` has a
-score that is not possible, `too_blurred.jpg` cannot be read, and others are not padel at all, like `monkey.jpg`.
+To try Results, there are nineteen files in `examples/results/`, and the README there says what should happen with each
+one. We made some of them bad on purpose. `hidden_text.pdf` hides an order to the AI in white letters, `wrong_score.jpg`
+has a score that is not possible, and nobody can read `too_blurred.jpg`. Others have nothing to do with padel, like
+`monkey.jpg`.
 
 ## Set up on your computer
 
@@ -61,11 +62,12 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
 
 2. Copy `.env.example` to a new file called `.env`, and paste your key after `ANTHROPIC_API_KEY=`.
 
-3. Give it the games. They are in our MongoDB database, not in this repository. Paste the address of the database after
-   `MONGODB_URI=` in `.env`. The address holds a password, so we give it in private to whoever evaluates the project.
+3. Add the games. They are in our MongoDB database and not in this repository, so paste the address of the database
+   after `MONGODB_URI=` in `.env`. The address has a password in it, so we give it in private to whoever evaluates the
+   project.
 
-   Without the games, the tests and the reading of photos in Results still work, but Home, Players, Matches, Club,
-   Profile and the coach's answers about players do not. About always opens.
+   Without the games you can still run the tests, open About and read photos in Results. Home, Players, Matches, Club
+   and Profile will not work, and the coach cannot answer about players.
 
    It is the same database that the online app uses, so a goal, a result or an account that you save on your computer
    also appears online.
@@ -105,12 +107,13 @@ Never commit `.env`. Git already ignores it.
 
 ### Accounts
 
-Accounts with email and password work without any setup, and can be deleted in Profile. To have one, a person
-accepts the terms of use. "Continue with Google"
-shows only when the secrets of the app have the part below, with the id and the secret of an OAuth client made in
-the Google Cloud Console. On your computer the file is `.streamlit/secrets.toml`, which stays out of Git; online,
-it is the Secrets of Streamlit Cloud. `redirect_uri` has to be the address of the app followed by
-`/oauth2callback`, the same here and in the Google Cloud Console.
+Accounts with email and password work without any setup. A person accepts the terms of use to create one, and can delete
+it in Profile.
+
+The button "Continue with Google" needs a few more settings, and only shows when they are there. You need the id and the
+secret of an OAuth client, which you create in the Google Cloud Console, in the part below. On your computer it goes in
+the file `.streamlit/secrets.toml`, which stays out of Git, and online in the Secrets of Streamlit Cloud. `redirect_uri`
+is the address of the app followed by `/oauth2callback`, and has to be the same here and in the Google Cloud Console.
 
 ```toml
 [auth]
@@ -130,17 +133,10 @@ uv run python -m padelbuddy.evaluate    # 65 questions to the real coach; needs 
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
-Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database. On a Mac or
-Linux, this leaves it empty just for the tests, without changing `.env`:
+The tests never touch the real database, even when `.env` has its address.
 
-```bash
-MONGODB_URI= uv run pytest
-```
-
-On Windows, put a `#` before `MONGODB_URI` in `.env`, and take it out after the tests.
-
-[`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and what
-we changed.
+In [`evals/RESULTS.md`](evals/RESULTS.md) we wrote what we measured. It also tells the story of one mistake of the
+coach: how we found it, what its trace showed and what we changed.
 
 [`notebooks/playing_styles.ipynb`](notebooks/playing_styles.ipynb) already has its results, so it can be read on GitHub.
 To run it again, install the libraries for the charts with `uv sync --group notebooks`. It reads the games like the app
@@ -168,6 +164,7 @@ What happens when somebody writes to the coach:
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
+| `padelbuddy/events.py` | The tournaments and leagues in Results: groups, tables and knockout draws, counted from the scores |
 | `padelbuddy/accounts.py`, `friends.py`, `web/visitor.py` | Signing up and in, friends in Club, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
 | `padelbuddy/feedback.py`, `web/feedback.py` | The window to report a problem, on every page; `uv run python -m padelbuddy.feedback` shows what people sent |
@@ -211,16 +208,16 @@ If a page shows an error right after an update, reboot the app from its menu in 
 ## Good to know
 
 - The coach is an AI and can make mistakes. The app says so on the page.
-- Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can delete
-  the goals. A saved result can be corrected or deleted by who saved it, in the same visit, or by its player, signed in.
-  Writing in Club needs an account. Do not save or write anything private.
+- You can look around without an account, but you need one to write in Club.
+- Everyone who opens the app sees the same goals and saved results, so don't save or write anything private. Anyone can
+  delete a goal. Only the player of a saved result, signed in, can correct or delete it, or the person who saved it, in
+  the same visit.
 - The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
-- We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
-  plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
-  users, unless `TRACE_CONTENT` is `true`.
+- We keep traces of the conversations to find out what went wrong when something fails, and to show them at the defence
+  if needed. They don't have the text of the users, unless `TRACE_CONTENT` is `true`. On our Langfuse plan we can see
+  them for 30 days. After that Langfuse hides them, but does not delete them.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
-- The project started from the course template and follows the examples from the classes. Part of the structure
-  comes from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`,
-  `llm.py`, `tools.py`, `tracing.py` and `store.py`. The court in 3D uses the
-  [three.js](https://threejs.org) library, and the letters are [Archivo](https://github.com/Omnibus-Type/Archivo), with its
-  licence in `web/fonts/`.
+- The project started from the course template and follows the examples from the classes. Part of the structure comes
+  from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`, `llm.py`,
+  `tools.py`, `tracing.py` and `store.py`. The court in 3D uses the [three.js](https://threejs.org) library, and the
+  letters are [Archivo](https://github.com/Omnibus-Type/Archivo), with its licence in `web/fonts/`.
