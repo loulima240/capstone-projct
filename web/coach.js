@@ -14,6 +14,11 @@ const chart = (c) => {
     <span>${esc(name)}</span><i><u style="width:${value / top * 100}%"></u></i><b>${value.toFixed(1)}%</b></div>`).join("")}</div>`;
 };
 
+// While the coach thinks, a racket keeps a ball in the air.
+const RACKET = `<svg viewBox="0 0 100 84" aria-hidden="true"><g class="bat"><path d="M60 69 90 77" stroke="#07142e" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="34" cy="66" rx="30" ry="13" fill="#1456c4" stroke="#07142e" stroke-width="4"/>
+  <path d="M24 61h.01M34 61h.01M44 61h.01M18 66h.01M28.5 66h.01M39.5 66h.01M50 66h.01M24 71h.01M34 71h.01M44 71h.01" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></g>
+  <g class="ball"><circle cx="34" cy="50" r="9.5" fill="#dcff3c" stroke="#07142e" stroke-width="2"/><path d="M27.5 43.5c4.5 3 4.5 10 0 13M40.5 43.5c-4.5 3-4.5 10 0 13" fill="none" stroke="#07142e" stroke-width="1.6"/></g></svg>`;
+
 // The message that replaces one that was too long or had an order to the AI. It never says who wrote the
 // order.
 const OUT = {
@@ -56,7 +61,7 @@ function render(root, data, on) {
   <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
     ${(fresh ? [hello] : data.messages).map((m) => message(m, data.cartoon)).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
-    ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
+    ${data.busy ? `<div class="it think" role="status" aria-label="The coach is looking at the matches">${RACKET}</div>` : ""}
     ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
    <div class="write">
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask the coach"><button class="lime" aria-label="Send" title="Send" ${off}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg></button></form>

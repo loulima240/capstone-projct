@@ -362,6 +362,10 @@
 .pb .out figcaption p{font-size:inherit;line-height:1.4;margin:0}.out figcaption{padding:10px 20px 14px;font-size:15px;line-height:1.4}@media(max-width:700px){.out{grid-template-columns:1fr}}.out q{font-style:italic;color:var(--ball);font-weight:700}.out b{display:block;font-size:20px;font-stretch:115%;line-height:1.2;margin:4px 0 6px}
 .wait{display:flex;gap:8px;padding:10px 0}.wait i{width:13px;height:13px;border-radius:50%;background:var(--court);animation:hop .6s ease-in-out infinite alternate}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
 @keyframes hop{to{transform:translateY(-10px)}}
+/* the racket goes up a little each time the ball comes down on it */
+.think svg{display:block;width:92px;height:auto;overflow:visible}.think .ball{transform:translateY(-14px);transform-origin:34px 59px;animation:touch .5s cubic-bezier(.2,.6,.45,1) infinite alternate}.think .bat{animation:bat 1s ease-out infinite}
+@keyframes touch{from{transform:scale(1.12,.86)}12%{transform:translateY(-6px)}to{transform:translateY(-38px) rotate(8deg)}}
+@keyframes bat{0%{transform:translateY(-3px)}25%,80%{transform:translateY(2px)}100%{transform:translateY(-3px)}}
 .chart{margin-top:18px;background:var(--navy);color:#fff;border-radius:14px;padding:18px 22px}
 .chart div{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:14px;align-items:center;padding:7px 0;font-size:16px}
 .chart i{height:12px}.chart u{display:block;height:100%;background:#5b8df0;border-radius:9px}.chart .hot u{background:var(--ball)}.chart b{text-align:right}
