@@ -701,3 +701,7 @@
 @media(max-width:700px){.pb.choose .q{padding-block:10px;line-height:1.2}}
 .pb .helpbox .tell[hidden]{display:none}
 @media(min-width:701px){.pb.choose .helpbox{width:min(500px,100vw - 32px);padding-block:20px 18px}.pb.choose .q{padding-block:7px;line-height:1.2}.pb.choose .helpbox .reply p{margin-top:6px}.choose .asks{margin-top:6px}.choose .asks>.plainb{margin-top:6px}}
+/* Streamlit Cloud puts its badge over the bottom right corner of the site, 46px high and 117px wide, so what stays at the bottom keeps clear of it */
+.write small{padding-right:117px}.pb.won{bottom:62px}
+@media(max-width:1000px){.start footer{padding-bottom:58px}}
+@media(max-width:700px){.toast,.pb.won{bottom:62px}.helpbox,.report,.sheet{padding-bottom:62px}}
