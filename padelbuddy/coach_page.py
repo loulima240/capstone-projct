@@ -99,7 +99,8 @@ def shorten(chat):
         done = reply.status == "completed" and bool(reply.text.strip())
         tracing.end_turn(turn, "answer" if done else "no_answer", 0, reply.text)
     if done:  # without a summary, the conversation continues as it was, and the next message tries again
-        chat["summary"], chat["summed"] = reply.text.strip(), cut
+        text = reply.text.replace("<summary>", "").replace("</summary>", "")  # remember() adds the tags
+        chat["summary"], chat["summed"] = text.strip(), cut
         remember(chat, messages[cut:])
 
 

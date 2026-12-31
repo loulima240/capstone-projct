@@ -247,7 +247,7 @@ def test_a_long_conversation_becomes_a_summary_and_the_recent_messages(chat, mod
     questions = [f"Question {number}" for number in range(10)]
     talked(chat, model, "P07", *questions)
     assert chat["summary"] == ""  # 20 messages, and the next one is too many
-    model.replies.append(Reply("s1", "The user plays on the left.", [], "completed"))
+    model.replies.append(Reply("s1", "<summary>\nThe user plays on the left.\n</summary>", [], "completed"))
     talked(chat, model, "P07", "Question 10")
     kind, sent = next(step for step in model.sent if step[0] == "saved")
     assert sent[0] == ("user", "<summary>The user plays on the left.</summary>")
