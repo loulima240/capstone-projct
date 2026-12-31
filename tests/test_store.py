@@ -1,8 +1,13 @@
-"""Tests where the goals are saved. The file version always runs, and the MongoDB one only if MONGODB_URI
-is set (Week 10)."""
+"""Tests where the goals are saved. The file version always runs, and the MongoDB one only if
+MONGODB_TEST_URI is set (Week 10). It uses a database of its own, never the real one."""
+import os
+
 import pytest
+from pymongo import MongoClient
 
 from padelbuddy import config, store
+
+TEST_URI = os.getenv("MONGODB_TEST_URI", "")
 
 def check_the_four_operations(goals):
     first = goals.add_goal({"player": "P1", "goal": "Fewer smash errors"})
@@ -36,6 +41,11 @@ def test_make_goals_uses_the_file_without_mongodb(monkeypatch):
     monkeypatch.setattr(config, "MONGODB_URI", "")
     assert isinstance(store.make_goals(), store.FileGoals)
 
-@pytest.mark.skipif(not config.MONGODB_URI, reason="no MONGODB_URI in .env")
+@pytest.mark.skipif(not TEST_URI, reason="no MONGODB_TEST_URI")
 def test_the_mongodb_store():
-    check_the_four_operations(store.MongoGoals(store.database()))
+    db = MongoClient(TEST_URI, serverSelectionTimeoutMS=5000)["padelbuddy_test"]
+    try:
+        check_the_four_operations(store.MongoGoals(db))
+    finally:
+        db["goals"].drop()
+        db["ids"].drop()

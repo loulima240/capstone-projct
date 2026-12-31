@@ -15,6 +15,9 @@ MEMORY = InMemorySpanExporter()
 LANGFUSE = Langfuse(public_key="pk-lf-test", secret_key="sk-lf-test", span_exporter=MEMORY)
 config.LANGFUSE_PUBLIC_KEY = "pk-lf-test"
 
+# The .env can have the address of the real database, so we remove it before any test runs.
+config.MONGODB_URI = ""
+
 @pytest.fixture
 def spans():
     """Returns the spans that this test recorded, as the Langfuse SDK would send them."""
