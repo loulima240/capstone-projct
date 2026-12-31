@@ -17,8 +17,8 @@ LANGFUSE_TRACING_ENVIRONMENT  a name; default                   a tag on every t
 TRACE_CONTENT                 true, false; false                true also saves what the user, the
                                                                 model and the tools wrote
 
-These are set in the code below: EFFORT, MAX_TOKENS, FILE_MAX_TOKENS, MAX_ROUNDS, MAX_TEXT, MAX_FILE,
-MAX_RETRIES, APP_NAME, CONTACT, UNTIL, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
+These are set in the code below: PRICE, EFFORT, MAX_TOKENS, FILE_MAX_TOKENS, MAX_ROUNDS, CHAT_TOKENS,
+MAX_TEXT, MAX_FILE, MAX_RETRIES, APP_NAME, CONTACT, UNTIL, DATA_DIR, GAMES_FILE, MONGODB_DATABASE.
 """
 
 import logging
@@ -46,12 +46,19 @@ API_KEY = os.getenv("ANTHROPIC_API_KEY")
 # A stronger option is claude-sonnet-5-5.
 MODEL = os.getenv("MODEL") or "claude-haiku-5-5"  # an empty MODEL= line also uses the default
 
+# US dollars for a million tokens of claude-haiku-5-5, from https://claude.com/pricing on 31 December 2026.
+# They are for requests of up to 100,000 tokens. With another MODEL, these prices have to change too.
+PRICE = {"input": 0.10, "cache_write": 0.125, "cache_read": 0.01, "output": 0.50}
+
 EFFORT: Literal["low", "medium", "high"] = "medium"  # how much the model thinks before it answers
 MAX_TOKENS = 4096  # for the thinking and the answer together
 # More tokens to read a file, because a draw with 31 matches gives a long answer.
 # The report of a match uses it too.
 FILE_MAX_TOKENS = 16000
 MAX_ROUNDS = 8  # how many times the model can call tools for one message
+# When a conversation with the coach passes this size, its old messages become a summary. The size also counts
+# the instruction and the tools, about a quarter of it.
+CHAT_TOKENS = 20000
 MAX_TEXT = 20000  # maximum letters in a text from a user (a goal, an event or a message to the coach)
 MAX_FILE = 10_000_000  # maximum bytes (10 MB) of a photo or PDF, because we pay for what the AI reads
 MAX_RETRIES = 2  # the SDK already retries 429 and 5xx errors

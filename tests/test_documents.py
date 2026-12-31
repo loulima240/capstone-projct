@@ -14,7 +14,9 @@ class FakeMessages:
         self.sent = request
         return SimpleNamespace(parsed_output=self.photo, model="claude-haiku-5-5",
                                stop_reason=self.stop_reason,
-                               usage=SimpleNamespace(input_tokens=1500, output_tokens=200))
+                               usage=SimpleNamespace(input_tokens=1500, output_tokens=200,
+                                                     cache_creation_input_tokens=0,
+                                                     cache_read_input_tokens=0))
 
 def client(photo, stop_reason="end_turn"):
     return SimpleNamespace(messages=FakeMessages(photo, stop_reason))

@@ -92,7 +92,8 @@ the eleventh, and the last two need those facts.
   remembered the three facts and made the plan, without an account and as a player with one. A third
   conversation, with no summary, gave answers of the same kind.
 
-Each conversation was asked only once.
+Each conversation was asked only once. At that time the summary was made after 20 messages. Now it is made when the
+conversation passes 20000 tokens, and we have not repeated this test since then.
 
 ### A more encouraging coach
 

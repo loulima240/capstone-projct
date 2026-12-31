@@ -276,7 +276,8 @@ def test_the_newest_conversation_comes_first(model, monkeypatch):
 def test_a_long_conversation_becomes_a_summary_and_the_recent_messages(chat, model):
     questions = [f"Question {number}" for number in range(10)]
     talked(chat, model, "P07", *questions)
-    assert chat["summary"] == ""  # 20 messages, and the next one is too many
+    assert chat["summary"] == ""
+    model.sizes["r9"] = config.CHAT_TOKENS + 1  # the last answer passed the limit
     model.replies.append(Reply("s1", "<summary>\nThe user plays on the left.\n</summary>", [], "completed"))
     talked(chat, model, "P07", "Question 10")
     kind, sent = next(step for step in model.sent if step[0] == "saved")
@@ -298,9 +299,21 @@ def test_a_conversation_that_began_with_a_delete_continues_from_the_first_questi
     kind, sent = model.sent[-1]
     assert sent[0] == ("user", "<message>Hello</message>") and len(sent) == 2
 
+def test_many_short_messages_need_no_summary_and_few_long_ones_wait(chat, model):
+    talked(chat, model, "P07", *[f"Question {number}" for number in range(15)])
+    model.sizes[chat["previous_id"]] = config.CHAT_TOKENS
+    coach_page.shorten(chat)
+    assert chat["summary"] == ""  # 30 messages, but still under the limit
+    short = coach_page.new_chat(model)
+    talked(short, model, "P07", *[f"Question {number}" for number in range(5)])
+    model.sizes[short["previous_id"]] = config.CHAT_TOKENS + 1
+    coach_page.shorten(short)
+    assert short["summary"] == ""  # over the limit, but with only four old messages
+
 def test_without_a_summary_the_conversation_continues_whole(chat, model):
     talked(chat, model, "P07", *[f"Question {number}" for number in range(10)])
     before = chat["previous_id"]
+    model.sizes[before] = config.CHAT_TOKENS + 1
     model.replies.append(Reply("s1", "", [], "incomplete"))
     coach_page.shorten(chat)
     assert (chat["summary"], chat["summed"], chat["previous_id"]) == ("", 0, before)
@@ -347,6 +360,15 @@ def test_a_saved_conversation_is_opened_and_deleted_on_the_page(chat, model, pag
     assert data["chat"] == chat["id"] and len(data["messages"]) == 2
     data = page(ANA, {"do": "forget", "id": chat["id"]})
     assert data["chats"] == data["messages"] == []
+
+def test_the_page_knows_which_messages_became_a_summary(chat, model, page):
+    questions = [f"Question {number}" for number in range(10)]
+    talked(chat, model, "Ana", *questions)
+    model.sizes["r9"] = config.CHAT_TOKENS + 1
+    model.replies.append(Reply("s1", "Ana plays on the left.", [], "completed"))
+    talked(chat, model, "Ana", "Question 10")
+    data = page(ANA, {"do": "open", "id": chat["id"]})
+    assert data["summed"] == 14 and data["messages"][14]["content"] == "Question 7"
 
 def test_the_page_never_opens_or_deletes_what_belongs_to_somebody_else(chat, model, page):
     talked(chat, model, "Rui", "Hello")

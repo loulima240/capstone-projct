@@ -20,9 +20,8 @@ AFTER = {"delete_goal": ("The goal was deleted.", "The goal was kept."),
          "delete_game_plan": ("The game plan was deleted.", "The game plan was kept."),
          "delete_results": ("The results were deleted.", "The results were kept.")}
 
-# A long conversation costs more with each message, because the model reads all of it again (Week 2). After
-# LONG messages, the old ones become a summary, and the last RECENT ones stay as they are.
-LONG = 20
+# A long conversation costs more with each message, because the model reads all of it again (Week 2). When it
+# passes config.CHAT_TOKENS, the old messages become a summary, and the last RECENT ones stay as they are.
 RECENT = 6
 
 
@@ -85,16 +84,20 @@ def remember(chat, messages):
 
 
 def shorten(chat):
-    """When the conversation is long, asks the model for a summary of the old messages, and continues with
-    it and the recent ones. The page still shows all the messages."""
+    """When the conversation has too many tokens, asks the model for a summary of the old messages, and
+    continues with it and the recent ones. The page still shows all the messages."""
+    if chat["model"].sizes.get(chat["previous_id"], 0) <= config.CHAT_TOKENS:
+        return
     messages = chat["messages"]
     if messages and messages[-1]["role"] == "user":  # the new message, which send() is going to send
         messages = messages[:-1]
-    if len(messages) - chat["summed"] < LONG:
-        return
-    cut = len(messages) - RECENT
-    while messages[cut]["role"] != "user":  # the recent part has to start with the user
+    cut = max(len(messages) - RECENT, 0)
+    while cut and messages[cut]["role"] != "user":  # the recent part has to start with the user
         cut -= 1
+    # Each summary is one more request, and the next message can't use the cache. So we only make one when
+    # there are several messages to put in it.
+    if cut - chat["summed"] < RECENT:
+        return
     old = "\n".join(f"{m['role']}: {m['content']}" for m in messages[chat["summed"]:cut])
     text = f"<summary>{chat['summary']}</summary>\n<conversation>{old}</conversation>"
     with tracing.agent_turn(text, chat["id"], name="padelbuddy_summary") as turn:

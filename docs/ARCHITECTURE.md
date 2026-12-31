@@ -14,7 +14,7 @@ flowchart TB
         pages["app.py, pages/, web/"]
     end
     subgraph logic [Application logic]
-        page["*_page.py, events.py, report.py, accounts.py<br/>what each page shows or does"]
+        page["*_page.py, events.py, match_report.py, report.py,<br/>accounts.py, friends.py, points.py, feedback.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
         stats["features.py, *_summary.py, leaders.py, styles.py<br/>statistics"]
@@ -40,6 +40,7 @@ flowchart TB
     page --> stats
     page --> schemas
     page --> store
+    page --> llm
     agent --> prompts
     agent --> llm
     agent --> run
@@ -63,7 +64,7 @@ tool, `who_can_play`, which uses the rules of `club_page.py`.
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `report.py`, `accounts.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `events.py`, `match_report.py`, `report.py`, `accounts.py`, `friends.py`, `points.py`, `feedback.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | Talk to the model. Only `llm.py` imports the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -131,16 +132,22 @@ sequenceDiagram
   PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
   be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
   check the key. The provider's own message goes to the log of the app, which the user does not see.
+- **When the model refuses.** A refused reply does not stay in the conversation, so the next message continues from the
+  ones before it.
 - **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
   that asks to wait and reload. The log keeps only the type of the error.
   Any other error shows no technical details to the user: `.streamlit/config.toml` keeps them in the log.
-- **Deleting needs a yes, in code.** `delete_goal` and `delete_results` call `confirm()`. The page shows Yes and No
-  buttons, and the click runs the tool again with the answer. Nothing the model writes can skip this step.
+- **Deleting needs a yes, in code.** `delete_goal`, `delete_game_plan` and `delete_results` call `confirm()`. The page
+  shows Yes and No buttons, and the click runs the tool again with the answer. Nothing the model writes can skip this
+  step.
 - **The coach deletes only your own results.** The page gives `run_tool()` the player of the account that is signed in,
   never the model. `delete_results` refuses any other player, whatever the user or a text says.
 - **Who "I" is.** When the user chose a player in Profile, the page puts "I am ..." before the message.
   Without it, the coach asks who the user is. It names the player in the first sentence, so a mistake is easy
   to see.
+- **Cost and cache.** Each request sends the instruction, the tools and the whole conversation again. With
+  `cache_control`, Claude keeps that part for five minutes, and reading it again costs ten times less. `llm.py` adds up
+  the cost of the requests with the prices in `config.py`.
 - **Fresh numbers in every answer.** The coach calls the tool again even if an earlier message has the same
   data, because the page draws its charts from the calls of each answer.
 - **Effort.** Every request sends `EFFORT` from `config.py`, now medium. Low was not cheaper when we measured it.
@@ -151,12 +158,15 @@ sequenceDiagram
   with every request. Without an account, it lasts as long as the browser session, or until the user clicks
   New conversation. With an account, `coach_page.py` saves the conversation after each answer, and the page lists the
   saved ones. The user always sees all the messages.
-- **Long conversations** (Week 2). Every message pays again for all the ones before it. After 20 messages, `shorten()`
-  asks the model for a short summary of the old ones. From then on the model gets that summary and the last 6 messages
-  as they were written, which the class calls "Both". The next summary includes the one before. Without it, the
-  coach would forget the beginning of a long conversation. The results of the tools are not kept: the coach calls the
-  tools again. What cannot be lost, such as goals, game plans and results, is in the database and not in the summary.
-
+- **Long conversations** (Week 2). Every message pays again for all the ones before it. When the conversation passes
+  `CHAT_TOKENS` (20000 tokens), `shorten()` asks the model for a short summary of the old messages. We measure it in
+  tokens because that is what we pay for: twenty short messages can be less than three long ones. The size comes with
+  each answer of the model. A summary is only made when there are at least six messages to put in it, because it is one
+  more request. From then on the model gets that summary and the last 6 messages as they were written, which the class
+  calls "Both". The next summary includes the one before. Without it, the coach would forget the beginning of a long
+  conversation. The results of the tools are not kept: the coach calls the tools again. What cannot be lost, such as
+  goals, game plans and results, is in the database and not in the summary. A thin line on the page shows where the
+  summary ends.
 - **A plan against an opponent.** `head_to_head` returns the record between two players and the best and worst shots of
   each. The coach writes the plan from those numbers, and must say that it is advice, not something the games proved.
 
@@ -342,8 +352,8 @@ and how we checked them.
 ## Tracing
 
 `tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, and
-each file read makes one trace. Inside it there is a span for each model call (model, time, tokens) and for
-each tool call. The trace of a message says how it ended: answered, stopped early, stopped at the round limit,
+each file read makes one trace. Inside it there is a span for each model call (model, time, tokens, with those of the cache apart) and for
+each tool call. The trace of a message says what it cost and how it ended: answered, stopped early, stopped at the round limit,
 or no answer. Failures are marked `ERROR`, also when a tool returns an error such as `not_found`, and the
 traces of one conversation share a session id.
 
@@ -354,7 +364,8 @@ photo. `TRACE_CONTENT=true` adds the messages, the answers and the results.
 We keep the traces only to audit the app, that is, to find what failed and why, and to show them at the
 defence if needed. [`evals/RESULTS.md`](../evals/RESULTS.md) tells one failure, what its trace showed and what
 we changed. On our Langfuse plan (Hobby) they can be seen for 30 days. Older ones are [hidden, not
-deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
+deleted](https://langfuse.com/faq/all/data-access-vs-data-retention). On 31 July 2027, after the project ends, we delete
+all of them.
 
 ## Privacy and AI disclosure
 
@@ -409,7 +420,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | 10 to 20 match-ups to evaluate the match report | 67 questions to the coach and 19 files. The match report is not in them |
 | Players shown as "Player 17", with real names for authorised accounts | Every player has a name, invented except for three |
 | Text of the messages in the traces | Left out by default. `TRACE_CONTENT` adds it |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Points, Welcome, Start, Friend, About, Privacy, Terms and Agree |
 
 ## Testing
 

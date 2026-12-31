@@ -17,15 +17,16 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Welcome | The first page without an account: create one, sign in, or look around first |
 | Start | Three short steps after creating an account: the side of the court, the usual times and what to open first. They can be skipped, and what was already chosen in Club comes filled in |
 | Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
-| Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
-| Matches | One match: the score set by set, what separated the two teams, each player's numbers |
+| Players | One player: where they hit the ball, strong and weak shots, playing style, season, partners, and a report in PDF to download |
+| Matches | One match: the score set by set, what separated the two teams, each player's numbers, and a short report written by the AI |
 | Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals. With an account, it also keeps your game plans and your conversations |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player. Tournaments show their groups and draw, and leagues their table |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours and does not change |
+| Points | The points won with the tours, the games in Club and the results, and the prizes to choose with them. Needs an account, and only that person sees them |
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
 | About | What the app is for, how to start, and who made it |
-| Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of the other pages, except Coach |
+| Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of most pages |
 | Terms | What a person accepts to have an account. Linked in the same places |
 | Agree | Asks to accept the terms, the first time with Google or when an account is from before them |
 
@@ -39,7 +40,7 @@ Questions to try in Coach:
 - Delete that goal. (The app asks you to confirm.)
 - How can I beat Rui Prata? Then: save that plan for Saturday. (Saving a plan needs an account.)
 
-The **?** at the top of each page answers questions about that page.
+The **?** at the top of the main pages answers questions about that page.
 
 For Results there are nineteen examples to upload in `examples/results/`, and its README says what should happen with
 each. Some are bad on purpose: `hidden_text.pdf` hides an order to the AI in white letters, `wrong_score.jpg` has a
@@ -124,7 +125,8 @@ uv run python -m padelbuddy.evaluate    # 67 questions to the real coach; needs 
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
-Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.
+The tests never use the database in `MONGODB_URI`. One test needs a MongoDB, and only runs with the address of a test
+database in `MONGODB_TEST_URI`.
 
 [`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and what
 we changed.
@@ -150,13 +152,14 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the twelve pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the fifteen pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
+| `padelbuddy/match_report.py` | The report of a match in Matches: the AI writes it, and the code checks its numbers |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
 | `padelbuddy/events.py` | The tournaments and leagues in Results: groups, tables and knockout draws, counted from the scores |
-| `padelbuddy/accounts.py`, `web/visitor.py` | Signing up and in, and who is visiting |
+| `padelbuddy/accounts.py`, `friends.py`, `web/visitor.py` | Signing up and in, the friends in Club, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
 | `padelbuddy/points.py` | The points each person wins, and the prizes they choose with them |
 | `padelbuddy/feedback.py`, `web/feedback.py` | The window to report a problem, on every page; `uv run python -m padelbuddy.feedback` shows what people sent |
@@ -207,7 +210,10 @@ If a page shows an error right after an update, reboot the app from its menu in 
 - The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
-  users, unless `TRACE_CONTENT` is `true`.
+  users, unless `TRACE_CONTENT` is `true`. On 31 July 2027, after the project ends, we delete all of them.
+- We pay for each message to the coach. `padelbuddy/config.py` has the prices and the date when we read them. In the
+  terminal, `uv run python -m padelbuddy.agent` shows what the conversation cost so far, and the evaluation shows the cost
+  of each question. In Langfuse, the trace of each message has its cost.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
 - The project started from the course template and follows the examples from the classes. Part of the structure
   comes from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`,
