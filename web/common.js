@@ -50,16 +50,21 @@ const footer = () => `<footer class="foot"><div class="in"><div class="logo"><i>
 
 // A list of players to search by name. `more` adds choices that are not players, as [code, text].
 function findPlayer(root, then, { title = "Find a player", players = Object.keys(people), chosen, more = [] } = {}) {
-  const box = document.createElement("dialog"), rows = [...more.map(([code, text]) => [esc(text), code]), ...players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))];
+  const rows = [...more.map(([code, text]) => [esc(text), code]), ...players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))];
+  finder(root, then, { title, rows, chosen, none: "No player with that name." });
+}
+// The list with a search, where each row is [text, code].
+function finder(root, then, { title, rows, chosen, none, wide = "" }) {
+  const box = document.createElement("dialog");
   const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();  // ines finds Inês
   box.className = "finder";
-  box.innerHTML = `<form method="dialog"><label>${LENS}<input id="pb-find" type="search" autocomplete="off" placeholder="${esc(title)}" aria-label="${esc(title)}"></label><button type="button" class="shut">Close</button></form><div class="found"></div>`;
+  box.innerHTML = `<form method="dialog"><label>${LENS}<input id="pb-find" type="search" autocomplete="off" placeholder="${esc(title)}" aria-label="${esc(title)}"></label><button type="button" class="shut">Close</button></form><div class="found ${wide}"></div>`;
   root.querySelector(".pb").append(box);
   const input = box.querySelector("input"), found = box.querySelector(".found"), choose = (code) => { box.close(); then(code); };
   const list = () => {
     const words = plain(input.value).split(/\s+/).filter(Boolean);
     const good = rows.filter(([name]) => words.every((w) => plain(name).split(" ").some((part) => part.startsWith(w))));
-    found.innerHTML = good.map(([name, code]) => `<button value="${esc(code)}" ${code === chosen ? 'aria-current="true"' : ""}>${name}</button>`).join("") || "<p>No player with that name.</p>";
+    found.innerHTML = good.map(([name, code]) => `<button value="${esc(code)}" ${code === chosen ? 'aria-current="true"' : ""}>${name}</button>`).join("") || `<p>${none}</p>`;
     found.querySelectorAll("button").forEach((b) => b.onclick = () => choose(b.value));
     return good;
   };

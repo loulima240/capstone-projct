@@ -28,9 +28,9 @@ const HELP = {
   ],
   "Matches": [
     { "ask": "How do I find a match?", "at": ".finds",
-      "answer": "Choose a player to see only their matches, then go to a newer or an older one. The whole list is at the end of the page." },
+      "answer": "Choose a player to see only their matches, or use Choose a match to find one by name or month." },
     { "ask": "What is moving on the court?", "at": ".view",
-      "answer": "Rallies plays the longest rallies again. Errors and Winners show where each one was hit, yellow for the near team and white for the far one." },
+      "answer": "Rallies plays the match again, point by point, with the score and who serves. The list changes game. Errors and Winners show where each one was hit, yellow for the near team." },
     { "ask": "What separated the two teams?", "at": ".apart .chips, .apart h2",
       "answer": "Compare the errors, the winners or all the shots. The longer bar is the team that hit more of that shot." },
     { "ask": "How did each player do?", "at": ".four button",
