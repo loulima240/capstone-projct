@@ -81,7 +81,7 @@ function render(root, data, on) {
     now = i;
     $(".told select").value = games.findLast((g) => g <= i) ?? "";
     $(".told p").innerHTML = `<b>${at ? `Set ${at.set}, games ${at.games}, ${at.points}` : `Point ${r.number}`}</b>${what === "end" ? `${r.winner ? "Winner" : "Error"} by ${called(people4[who])}, ${esc(nice(type))}`
-      : `${at ? `${server} serves from the ${at.side}. ` : ""}Point ${r.number} of ${m.rallies || m.replay.length}.`}`;
+      : `${at ? `${server} serves from the ${at.side}. ` : ""}Point ${r.number} of ${m.rallies || m.replay.length}.`}<small>The ball is drawn between the places where it was hit.</small>`;
   };
   const onReal = () => {
     const replay = open === "replay";
