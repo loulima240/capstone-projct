@@ -74,6 +74,8 @@ def open_chat(model, chat_id, owner):
 def remember(chat, messages):
     """Gives the model the summary, if there is one, and these messages, to continue from them."""
     turns = [("user", f"<summary>{chat['summary']}</summary>")] if chat["summary"] else []
+    while not turns and messages[0]["role"] != "user":  # a click on Yes or No can come before any question
+        messages = messages[1:]
     for message in messages:
         text = message["content"]
         turns.append((message["role"], f"<message>{text}</message>" if message["role"] == "user" else text))
