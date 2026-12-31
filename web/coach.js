@@ -8,9 +8,6 @@ const prose = (text) => text.split("\n").filter((line) => line.trim()).map((line
   return `<p ${item ? 'class="item"' : ""}>${words}</p>`;
 }).join("");
 
-const BESIDE = { turn: 38, tilt: 34, away: 58, x: .08, y: -.1 };  // the view of the court next to the conversation
-const COACH = [{ winner: true, shots: [[0, "serve", 1.6, 7.6], [2, "backhand", -2.6, -8.2], [1, "forehand_volley", -1.8, 2.8], [3, "forehand", 2.8, -8.6], [0, "forehand_lob", 2.4, 8.4], [2, "overhead", -2.2, -4.4], [1, "backhand_lob", -3.4, 8.2], [3, "backhand", 3, -8.4], [0, "forehand_volley", 2.2, 2.4], [2, "forehand_lob", -2.8, -7.6], [0, "smash", 1.6, 3.8]] }];
-
 const chart = (c) => {
   const top = Math.max(...c.bars.map((b) => b[1])) || 1;
   return `<div class="chart"><h4>${esc(c.title)}</h4>${c.bars.map(([name, value, strong]) => `<div class="${strong ? "hot" : ""}">
@@ -50,7 +47,7 @@ function render(root, data, on) {
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
   <aside>
-    <div class="side"><h1>Ask <br>the coach</h1>${fresh ? "" : `<button class="new" data-new ${off}>New chat</button>`}
+    <div class="side"><h1>Ask <br>the coach</h1>${fresh ? "" : `<button class="new" data-new ${off}><span class="wide">New conversation</span><span class="short">New chat</span></button>`}
       ${part("goals", data.me ? "Your goals" : "Training goals", "Goals", data.goals.length, data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
         || `<p>Your first goal starts here. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`)}
       ${data.signed_in ? part("plans", "Game plans", "Plans", data.plans.length, data.plans.map((p) => plan(p, off)).join("") || "<p>Ask how to beat someone, then ask the coach to save the plan for the day of the match.</p>")
@@ -63,11 +60,9 @@ function render(root, data, on) {
     ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
    <div class="write">
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask the coach"><button class="lime" aria-label="Send" title="Send" ${off}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg></button></form>
-    <p class="as">${fresh ? "" : `<button class="new" data-new ${off}>New conversation</button>`}${data.account ? "" : `<span>${data.me ? `You are <b>${called(data.me)}</b>` : "Tell the coach which player you are"} <button data-page="Profile">${data.me ? "Change" : "Choose"}</button></span>`}</p>
+    <p class="as">${data.account ? "" : `<span>${data.me ? `You are <b>${called(data.me)}</b>` : "Tell the coach which player you are"} <button data-page="Profile">${data.me ? "Change" : "Choose"}</button></span>`}</p>
     <small>${esc(data.notice)}</small></div></main></section></div>`;
 
-  // two pairs play while the user thinks of a question
-  const leave = matchMedia("(max-width:1000px)").matches ? null : onCourt(root.querySelector("aside"), { wide: BESIDE, phone: BESIDE }, (c) => { if (!c.playing(COACH)) c.play(COACH); });
   const all = (q) => [...root.querySelectorAll(q)], input = root.querySelector("#pb-ask"), log = root.querySelector(".log");
   const ask = (text) => on.act({ do: "ask", text });
   input.value = draft;
@@ -100,5 +95,4 @@ function render(root, data, on) {
   else if (last && phone) last.scrollIntoView({ block: "start" });
   else if (last) log.scrollTop = last.offsetTop - log.offsetTop - 20;
   if (typed && !phone) input.focus({ preventScroll: true });
-  return leave;
 }
