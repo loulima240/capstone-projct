@@ -145,6 +145,12 @@ def test_how_often_the_opponents_hit_the_next_shot_from_the_back():
     assert shots["smash"]["opponents_back_pct"] == shots["smash"]["all_players_opponents_back_pct"] == 50.0
     assert shots["backhand"]["opponents_back_pct"] is None  # nobody hit after it
 
+def test_the_serve_does_not_say_where_the_opponents_hit_from():
+    shots = data.table("pancadas_por_tipo")
+    shots.loc[shots["pancada"] == "smash", "pancada"] = "serve"
+    serve = next(s for s in run("player_shots", {"player": "P1"})["shots"] if s["shot_type"] == "serve")
+    assert serve["opponents_back_pct"] is None and serve["all_players_opponents_back_pct"] is None
+
 def test_a_winner_on_the_serve_is_called_an_ace():
     assert "ace" in run("player_shots", {"player": "P1"})["about_serve"]
 
