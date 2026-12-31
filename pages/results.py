@@ -97,6 +97,8 @@ if action := result.act:
         case "save" if photo and page["name"] and action["type"] in events.KINDS:
             before, kind = len(page["visit"]), action["type"]
             named = photo.model_copy(update={"event": action["event"].strip() or None})
+            if kind == "match":  # a normal match has no round, even if the photo says "Final"
+                action["rows"] = [{**row, "round": ""} for row in action["rows"]]
             if page["name"] == results_page.EVERYONE:
                 who, words = None, "Saved for everyone on the sheet."
                 page["problems"] = results_page.save_everyone(named, action["date"], action["rows"],

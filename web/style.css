@@ -277,6 +277,11 @@
 .wing u{display:block;height:26px;background:var(--navy);min-width:2px}.wing>i:last-child u{background:var(--court)}
 .wing i b{font-size:26px;font-stretch:120%;font-weight:800;letter-spacing:-.04em}
 .headw{padding-bottom:16px}.headw b{font-size:clamp(18px,2vw,28px);font-stretch:125%;font-weight:900;letter-spacing:-.05em;color:var(--court)}.headw b:first-child{text-align:right;color:var(--navy)}
+.written{padding-bottom:clamp(52px,6vw,92px)}.written :focus-visible{outline-color:var(--court)}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px 48px;margin-top:36px}
+.pb .parts h3{margin:0;font-size:22px;font-stretch:115%;font-weight:800;letter-spacing:-.03em;border-bottom:3px solid var(--navy);padding-bottom:12px}
+.parts ul{list-style:none;padding:0}.parts li{padding:18px 0;border-bottom:1.5px solid #07142e33}.parts li p{font-size:18px}
+.parts small{display:block;margin-top:10px;font-size:15px;color:#4a5876}.parts small span{display:block}.parts small b{color:var(--navy)}
 .four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .four>button{border:0;text-align:left;padding:clamp(24px,2.8vw,40px) clamp(16px,2.4vw,36px);background:var(--ball);transition:background .2s,color .2s}
 .four>button.two2{background:var(--court);color:#fff}.four>button:nth-child(even){box-shadow:inset 2px 0 #07142e26}
@@ -365,7 +370,7 @@
 
 /* results: the sheet that was read, tournaments and leagues */
 .out1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.pb .checkit h3{margin-top:40px;font-size:26px}.checkit .edit{margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))}
+.pb .checkit h3{margin-top:40px;font-size:26px}.checkit .edit{margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))}.normal .roundof{display:none}.normal .when+.roundof+.edit{margin-top:36px}
 .checkit .edit fieldset{position:relative;margin:0;min-width:0;padding:18px 22px;grid-template-columns:minmax(0,1fr) 184px;gap:12px 22px;align-items:end}
 .edit .stack2{display:grid;gap:10px}.edit .stack2 input{font-size:17px;height:38px;padding:4px 0}.checkit .edit label{font-size:14px}
 .edit [data-won="1"] .stack2 label:first-child input,.edit [data-won="2"] .stack2 label:last-child input{font-weight:800;border-color:var(--court);box-shadow:0 2px 0 var(--court)}

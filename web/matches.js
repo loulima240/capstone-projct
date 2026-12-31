@@ -3,6 +3,20 @@
 const day = (date, year) => new Date(date + "T12:00").toLocaleString("en", { day: "numeric", month: "long", ...(year && { year: "numeric" }) });
 const result = (m) => m.sets.length ? m.sets.map((s) => s.join("-")).join(" ") : `${m.points.join("-")} points`;
 
+// The report that the AI writes (match_report.py), or the button to ask for it. Under each finding are the
+// numbers it used, which Python took from the match and not from the AI.
+const PARTS = { strengths: "What worked", errors: "Where points were lost", practise: "What to practise" };
+function matchReport({ writing, text, problem }) {
+  const finding = (f) => `<li><p>${esc(f.text)}</p><small>${f.numbers.map(([name, value]) => `<span>${esc(name)} <b>${esc(value)}</b></span>`).join("")}</small></li>`;
+  const left = text && (text.removed ? ` ${text.removed} ${text.removed === 1 ? "sentence was" : "sentences were"} left out, because the check found a problem.` : "");
+  return `<section class="written"><div class="in"><h2>${text ? "The match in words." : "Want the match in words?"}</h2>
+    ${text ? `<div class="parts">${Object.entries(PARTS).filter(([part]) => text[part].length).map(([part, title]) => `<div><h3>${title}</h3><ul>${text[part].map(finding).join("")}</ul></div>`).join("")}</div>
+      <p class="note">Written by an AI, which can make mistakes. The app compared every number with the match before showing it.${left}</p>`
+    : `<p class="lead-in">An AI writes a short report from the numbers of this match, and the app checks each number before you see it.</p>
+      ${problem ? `<p class="lead-in" role="alert"><b>${esc(problem)}</b></p>` : ""}
+      ${writing ? '<p class="lead-in" role="status"><b>Writing the report. This takes a few seconds.</b></p>' : '<button class="dark" data-write>Write the report</button>'}`}</div></section>`;
+}
+
 function render(root, data, on) {
   if (!data.match) {
     root.innerHTML = noMatches("Matches", "You are<br>up next", "Your first recorded match opens here, with the result and what made the difference. While you get ready, explore the matches of the other players.",
@@ -43,6 +57,7 @@ function render(root, data, on) {
     ${!tie && m.points[won] < m.points[lost] ? `<p class="lead-in">They won the match with fewer points, ${m.points[won]} to ${m.points[lost]}. Padel is won by sets.</p>` : ""}
     <div class="chips" role="group" aria-label="Compare">${["errors", "winners", "shots"].map((t, i) => `<button data-compare="${t}" aria-pressed="${!i}">${cap(t)}</button>`).join("")}</div>
     <div class="wings"></div></div></section>` : `<section class="apart"><div class="in"><h2>The result is in. This match was saved without its shots.</h2></div></section>`}
+  ${played && data.ai ? matchReport(data.report) : ""}
 
   <section class="four" data-in>${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
     <span>${[[p.winners, "winners"], [p.errors, "errors"], [p.shots, "shots"], [(p.metres / 1000).toFixed(1), "km run"]].map(([v, t]) => `<span><b>${v}</b>${t}</span>`).join("")}</span><em>Open the player's page</em></button>`).join("")}</section>
@@ -109,16 +124,17 @@ function render(root, data, on) {
   };
   all("[data-compare]").forEach((b) => b.onclick = () => wings(b.dataset.compare));
   if (played) wings("errors");
+  if ($("[data-write]")) $("[data-write]").onclick = (e) => { e.target.disabled = true; on.act({ do: "report" }); };
 
   let shown = 0;
   const more = () => {
     $(".list").insertAdjacentHTML("beforeend", data.list.slice(shown, shown + 10).map((g) => `<button data-match="${esc(g.id)}" ${g.id === m.id ? 'aria-current="true"' : ""}>
       <span>${day(g.date)}</span><strong class="${g.winner === 1 ? "w" : ""}">${esc(g.teams[0])}</strong><em>${result(g)}</em><strong class="${g.winner === 2 ? "w" : ""}">${esc(g.teams[1])}</strong></button>`).join(""));
     shown += 10;
-    $(".dark").hidden = shown >= data.list.length;
+    $(".more .dark").hidden = shown >= data.list.length;
     all("[data-match]").forEach((b) => b.onclick = () => on.match(b.dataset.match));
   };
-  $(".dark").onclick = more;
+  $(".more .dark").onclick = more;
   more();
   all("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
   $("#pb-of").onclick = () => findPlayer(root, on.only, { title: "Matches of", players: data.names, chosen: data.of || "", more: [["", "All players"]] });
