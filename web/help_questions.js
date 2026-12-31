@@ -78,6 +78,16 @@ const HELP = {
     { "ask": "Can I delete my account?", "at": ".signed, #pb-me",
       "answer": "Yes. With an account, Delete my account is next to Sign out, and the page asks before it deletes. Your email and what you wrote in the Club go with it." }
   ],
+  "Points": [
+    { "ask": "How do I win points?", "at": ".ways",
+      "answer": "See the tour of a page to the end, open a game or take a seat in Club, or write the result of a game. With an account, the points come by themselves." },
+    { "ask": "Who can see my points?", "at": ".purse",
+      "answer": "Only you. There is no ranking, and the other players never see your points or your prizes." },
+    { "ask": "What are the prizes?", "at": ".offers",
+      "answer": "The offers of clubs and shops are only examples for now, and cannot be used. The new looks for your card in Profile are real, and yours for good." },
+    { "ask": "Why did some points go away?", "at": ".did, .purse",
+      "answer": "A prize uses points. If you cancel a game or leave your seat, the points of that game go back too." }
+  ],
   "Welcome": [
     { "ask": "What do I get with an account?", "at": ".firsts",
       "answer": "You can join games and write in the Club, always in your own name, and your goals and results are waiting for you the next time." },

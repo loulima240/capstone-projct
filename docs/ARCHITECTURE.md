@@ -236,6 +236,23 @@ Everyone can look. To write, a person signs in, and what they write is always in
 - **Online means active in the last two minutes.** The site cannot know when somebody closes the page. We save only the
   last time, at most every 45 seconds, and only friends see it. Signing out deletes it.
 
+### Points
+
+`points.py` holds the values, the prizes and the rules, and `pages/points.py` shows them.
+
+- **Only for the person.** Points need an account. No page and no tool of the coach shows the points of somebody else, and
+  there is no ranking.
+- **How they are won.** Seeing the tour of a page to the end, seeing all five, opening a game, taking a seat in a game
+  of somebody else, and writing a result.
+- **Nothing counts twice.** Each row says what was done, and a unique index refuses the same thing again. For games the
+  day is part of it, so only the first game opened and the first seat taken each day give points. Cancelling or
+  leaving takes them back, so opening and cancelling games gives nothing.
+- **Tours are seen in the browser.** It keeps the ones that did not give points yet, and sends them when the person has an
+  account. We trust it, because a tour counts only once and gives few points.
+- **Prizes.** The looks for the card in Profile are cheap, and the app really gives them. The offers, such as 10% off a
+  game, cost much more and are only examples: no club or shop gives them yet, and the page says so. A prize is a row
+  with negative points, so the balance is always the sum of the rows.
+
 ## Accounts
 
 `accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
@@ -258,7 +275,7 @@ Everyone can look. To write, a person signs in, and what they write is always in
   account, anyone can still choose a player for the visit.
 - **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
   once, if the person is that player. It never decides alone.
-- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends and what the person wrote in
+- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends, the points and what the person wrote in
   Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
@@ -290,6 +307,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `club_friends` | two players who are friends | yes |
 | `club_links` | link to invite people: random code, player, until when | yes |
 | `club_seen` | player: the last time they used the site | yes |
+| `points` | something that gave points, or a prize chosen: player, what, how many, day | yes |
 | `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 

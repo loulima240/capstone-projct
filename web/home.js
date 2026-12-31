@@ -16,7 +16,7 @@ const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "
   <div class="front"><h1>Hello,<br>${called(me).split(" ")[0]}</h1>
     ${maybe ? `<p><b>Are you ${called(maybe)}?</b> This player has recorded matches. If it is you, they become yours, and your goals stay with you.</p>
     <div class="go"><button class="lime" data-yes="1">Yes, that is me</button><button class="next" data-yes="">No, I am new here</button></div>`
-      : `<div class="go"><button class="next" data-page="About">How PadelBuddy works</button>${showTours()}</div>`}</div>
+      : `<div class="go"><button class="next" data-page="About">How PadelBuddy works</button><button class="next" data-page="Points">Your points</button>${showTours()}</div>`}</div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>` : `<section class="hero home">${menu("Home")}
   <div class="front"><h1>See how<br>you play</h1>
     <p>Where you hit the ball, what to work on and who you win with.</p>
