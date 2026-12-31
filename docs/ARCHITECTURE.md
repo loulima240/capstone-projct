@@ -150,8 +150,12 @@ sequenceDiagram
 - **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again
   with every request. Without an account, it lasts as long as the browser session, or until the user clicks
   New conversation. With an account, `coach_page.py` saves the conversation after each answer, and the page lists the
-  saved ones. When one is opened again, the model gets only its last 20 messages, because we pay for what it reads.
-  The results of the tools are not sent again: the coach calls the tools once more if it needs the numbers.
+  saved ones. The user always sees all the messages.
+- **Long conversations** (Week 2). Every message pays again for all the ones before it. After 20 messages, `shorten()`
+  asks the model for a short summary of the old ones. From then on the model gets that summary and the last 6 messages
+  as they were written, which the class calls "Both". The next summary includes the one before. Without it, the
+  coach would forget the beginning of a long conversation. The results of the tools are not kept: the coach calls the
+  tools again. What cannot be lost, such as goals, game plans and results, is in the database and not in the summary.
 
 - **A plan against an opponent.** `head_to_head` returns the record between two players and the best and worst shots of
   each. The coach writes the plan from those numbers, and must say that it is advice, not something the games proved.
@@ -238,6 +242,23 @@ Everyone can look. To write, a person signs in, and what they write is always in
 - **Online means active in the last two minutes.** The site cannot know when somebody closes the page. We save only the
   last time, at most every 45 seconds, and only friends see it. Signing out deletes it.
 
+### Points
+
+`points.py` holds the values, the prizes and the rules, and `pages/points.py` shows them.
+
+- **Only for the person.** Points need an account. No page and no tool of the coach shows the points of somebody else, and
+  there is no ranking.
+- **How they are won.** Seeing the tour of a page to the end, seeing all five, opening a game, taking a seat in a game
+  of somebody else, and writing a result.
+- **Nothing counts twice.** Each row says what was done, and a unique index refuses the same thing again. For games the
+  day is part of it, so only the first game opened and the first seat taken each day give points. Cancelling or
+  leaving takes them back, so opening and cancelling games gives nothing.
+- **Tours are seen in the browser.** It keeps the ones that did not give points yet, and sends them when the person has an
+  account. We trust it, because a tour counts only once and gives few points.
+- **Prizes.** The looks for the card in Profile are cheap, and the app really gives them. The offers, such as 10% off a
+  game, cost much more and are only examples: no club or shop gives them yet, and the page says so. A prize is a row
+  with negative points, so the balance is always the sum of the rows.
+
 ## Accounts
 
 `accounts.py` holds the rules, `store.py` keeps the records, and `web/visitor.py` remembers who is visiting.
@@ -260,8 +281,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   account, anyone can still choose a player for the visit.
 - **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
   once, if the person is that player. It never decides alone.
-- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends, the game plans, the
-  conversations with the coach and what the person wrote in Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
+- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends, the points,
+  the game plans, the conversations with the coach and what the person wrote in Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
 - **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
@@ -294,6 +315,7 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `club_friends` | two players who are friends | yes |
 | `club_links` | link to invite people: random code, player, until when | yes |
 | `club_seen` | player: the last time they used the site | yes |
+| `points` | something that gave points, or a prize chosen: player, what, how many, day | yes |
 | `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 

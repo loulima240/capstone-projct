@@ -243,14 +243,27 @@ def test_the_newest_conversation_comes_first(model, monkeypatch):
         talked(chat, model, "P07", "Hello")
     assert [row["id"] for row in coach_page.saved_chats("P07")] == [first["id"], second["id"]]
 
-def test_an_old_conversation_opens_whole_but_the_model_gets_only_the_end(chat, model):
-    talked(chat, model, "P07", *[f"Question {number}" for number in range(15)])
+def test_a_long_conversation_becomes_a_summary_and_the_recent_messages(chat, model):
+    questions = [f"Question {number}" for number in range(10)]
+    talked(chat, model, "P07", *questions)
+    assert chat["summary"] == ""  # 20 messages, and the next one is too many
+    model.replies.append(Reply("s1", "The user plays on the left.", [], "completed"))
+    talked(chat, model, "P07", "Question 10")
+    kind, sent = next(step for step in model.sent if step[0] == "saved")
+    assert sent[0] == ("user", "<summary>The user plays on the left.</summary>")
+    assert sent[1] == ("user", "<message>Question 7</message>") and len(sent) == 7
+    assert len(chat["messages"]) == 22  # the page still shows everything
     again = coach_page.open_chat(model, chat["id"], "P07")
-    assert again["messages"] == chat["messages"] and len(again["messages"]) == 30
+    assert again["messages"] == chat["messages"] and again["previous_id"] == chat["id"]
     kind, sent = model.sent[-1]
-    assert kind == "saved" and len(sent) == coach_page.KEEP
-    assert sent[0] == ("user", "<message>Question 5</message>")
-    assert sent[-1] == ("assistant", "The answer to question 14.")
+    assert sent[0] == ("user", "<summary>The user plays on the left.</summary>") and len(sent) == 9
+
+def test_without_a_summary_the_conversation_continues_whole(chat, model):
+    talked(chat, model, "P07", *[f"Question {number}" for number in range(10)])
+    before = chat["previous_id"]
+    model.replies.append(Reply("s1", "", [], "incomplete"))
+    coach_page.shorten(chat)
+    assert (chat["summary"], chat["summed"], chat["previous_id"]) == ("", 0, before)
 
 def test_nobody_opens_the_conversation_of_another_player(chat, model):
     talked(chat, model, "P07", "Hello")

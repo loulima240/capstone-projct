@@ -10,7 +10,7 @@ import datetime
 import streamlit as st
 from pymongo.errors import PyMongoError
 
-from padelbuddy import accounts, friends, names, store
+from padelbuddy import accounts, friends, names, points, store
 
 NEWS = datetime.timedelta(seconds=45)  # we save that a person is here at most once in this time
 
@@ -37,7 +37,10 @@ def arrive():
 def for_the_page():
     # someone in `waiting` counts as an account here, so that the browser doesn't send its token again
     known = st.session_state.get("account") or st.session_state.get("waiting")
-    return {"account": bool(known), "token": st.session_state.get("token")}
+    # `tour` is what a tour gives, and it is None for who can't have points
+    return {"account": bool(known), "token": st.session_state.get("token"),
+            "tour": points.TOUR if st.session_state.get("account") else None,
+            "won": st.session_state.pop("won", None)}
 
 
 def back(key):
@@ -53,6 +56,27 @@ def back(key):
         enter(account, result.back)
     else:
         st.session_state.token = ""  # too old, or signed out
+
+
+def toured(key):
+    """Gives the points of the tours that the person saw in this browser."""
+    result = st.session_state.get(key)
+    if result is None or not result.toured:
+        return
+    try:
+        if known := account():
+            before = points.rows(known["player"])
+            points.saw_tours(known["player"], str(result.toured).split())
+            won(known["player"], before)
+    except PyMongoError:  # seeing the tour again gives the points
+        return
+
+
+def won(player, before):
+    """The next page that opens shows a small window with the points that the person won, or gave back.
+    `before` has their rows from before that."""
+    if news := points.news(player, before):
+        st.session_state.won = {**news, "at": str(accounts.now())}
 
 
 def enter(account, token=None):

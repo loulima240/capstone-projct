@@ -8,7 +8,7 @@ user's answer, without asking the model (Week 6).
 import json
 import uuid
 
-from padelbuddy import accounts, agent, config, llm, names, player_summary, store, tools, tracing
+from padelbuddy import accounts, agent, config, llm, names, player_summary, prompts, store, tools, tracing
 
 # The AI Act (art. 50) asks us to show this wherever a person can talk to the agent.
 AI_NOTICE = ("You are talking to an AI assistant. "
@@ -20,7 +20,10 @@ AFTER = {"delete_goal": ("The goal was deleted.", "The goal was kept."),
          "delete_game_plan": ("The game plan was deleted.", "The game plan was kept."),
          "delete_results": ("The results were deleted.", "The results were kept.")}
 
-KEEP = 20  # how many messages of a saved conversation the coach reads when it is opened again
+# A long conversation costs more with each message, because the model reads all of it again (Week 2). After
+# LONG messages, the old ones become a summary, and the last RECENT ones stay as they are.
+LONG = 20
+RECENT = 6
 
 
 def new_chat(model):
@@ -34,6 +37,8 @@ def new_chat(model):
         "questions": {},  # question -> (tool, arguments), the questions that are waiting for a click
         "answers": [],  # the results of the clicks, sent before the next message
         "waiting": None,  # a message that the coach has not answered yet
+        "summary": "",  # what the coach keeps of the old messages in a long conversation
+        "summed": 0,  # how many messages, from the first one, are in the summary
     }
 
 
@@ -43,7 +48,8 @@ def save(chat):
     if chat["owner"] is None or not asked:
         return
     store.make_chats().save({"id": chat["id"], "player": chat["owner"], "title": asked[0][:80],
-                             "at": str(accounts.now()), "me": chat["me"], "messages": chat["messages"]})
+                             "at": str(accounts.now()), "me": chat["me"], "messages": chat["messages"],
+                             "summary": chat["summary"], "summed": chat["summed"]})
 
 
 def saved_chats(owner):
@@ -59,16 +65,42 @@ def open_chat(model, chat_id, owner):
     row = store.make_chats().get(chat_id, owner)
     if row is None:
         return None
-    # An old conversation can be long, and we pay for everything that the model reads, so it only gets the
-    # end. The first message has to be from the user.
-    last = row["messages"][-KEEP:]
-    while last and last[0]["role"] != "user":
-        last = last[1:]
-    model.continue_from(chat_id, [
-        (m["role"], f"<message>{m['content']}</message>" if m["role"] == "user" else m["content"])
-        for m in last])
-    return {**new_chat(model), "id": chat_id, "me": row["me"], "owner": owner, "previous_id": chat_id,
-            "messages": row["messages"]}
+    chat = {**new_chat(model), "id": chat_id, "me": row["me"], "owner": owner, "messages": row["messages"],
+            "summary": row["summary"], "summed": row["summed"]}
+    remember(chat, chat["messages"][chat["summed"]:])
+    return chat
+
+
+def remember(chat, messages):
+    """Gives the model the summary, if there is one, and these messages, to continue from them."""
+    turns = [("user", f"<summary>{chat['summary']}</summary>")] if chat["summary"] else []
+    for message in messages:
+        text = message["content"]
+        turns.append((message["role"], f"<message>{text}</message>" if message["role"] == "user" else text))
+    chat["model"].continue_from(chat["id"], turns)
+    chat["previous_id"] = chat["id"]
+
+
+def shorten(chat):
+    """When the conversation is long, asks the model for a summary of the old messages, and continues with
+    it and the recent ones. The page still shows all the messages."""
+    messages = chat["messages"]
+    if messages and messages[-1]["role"] == "user":  # the new message, which send() is going to send
+        messages = messages[:-1]
+    if len(messages) - chat["summed"] < LONG:
+        return
+    cut = len(messages) - RECENT
+    while messages[cut]["role"] != "user":  # the recent part has to start with the user
+        cut -= 1
+    old = "\n".join(f"{m['role']}: {m['content']}" for m in messages[chat["summed"]:cut])
+    text = f"<summary>{chat['summary']}</summary>\n<conversation>{old}</conversation>"
+    with tracing.agent_turn(text, chat["id"], name="padelbuddy_summary") as turn:
+        reply = llm.ClaudeModel(()).send_text(text, None, prompts.summary_instruction())
+        done = reply.status == "completed" and bool(reply.text.strip())
+        tracing.end_turn(turn, "answer" if done else "no_answer", 0, reply.text)
+    if done:  # without a summary, the conversation continues as it was, and the next message tries again
+        chat["summary"], chat["summed"] = reply.text.strip(), cut
+        remember(chat, messages[cut:])
 
 
 def hints(me):
@@ -164,6 +196,7 @@ def send(chat, prompt, me=None):
         return result
 
     try:
+        shorten(chat)
         chat["previous_id"], reply = agent.ask(
             chat["model"], "\n".join([*who, *chat["answers"], prompt]), chat["previous_id"],
             log=lambda line: log.append(line.strip()), run_tool=run_tool, conversation_id=chat["id"])
