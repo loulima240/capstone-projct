@@ -185,6 +185,23 @@ table of each group, by matches won, then sets and then games, and the knockout 
 one its winner played after it. All of it is counted when the page opens, and only the kind is saved. The model does
 not read the kind.
 
+## The report of a match
+
+On the Matches page the user can ask for a short report. The model writes it and the code decides what is shown:
+
+1. `match_report.facts()` makes a list with the numbers of the match, from the same dictionary as the page. The model
+   gets this list and nothing else.
+2. The answer is structured output, a `MatchReport` from `schemas.py`: what worked, where points were lost and what to
+   practise. Each finding says which numbers it used, with their names and values.
+3. `match_report.problem()` compares each finding with the list. It is left out if a number does not exist, has another
+   value, is in the text but was not declared, or is used without the name of its player. The page says how many were
+   left out, and the trace counts them.
+
+The code checks numbers, not meaning. Two correct numbers could still be given to the wrong player in a sentence with
+both, or a sentence could say "more" instead of "less". So the page shows the numbers under each finding, taken from the
+data and not from the model, and says that an AI wrote it. A report is kept in memory until the app restarts, so the same
+match is not paid for twice.
+
 ## The Club page
 
 Players open a game with four seats, say when they are free, see who they could play with, and write to each other.
@@ -353,7 +370,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
 | Personal history | Not built. A conversation with the coach is not kept after the visit |
 | Game plan against an opponent | Built in the coach, with `head_to_head` |
-| Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
+| Match report written by the AI, with its numbers checked by the code | Built in Matches, for a match that was already played. It is not saved. The report in PDF is another thing: it is about a player, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
 | Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
 

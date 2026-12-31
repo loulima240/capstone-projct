@@ -7,8 +7,8 @@ class per provider. We only use Claude, so we didn't need GeminiModel or make_mo
 Like the robust version in that section, the reply also has the tool calls and a status,
 and we can send either a text or the results of the tools.
 
-read_file() is for a photo or a PDF. The answer follows a Pydantic schema, with messages.parse from
-section 5 of the same notebook.
+read_file() is for a photo or a PDF, and write() is for the report of a match. Their answers follow a
+Pydantic schema, with messages.parse from section 5 of the same notebook.
 """
 import base64
 import json
@@ -125,14 +125,25 @@ class ClaudeModel:
 def read_file(data, media_type, question, system, schema, client=None):
     """Sends one photo or PDF with a question and returns the answer as an object of the schema. Raises an
     error if the API fails, and CutOff if the answer doesn't fit in FILE_MAX_TOKENS."""
-    client = client or make_client()
     kind = "document" if media_type == "application/pdf" else "image"
     content = [
         {"type": kind, "source": {"type": "base64", "media_type": media_type,
                                   "data": base64.standard_b64encode(data).decode()}},
         {"type": "text", "text": question},
     ]
-    with tracing.model_call(config.MODEL, f"[{kind}, {len(data)} bytes]") as generation:
+    return _parse(content, f"[{kind}, {len(data)} bytes]", system, schema, client)
+
+
+def write(text, system, schema, client=None):
+    """Sends a text and returns the answer as an object of the schema. It raises the same errors as
+    read_file()."""
+    return _parse(text, text, system, schema, client)
+
+
+def _parse(content, sent, system, schema, client):
+    """One request with an answer that follows a schema. `sent` is what the trace records of it."""
+    client = client or make_client()
+    with tracing.model_call(config.MODEL, sent) as generation:
         try:
             reply = client.messages.parse(model=config.MODEL, max_tokens=config.FILE_MAX_TOKENS,
                                           system=system, output_format=schema,
@@ -147,7 +158,7 @@ def read_file(data, media_type, question, system, schema, client=None):
     if reply.parsed_output is None and reply.stop_reason == "max_tokens":  # stopped while still thinking
         raise CutOff("The limit was reached before the answer.")
     if reply.parsed_output is None:
-        raise ValueError(f"No results came back (stop reason: {reply.stop_reason}).")
+        raise ValueError(f"No answer came back (stop reason: {reply.stop_reason}).")
     return reply.parsed_output
 
 
