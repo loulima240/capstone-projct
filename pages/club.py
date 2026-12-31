@@ -25,7 +25,7 @@ result = draw.draw("club", {**club_page.page_data(me), "problem": st.session_sta
                    key="club")
 
 if (action := result.act) and me:
-    before = points.balance(me)
+    before = points.rows(me)
     st.session_state.club_problem = club_page.act(me, action)
-    visitor.won(points.balance(me) - before)
+    visitor.won(me, before)
     st.rerun()

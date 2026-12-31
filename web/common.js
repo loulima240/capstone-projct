@@ -153,13 +153,20 @@ function turnable(root, turn = -24, tilt = 60) {
   return () => court.style.setProperty("--k", Math.min(1.05, Math.max(.5, root.clientWidth / 1480)));
 }
 
-// Shows for a moment the points that the person won. If a tour is open the note goes inside its box, because
-// a <dialog> covers everything else.
-function wonNote(parent, text) {
-  const note = Object.assign(document.createElement("p"), { className: "pb toast won", textContent: text });
+// A small window in the corner with the points that the person just won, for some seconds. It opens the Points page.
+// If a tour is open it goes inside its box, because a <dialog> covers everything else, and to the other corner if
+// the text of the tour is there.
+function wonNote(parent, { change, why, balance }, on) {
+  const box = parent.querySelector("dialog[open]"), text = box?.querySelector(".helpbox")?.getBoundingClientRect();
+  const note = Object.assign(document.createElement("div"), { className: "pb won" });
   note.setAttribute("role", "status");
-  (parent.querySelector("dialog[open]") || parent).append(note);
-  setTimeout(() => note.remove(), 6000);
+  note.innerHTML = `<button><b>${change > 0 ? "+" : "−"}${Math.abs(change)}</b><span><strong>${esc(why)}</strong>You have ${balance} ${balance === 1 ? "point" : "points"}</span></button>`;
+  parent.querySelectorAll(".won").forEach((old) => old.remove());
+  (box || parent).append(note);
+  const place = note.getBoundingClientRect();
+  if (text && text.right > place.left && text.bottom > place.top) note.classList.add(innerWidth > 700 ? "left" : "above");
+  note.firstChild.onclick = () => { note.remove(); box?.close(); on.page("Points"); };
+  setTimeout(() => note.remove(), 7000);
 }
 
 // The browser keeps the token of the person who signed in, and gives it back on the next visit. We use
@@ -194,7 +201,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   const invited = data.account && localStorage.getItem("padelbuddy-friend");
   if (invited) { localStorage.removeItem("padelbuddy-friend"); setTriggerValue("friend", invited); }  // back from Google: friend.js
   if (!invited) countTours(on);  // the tours seen before signing in
-  if (data.won && data.won.at !== root.won) { root.won = data.won.at; wonNote(parentElement, data.won.text); }
+  if (data.won && data.won.at !== root.won) { root.won = data.won.at; wonNote(parentElement, data.won, on); }
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
   root.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => { chooseTour(b.dataset.tour); on.page(b.dataset.tour); });
   root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {

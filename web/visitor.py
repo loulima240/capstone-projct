@@ -65,18 +65,18 @@ def toured(key):
         return
     try:
         if known := account():
-            before = points.balance(known["player"])
+            before = points.rows(known["player"])
             points.saw_tours(known["player"], str(result.toured).split())
-            won(points.balance(known["player"]) - before)
+            won(known["player"], before)
     except PyMongoError:  # seeing the tour again gives the points
         return
 
 
-def won(change):
-    """The next page that opens shows how many points the person won, or gave back."""
-    if change:
-        text = f"+{change} points" if change > 0 else f"{-change} points went back with the game"
-        st.session_state.won = {"text": text, "at": str(accounts.now())}
+def won(player, before):
+    """The next page that opens shows a small window with the points that the person won, or gave back.
+    `before` has their rows from before that."""
+    if news := points.news(player, before):
+        st.session_state.won = {**news, "at": str(accounts.now())}
 
 
 def enter(account, token=None):
