@@ -12,7 +12,8 @@ from pymongo.errors import PyMongoError
 from padelbuddy import config, warm_up
 from web import draw, feedback, visitor
 
-st.set_page_config(page_title=config.APP_NAME, page_icon=":tennis:", layout="centered")
+st.set_page_config(page_title=config.APP_NAME, page_icon=config.ROOT / "web" / "icon.png",
+                   layout="centered")
 draw.full_window()
 warm_up.start()
 
