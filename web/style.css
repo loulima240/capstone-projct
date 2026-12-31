@@ -30,8 +30,11 @@
 .search:hover{background:#fff;color:var(--navy)!important}
 .search svg,.lime svg{width:18px;height:18px;flex:none}
 .burger{display:none;background:var(--ball);color:var(--navy)!important;border:0;border-radius:99px;padding:11px 20px;font-weight:700!important;font-size:16px!important}
-.sheet{position:fixed;inset:0;z-index:-1;background:var(--navy);padding:110px max(5vw,16px) 40px;overflow:auto}
-.sheet button{display:block;width:100%;text-align:left;padding:14px 0!important;border-bottom:1.5px solid #ffffff40!important;font-size:clamp(34px,11vw,56px)!important;font-stretch:125%;font-weight:800!important;letter-spacing:-.05em;line-height:1.1!important}
+.sheet{position:fixed;inset:0;z-index:-1;background:var(--navy);padding:80px max(5vw,16px) max(20px,env(safe-area-inset-bottom));overflow:auto}
+/* the seven main pages have a line each and the others go two by two, so that the whole menu fits on a phone */
+.sheet nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+.sheet button{grid-column:1/-1;width:100%;min-height:clamp(44px,7.4dvh,54px);text-align:left;padding:4px 0!important;border-bottom:1.5px solid #ffffff40!important;font-size:clamp(22px,6.6vw,28px)!important;font-stretch:125%;font-weight:800!important;letter-spacing:-.04em;line-height:1.1!important}
+.sheet button:nth-child(n+8){grid-column:auto;min-height:46px;font-size:16px!important;font-stretch:110%;font-weight:600!important;letter-spacing:-.01em}
 .sheet [aria-current]{color:var(--ball)!important}
 .going::before{content:"";position:fixed;z-index:30;inset:0 0 auto;height:4px;background:var(--ball);transform-origin:left;animation:run 6s cubic-bezier(.1,.8,.2,1) both}
 @keyframes run{from{transform:scaleX(0)}to{transform:scaleX(.94)}}
@@ -515,7 +518,7 @@
 .phones{pointer-events:none;position:relative;height:clamp(440px,min(46vw,64vh),640px);perspective:1400px;transform-style:preserve-3d}.phones img{pointer-events:auto;position:absolute;inset:0;margin:auto;height:100%;width:auto;cursor:pointer;transition:transform 1s cubic-bezier(.5,.05,.2,1),filter 1s;border:7px solid #02070f;outline:1.5px solid #ffffff59;border-radius:clamp(22px,2.8vw,40px);box-shadow:0 24px 50px #02070f99}
 .phones [data-place=right]{transform:translate3d(72%,0,-320px) rotateY(-28deg);filter:brightness(.55)}.phones [data-place=left]{transform:translate3d(-72%,0,-320px) rotateY(28deg);filter:brightness(.55)}
 /* the two partners share the band, cut by a diagonal, and the side with the pointer grows */
-.helpers{position:relative;overflow:hidden;background:var(--court);text-align:center}.pb .helpers h2{position:absolute;z-index:2;left:50%;top:26px;translate:-50% 0;white-space:nowrap;padding:12px 24px;border-radius:99px;background:#fff;font-size:18px;letter-spacing:-.02em}
+.helpers{position:relative;isolation:isolate;overflow:hidden;background:var(--court);text-align:center}.pb .helpers h2{position:absolute;z-index:2;left:50%;top:26px;translate:-50% 0;white-space:nowrap;padding:12px 24px;border-radius:99px;background:#fff;font-size:18px;letter-spacing:-.02em}
 .logos{position:relative;height:360px}.helpers a{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;text-decoration:none;color:#fff;padding:0 6vw 0 54vw}
 .helpers a:first-child{--cut:50%;z-index:1;color:#000;background:var(--ball);padding:0 54vw 0 6vw;clip-path:polygon(0 0,calc(var(--cut) + 6%) 0,calc(var(--cut) - 6%) 100%,0 100%);transition:clip-path .5s cubic-bezier(.3,.8,.3,1)}
 .helpers a:first-child:hover{--cut:56%}.logos:has(a:last-child:hover) a:first-child{--cut:44%}.helpers a>*{transition:transform .5s cubic-bezier(.3,.8,.3,1)}.helpers a:hover>*{transform:scale(1.07)}
@@ -550,7 +553,7 @@
 @media(max-width:1000px){.firsts,.later .in,.sides{grid-template-columns:minmax(0,1fr)}.firsts button{min-height:0}.sides .holder{display:none}.pb .join{margin-left:0;padding:10px 18px}.bar .search{margin-left:auto}}
 /* without an account the menu has one more button, so on a phone everything is a little smaller */
 @media(max-width:480px){.bar:has(.join) .logo{font-size:15px!important}.bar:has(.join) :is(.join,.burger){padding-inline:11px;font-size:15px!important}}
-@media(max-width:380px){.bar:has(.join) .logo{font-size:0!important}}
+@media(max-width:410px){.bar:has(.join) .logo{font-size:0!important}}
 /* what there is to do on Home, and the text for people without recorded matches */
 .home.mine1{height:clamp(480px,calc(100vh - 280px),720px)}
 .todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -585,7 +588,6 @@
 .report .bad{color:#b3261e;font-weight:700;margin-top:12px}.report .bad:empty{display:none}.report .mind{font-size:15px;line-height:1.4;margin-top:14px}.report .mind a{color:inherit;font-weight:700}
 .report .last{display:flex;gap:24px;align-items:center;margin-top:18px}.report .last .mind{margin:0;flex:1}.report .does{display:flex;justify-content:flex-end;gap:10px;margin:0}.report .shut{border-color:var(--navy)}.report .lime:disabled{opacity:.6}.report .thanks p{margin:12px 0 24px;font-size:18px}
 .foot nav [data-report]{border:1.5px solid #ffffff80;border-radius:99px;padding:8px 18px}
-.sheet nav [data-report]{white-space:normal;font-size:clamp(24px,7vw,34px)!important}
 @media(max-width:700px){.report{padding:20px 18px 22px}.report .last{display:block}.report .does{margin-top:18px}.pb.report h2{font-size:25px}}
 .helpbox .tell{display:block;margin-top:18px;padding:0;font-size:16px!important}
 /* friends in the Club, with the bar at the side (a row at the top on a phone), the friend's card and the invitation */
