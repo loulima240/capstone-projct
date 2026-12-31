@@ -211,8 +211,8 @@ If a page shows an error right after an update, reboot the app from its menu in 
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
   users, unless `TRACE_CONTENT` is `true`. On 31 July 2027, after the project ends, we delete all of them.
-- We pay for each message to the coach. `padelbuddy/config.py` has the prices and the date when we read them. In the
-  terminal, `uv run python -m padelbuddy.agent` shows what the conversation cost so far, and the evaluation shows the cost
+- We pay for each message to the coach, about 0.1 US cents on average. A conversation of eight messages cost 1 cent
+  ([`evals/RESULTS.md`](evals/RESULTS.md)). `padelbuddy/config.py` has the prices and the date when we read them. In the terminal, `uv run python -m padelbuddy.agent` shows what the conversation cost so far, and the evaluation shows the cost
   of each question. In Langfuse, the trace of each message has its cost.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
 - The project started from the course template and follows the examples from the classes. Part of the structure

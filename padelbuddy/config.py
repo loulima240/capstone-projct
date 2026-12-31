@@ -56,9 +56,10 @@ MAX_TOKENS = 4096  # for the thinking and the answer together
 # The report of a match uses it too.
 FILE_MAX_TOKENS = 16000
 MAX_ROUNDS = 8  # how many times the model can call tools for one message
-# When a conversation with the coach passes this size, its old messages become a summary. The size also counts
-# the instruction and the tools, about a quarter of it.
-CHAT_TOKENS = 20000
+# When a conversation with the coach passes this size, its old messages become a summary. The size also
+# counts the instruction and the tools, which are about 7,000. We started with 20000, but one conversation
+# passed it in the third message (evals/RESULTS.md).
+CHAT_TOKENS = 40000
 MAX_TEXT = 20000  # maximum letters in a text from a user (a goal, an event or a message to the coach)
 MAX_FILE = 10_000_000  # maximum bytes (10 MB) of a photo or PDF, because we pay for what the AI reads
 MAX_RETRIES = 2  # the SDK already retries 429 and 5xx errors

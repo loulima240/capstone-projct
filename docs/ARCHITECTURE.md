@@ -159,7 +159,7 @@ sequenceDiagram
   New conversation. With an account, `coach_page.py` saves the conversation after each answer, and the page lists the
   saved ones. The user always sees all the messages.
 - **Long conversations** (Week 2). Every message pays again for all the ones before it. When the conversation passes
-  `CHAT_TOKENS` (20000 tokens), `shorten()` asks the model for a short summary of the old messages. We measure it in
+  `CHAT_TOKENS` (40000 tokens), `shorten()` asks the model for a short summary of the old messages. We measure it in
   tokens because that is what we pay for: twenty short messages can be less than three long ones. The size comes with
   each answer of the model. A summary is only made when there are at least six messages to put in it, because it is one
   more request. From then on the model gets that summary and the last 6 messages as they were written, which the class
@@ -396,7 +396,7 @@ all of them.
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
 | K-means with three groups | The groups are easy to explain, and the hierarchical clustering gives the same ones | Two or four groups have a similar score, so three was our choice |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 65 of our 67 questions right, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 65 of our 67 questions right, and a message costs about a tenth of a cent | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
