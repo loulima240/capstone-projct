@@ -371,7 +371,7 @@
 .write form{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 6px 6px 20px;border:1.5px solid #cfd9ec;border-radius:99px;background:#fff;box-shadow:0 6px 24px #07142e14;transition:border-color .2s}.write form:focus-within{border-color:var(--court)}
 .write input{flex:1;min-width:0;font:inherit;font-size:17px;border:0;padding:8px 0;color:inherit;background:none;text-overflow:ellipsis}.write input:focus-visible{outline:0}.write input::placeholder{color:#5d6a86}
 .write .lime{flex:none;display:grid;place-items:center;width:42px;height:42px;margin:0;padding:0}.write .lime svg{width:20px;height:20px}
-.write .as{display:flex;flex-wrap:wrap;column-gap:20px;font-size:14px}.write small{display:block;font-size:13px;line-height:1.35;color:#4a5876}.write .as:empty{display:none}.goals summary small{font-size:.85em;font-weight:600;opacity:.8}.side .short{display:none}.write .as button{background:none;border:0;padding:4px 0;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.write small{display:block;font-size:13px;line-height:1.35;color:#4a5876}.goals summary small{font-size:.85em;font-weight:600;opacity:.8}.side .short{display:none}
 
 /* results */
 .drop{background:var(--ball);min-height:min(760px,86vh);display:flex;flex-direction:column}
@@ -484,13 +484,13 @@
  .goals>div:not(.saved){padding:4px 0}.talk .keep{margin:0;flex-basis:100%;font-size:14px}.talk .keep button{padding:0;font-size:inherit}
  .talk main{min-height:100%}.talk .log{padding-block:18px;gap:14px}.talk .me,.talk .it{font-size:16px}.talk .me{background:#eef3fc;border-radius:20px;font-weight:500}.it summary{color:#4a5876;font-size:14px}.talk .write{padding-block:8px}.write small{min-height:46px;font-size:12px}
  .fresh .log{justify-content:center}.talk .fresh .it{align-self:center;text-align:center;font-size:21px}.talk .fresh .it p+p{max-width:19em;margin:8px auto 0;color:#4a5876;font-size:16px;font-weight:400;letter-spacing:0;line-height:1.45}.fresh .starts{margin-top:14px}.fresh .starts button,.fresh .starts button:first-child{padding:12px 14px;font-size:14px;font-weight:600;background:#eef3fc}}
-/* On a computer the Coach has a light column with what is saved. A new conversation starts in the middle, with
+/* On a computer the Coach has a blue column with what is saved. A new conversation starts in the middle, with
    the ready-made questions under the box. */
-@media(min-width:1001px){.talk{grid-template-columns:300px minmax(0,1fr)}.talk aside{background:#f3f6fc;color:var(--navy)}
+@media(min-width:1001px){.talk{grid-template-columns:300px minmax(0,1fr)}
  .talk .side{margin:0;padding:22px 18px 24px;background:none}.talk .side h1{font-size:20px;letter-spacing:-.02em!important}.talk .side h1 br{display:none}
- .side>.new{display:block;width:100%;margin-top:14px;padding:10px 16px;border:0;border-radius:99px;background:var(--ball);font-size:15px;font-weight:700;pointer-events:auto}
- .talk .goals{margin-top:14px;font-size:14px;line-height:1.4}.talk .goals>summary{font-size:15px;font-weight:700}.goals>div:not(.saved),.goals .saved>div{gap:12px;padding:6px 0;border-color:#d9e1f0}
- .talk .goals button{font-size:14px}.goals div>button:not(.again){padding:2px 0;color:#4a5876}.talk .keep{font-size:14px}.talk .keep button{font-size:inherit;color:var(--court)}
+ .side>.new{display:block;width:100%;margin-top:14px;padding:10px 16px;border:0;border-radius:99px;background:var(--ball);color:var(--navy);font-size:15px;font-weight:700;pointer-events:auto}
+ .talk .goals{margin-top:14px;font-size:14px;line-height:1.4}.talk .goals>summary{font-size:15px;font-weight:700}.goals>div:not(.saved),.goals .saved>div{gap:12px;padding:6px 0;border-color:#ffffff59}
+ .talk .goals button{font-size:14px}.goals div>button:not(.again){padding:2px 0}.talk .keep{font-size:14px}.talk .keep button{font-size:inherit}
  .talk .log,.talk .write{padding-inline:max(32px,(100% - 760px)/2)}.talk .me{background:#eef3fc;border-radius:20px;font-weight:500}.talk .it{max-width:none}
  .talk main.fresh{justify-content:center;overflow:auto}.fresh .log{display:contents}.talk .fresh .it{order:1;margin:0;max-width:none;padding-inline:32px;text-align:center}.talk .fresh .it p+p{max-width:36em;margin-inline:auto}
  .fresh .write{order:2;padding-block:20px 0}.fresh .starts{order:3;width:min(100%,824px);margin:14px auto 0;padding-inline:32px}.fresh .starts button,.fresh .starts button:first-child{padding:12px 16px;font-size:15px;font-weight:600;background:#eef3fc}}

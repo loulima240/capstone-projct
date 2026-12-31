@@ -60,7 +60,6 @@ function render(root, data, on) {
     ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
    <div class="write">
     <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask the coach"><button class="lime" aria-label="Send" title="Send" ${off}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg></button></form>
-    <p class="as">${data.account ? "" : `<span>${data.me ? `You are <b>${called(data.me)}</b>` : "Tell the coach which player you are"} <button data-page="Profile">${data.me ? "Change" : "Choose"}</button></span>`}</p>
     <small>${esc(data.notice)}</small></div></main></section></div>`;
 
   const all = (q) => [...root.querySelectorAll(q)], input = root.querySelector("#pb-ask"), log = root.querySelector(".log");
