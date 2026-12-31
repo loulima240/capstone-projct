@@ -406,7 +406,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Match report written by the AI, with its numbers checked by the code | Built in Matches, for a match that was already played. It is not saved. The report in PDF is another thing: it is about a player, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF. The file is not kept |
 | Reviewing the game plan after the match | Not built. The saved plan can be read again, but nothing compares it with the match |
-| 10 to 20 match-ups to evaluate the match report | 67 questions to the coach and 19 files. The match report is not in them |
+| 10 to 20 match-ups to evaluate the match report | 70 questions to the coach and 19 files. The match report is not in them |
 | Players shown as "Player 17", with real names for authorised accounts | Every player has a name, invented except for three |
 | Text of the messages in the traces | Left out by default. `TRACE_CONTENT` adds it |
 | Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
@@ -415,7 +415,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   The tests never use the database in `MONGODB_URI`. The MongoDB one only runs with an address in `MONGODB_TEST_URI`.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 67 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 70 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
   a report is a false alarm and the question fails.

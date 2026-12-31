@@ -5,7 +5,8 @@
 const prose = (text) => text.split("\n").filter((line) => line.trim()).map((line) => {
   const item = /^\s*([-*•]|\d+\.)\s+/.test(line);
   const words = esc(line.replace(/^\s*(#+|[-*•])\s+/, "")).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-  return `<p ${item ? 'class="item"' : ""}>${words}</p>`;
+  const number = /^\s*(?:[-*•]\s+)?\d+\.\s/.test(line) ? " num" : "";  // with its own number, it needs no dot
+  return `<p ${item ? `class="item${number}"` : ""}>${words}</p>`;
 }).join("");
 
 const chart = (c) => {

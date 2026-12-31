@@ -134,6 +134,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## add_goal
 
+- **Looks first:** the instruction tells the coach to call `list_goals` before. If there is a goal about the same thing, it
+  asks the user what to do and saves nothing yet. This is the model's judgement, not a rule in code.
 - **Purpose:** save one training goal for a player. One with only results from photos is told to create an account.
 - **Parameters:** `player`, `goal` (one short sentence).
 - **Returns:** `saved`: `{id, player, goal, date}`.
