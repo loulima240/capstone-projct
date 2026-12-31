@@ -124,7 +124,7 @@ def test_with_one_player_the_page_opens_on_their_newest_match():
 def test_a_new_player_sees_the_other_matches_only_after_asking(monkeypatch, only, opens):
     sent, answers = [], [None, only]
     monkeypatch.setattr(draw, "draw", lambda name, data, key: (
-        sent.append(data["match"]) or SimpleNamespace(only=answers.pop(0) if answers else None)))
+        sent.append(data["match"]) or SimpleNamespace(only=answers.pop(0) if answers else None, act=None)))
     app = AppTest.from_file(PAGE, default_timeout=30)
     app.session_state.me = "Ana"
     app.run()

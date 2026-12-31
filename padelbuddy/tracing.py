@@ -60,6 +60,11 @@ def end_turn(turn, outcome, rounds, reply):
                 level="ERROR" if failed else None, status_message=outcome if failed else None)
 
 
+def removed(turn, count):
+    """Records how many findings of a match report failed the check."""
+    turn.update(metadata={"removed": count})
+
+
 def model_call(model, sent):
     """One request to the model, recorded as a generation."""
     return _observe(as_type="generation", name="messages.create", model=model, input=_content(sent))
