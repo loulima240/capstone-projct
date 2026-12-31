@@ -48,7 +48,7 @@ const talk = (c, now, off) => `<div class="${c.id === now ? "now" : ""}"><button
 // the user goes up a little. An open list closes when they hide, or with a tap outside it.
 function hideOnTheWayDown(root) {
   const page = root.getRootNode().host?.closest('[data-testid="stMain"]') || document.scrollingElement;
-  const aside = root.querySelector("aside"), main = root.querySelector("main");
+  const aside = root.querySelector("aside");
   // the iPhone lets the page go past both ends for a moment, and that does not count as going up or down
   const place = () => Math.max(0, Math.min(page.scrollTop, page.scrollHeight - page.clientHeight));
   const close = () => aside.querySelectorAll("[data-part][open]").forEach((d) => { d.open = false; });
@@ -64,7 +64,7 @@ function hideOnTheWayDown(root) {
     before = now;
   };
   page.addEventListener("scroll", moved, { passive: true });
-  main.addEventListener("pointerdown", close);
+  aside.onclick = (e) => { if (e.target === aside) close(); };  // the dark part around the list belongs to the aside
   return () => page.removeEventListener("scroll", moved);
 }
 
