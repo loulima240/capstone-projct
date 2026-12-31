@@ -1,5 +1,6 @@
 """Tests that ClaudeModel keeps the conversation and the tool calls by reply id. It uses a fake client,
 without a key or network."""
+import json
 from types import SimpleNamespace
 
 import anthropic
@@ -25,7 +26,8 @@ class FakeMessages:
         self.sent.append(request)
         number = len(self.sent)
         stop, content = self.script.pop(0) if self.script else ("end_turn", [text(f"answer {number}")])
-        usage = SimpleNamespace(input_tokens=10, output_tokens=5)  # Langfuse turns these into a cost
+        usage = SimpleNamespace(input_tokens=10, cache_creation_input_tokens=1000,
+                                cache_read_input_tokens=4000, output_tokens=5)
         return SimpleNamespace(id=f"msg_{number}", stop_reason=stop, content=content,
                                model="claude-haiku-5-5", usage=usage)
 
@@ -86,6 +88,35 @@ def test_an_open_call_is_answered_before_a_new_message():
     content = model.client.messages.sent[1]["messages"][-1]["content"]
     assert content[0] == {"type": "tool_result", "tool_use_id": "toolu_1", "content": NOT_RUN}
     assert content[1] == {"type": "text", "text": "Never mind."}
+
+def test_a_message_costs_the_sum_of_its_requests():
+    model = fake_model([("tool_use", [tool_use("c1", "list_players", {})])], DECLARATIONS)
+    reply = model.send_text("Who plays?", None, "Be brief.")
+    one = (10 * 0.10 + 1000 * 0.125 + 4000 * 0.01 + 5 * 0.50) / 1_000_000
+    assert model.spent == pytest.approx(one) and model.sizes[reply.id] == 5015
+    model.send_results([("c1", {"players": []})], reply.id)
+    assert model.spent == pytest.approx(2 * one)
+
+def test_only_the_coach_uses_the_cache():
+    coach, summary = fake_model(declarations=DECLARATIONS), fake_model()
+    for model in (coach, summary):
+        model.send_text("Hello", None, "Be brief.")
+    assert coach.client.messages.sent[0]["cache_control"] == {"type": "ephemeral"}
+    assert "cache_control" not in summary.client.messages.sent[0]  # it has no second request to read it
+
+def test_the_trace_has_the_tokens_of_the_cache(spans):
+    fake_model().send_text("Hello", None, "Be brief.")
+    [call] = spans()
+    assert json.loads(call.attributes["langfuse.observation.usage_details"]) == {
+        "input": 10, "output": 5, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 4000}
+
+def test_a_refused_reply_does_not_stay_in_the_conversation():
+    model = fake_model([("refusal", [text("I can't")])])
+    reply = model.send_text("One", None, "Be brief.")
+    assert reply.status == "refusal"
+    model.send_text("Two", reply.id, "Be brief.")
+    assert [(m["role"], m["content"][0]["text"]) for m in model.client.messages.sent[1]["messages"]] == [
+        ("user", "One"), ("user", "Two")]
 
 def failed(status):
     response = httpx.Response(status, request=httpx.Request("POST", "https://api.anthropic.com"))

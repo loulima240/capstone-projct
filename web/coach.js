@@ -69,6 +69,9 @@ function hideOnTheWayDown(root) {
   return () => page.removeEventListener("scroll", moved);
 }
 
+// A thin line in a long conversation, where the summary ends and the messages the coach still has word for word begin.
+const SUMMED = '<p class="summed">The coach remembers the main points up to here</p>';
+
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
   const able = data.newcomer ? "Ask me how any player plays and how to beat them. I can also save your goals and find you a game."
@@ -84,7 +87,7 @@ function render(root, data, on) {
         + part("chats", "Conversations", "Chats", data.chats.length, `<div class="saved">${data.chats.map((c) => talk(c, data.chat, off)).join("")}</div><p>${data.chats.length ? "Only you see your plans and conversations." : "Your conversations are saved here, and only you see them."}</p>`)
         : `<p class="keep">With an account, your goals, game plans and conversations stay here for the next time. <button data-page="Welcome">Create one</button></p>`}</div></aside>
   <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
-    ${(fresh ? [hello] : data.messages).map((m) => message(m, data.cartoon)).join("")}
+    ${(fresh ? [hello] : data.messages).map((m, i) => (i && i === data.summed ? SUMMED : "") + message(m, data.cartoon)).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
     ${data.busy ? `<div class="it think" role="status" aria-label="The coach is looking at the matches">${RACKET}</div>` : ""}
     ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>

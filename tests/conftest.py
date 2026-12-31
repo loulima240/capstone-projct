@@ -41,6 +41,7 @@ class ScriptedModel:
 
     def __init__(self, *replies):
         self.replies, self.sent = list(replies), []
+        self.sizes, self.spent = {}, 0
 
     def send_text(self, text, previous_id, system):
         self.sent.append(("text", text))

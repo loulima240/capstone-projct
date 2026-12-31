@@ -36,6 +36,7 @@ result = draw.draw("coach", {
     "plans": tools.run_tool("list_game_plans", {}, None, owner).get("plans", []) if owner else [],
     "chats": coach_page.saved_chats(owner), "chat": chat["id"], "signed_in": owner is not None,
     "messages": chat["messages"],
+    "summed": chat["summed"],  # the page draws a line after the messages that became a summary
     "questions": list(chat["questions"]),
     "busy": chat["waiting"] is not None,
     "hints": coach_page.hints(me), "newcomer": newcomer,

@@ -80,6 +80,7 @@ def main():
         if problems:
             print(f"      {'; '.join(problems)}\n      answer: {(answer or '')[:200]}")
     print(f"\n{passed} of {len(cases)} cases passed ({passed / len(cases):.0%}).")
+    print(f"Cost: ${model.spent:.4f}, or ${model.spent / len(cases):.5f} for each case.")
 
 
 if __name__ == "__main__":

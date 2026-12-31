@@ -92,7 +92,29 @@ the eleventh, and the last two need those facts.
   remembered the three facts and made the plan, without an account and as a player with one. A third
   conversation, with no summary, gave answers of the same kind.
 
-Each conversation was asked only once.
+Each conversation was asked only once. At that time the summary was made after 20 messages.
+
+### The cost of a conversation
+
+On 31 December, with `b22ea7a`, we had one conversation of eight messages to measure the cost and the cache. The summary
+was now made by size, when the conversation passed 20000 tokens.
+
+| | |
+|---|---|
+| The eight messages | $0.0100 |
+| The first message, with three requests | $0.0030 |
+| The other seven | $0.0003 to $0.0015 each |
+| The same tokens without the cache | $0.0306 |
+
+- **The cache works.** From the second request on, most of the input was read from it. The conversation cost 67% less than
+  the same tokens at the normal price.
+- **The limit was too low.** The conversation passed 20000 tokens in the third message, because the results of the tools
+  are long. The summary was made at the seventh, when there were enough old messages for one. As the cache makes the old
+  messages cheap, we raised the limit to 40000. We have not measured a conversation that long.
+- **The summary kept the facts.** The size went from 27750 to 9369 tokens. The coach still knew that the player is
+  left-handed, has a sore right knee and plays against Rui Prata on Saturday.
+
+This was one conversation, asked once, and the total does not have the request that makes the summary.
 
 ### Three things we saw on the phone
 
