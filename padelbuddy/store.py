@@ -608,6 +608,82 @@ class MongoFeedback:
         self.feedback.insert_one(dict(report))
 
 
+class FilePoints(JsonFile):
+    """The points that each player won and used, in data/points.json. A player can't have two rows with the
+    same `what`, so nothing gives points twice."""
+
+    NAME = "points.json"
+    EMPTY = []
+
+    def rows(self, player):
+        """Returns the rows of one player, oldest first."""
+        return [row for row in self.read() if row["player"] == player]
+
+    def add(self, row):
+        """Returns False if the player already has a row with this `what`."""
+        if any(row["what"] == old["what"] for old in self.rows(row["player"])):
+            return False
+        self.write(self.read() + [row])
+        return True
+
+    def delete(self, player, what):
+        self.write([row for row in self.read() if (row["player"], row["what"]) != (player, what)])
+
+    def take_back(self, player, game):
+        """Deletes what the player won with one game of the Club."""
+        self.write([row for row in self.read() if (row["player"], row.get("game")) != (player, game)])
+
+    def rename(self, old, new):
+        self.write([{**row, "player": new} if row["player"] == old else row for row in self.read()])
+
+    def remove(self, player):
+        self.write([row for row in self.read() if row["player"] != player])
+
+
+class MongoPoints:
+    """The same, in the points collection. The unique index refuses the second row, even when two tabs send
+    the same thing at the same time."""
+
+    def __init__(self, db):
+        self.points = db["points"]
+
+    def prepare(self):
+        self.points.create_index([("player", 1), ("what", 1)], unique=True)
+
+    def rows(self, player):
+        return list(self.points.find({"player": player}, {"_id": 0}).sort("_id"))
+
+    def add(self, row):
+        try:
+            self.points.insert_one(dict(row))
+        except DuplicateKeyError:
+            return False
+        return True
+
+    def delete(self, player, what):
+        self.points.delete_one({"player": player, "what": what})
+
+    def take_back(self, player, game):
+        self.points.delete_many({"player": player, "game": game})
+
+    def rename(self, old, new):
+        self.points.update_many({"player": old}, {"$set": {"player": new}})
+
+    def remove(self, player):
+        self.points.delete_many({"player": player})
+
+
+@cache  # the index is only created once per program
+def mongo_points():
+    points = MongoPoints(database())
+    points.prepare()
+    return points
+
+
+def make_points():
+    return mongo_points() if config.MONGODB_URI else FilePoints()
+
+
 def make_feedback():
     return MongoFeedback(database()) if config.MONGODB_URI else FileFeedback()
 

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, field_validator
 
-from padelbuddy import features, friends, names, results_page, store
+from padelbuddy import features, friends, names, points, results_page, store
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 PARTS = ("morning", "afternoon", "evening")
@@ -241,17 +241,23 @@ def act(me, action):
                     return f"You already have {MAX_GAMES} open games. Cancel one to open another."
                 seats = [None] * 4
                 seats[game.seat] = me
-                club.add("games", {"host": me, "day": str(game.day), "time": f"{game.time:%H:%M}",
-                                   "place": game.place, "note": game.note, "mood": game.mood, "seats": seats})
+                row = club.add("games", {"host": me, "day": str(game.day), "time": f"{game.time:%H:%M}",
+                                         "place": game.place, "note": game.note, "mood": game.mood,
+                                         "seats": seats})
+                points.opened_game(me, row["id"])
             case "join":
                 chosen = Seat(**fields)
                 if not club.take_seat(chosen.id, chosen.seat, me):
                     return "Somebody took that seat first. Choose another one."
+                points.joined_game(me, chosen.id)
             case "leave":
                 chosen = Seat(**fields)
                 club.leave_seat(chosen.id, chosen.seat, me)
+                points.left_game(me, chosen.id)
             case "cancel":
-                club.delete_game(Row(**fields).id, me)
+                chosen = Row(**fields)
+                club.delete_game(chosen.id, me)
+                points.left_game(me, chosen.id)
             case "result":
                 written = Result(**fields)
                 game = next((g for g in played_games(club, me) if g["id"] == written.id), None)
@@ -261,6 +267,7 @@ def act(me, action):
                 if problems := results_page.save_club_game(game, [me, written.partner, *others],
                                                            written.score):
                     return f"{problems[0][0].upper()}{problems[0][1:]}."
+                points.wrote_result(me, game["id"])
             case "say":
                 message = Message(**fields)
                 inside = [game["id"] for game in club.games() if me in game["seats"]]

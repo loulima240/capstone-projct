@@ -5,6 +5,7 @@
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let people = {};  // code -> name, from names.py
 let signedIn = false;  // whether the visitor has an account open
+let tourPoints = null;  // what a tour gives, or null for a visitor without an account
 const called = (player) => esc(people[player] || player);  // a new player is saved by name, not by code
 // The options of a list of players, from A to Z. It shows the names and returns the codes.
 const options = (players, chosen) => players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))
@@ -18,7 +19,7 @@ const GROUPS = {
   Stats: { Players: "How each player plays", Matches: "Every match, shot by shot" },
   Play: { Club: "Find a game and a partner", Results: "Save the score from a photo" },
 };
-const ALL = [...PAGES, "About", "Privacy", "Terms"];  // the last three don't fit at the top, so they are in the phone menu and at the end
+const ALL = [...PAGES, "Points", "About", "Privacy", "Terms"];  // the last four don't fit at the top, so they are in the phone menu and at the end
 
 // A player as a circle with their initials, and a court on its side to put players on.
 const fullName = (player) => people[player] || player;
@@ -152,6 +153,15 @@ function turnable(root, turn = -24, tilt = 60) {
   return () => court.style.setProperty("--k", Math.min(1.05, Math.max(.5, root.clientWidth / 1480)));
 }
 
+// Shows for a moment the points that the person won. If a tour is open the note goes inside its box, because
+// a <dialog> covers everything else.
+function wonNote(parent, text) {
+  const note = Object.assign(document.createElement("p"), { className: "pb toast won", textContent: text });
+  note.setAttribute("role", "status");
+  (parent.querySelector("dialog[open]") || parent).append(note);
+  setTimeout(() => note.remove(), 6000);
+}
+
 // The browser keeps the token of the person who signed in, and gives it back on the next visit. We use
 // localStorage because Streamlit Cloud doesn't let our cookies through. If Python sends a token, it is a
 // new one, and if it is empty we delete the old one.
@@ -175,13 +185,16 @@ export default function ({ data, parentElement, setTriggerValue }) {
     if (what === "page" || (what === "player" && !root.querySelector("#pb-player"))) page.classList.add("leaving");
     setTriggerValue(what, value);
   };
-  const on = { player: tell("player"), page: tell("page"), match: tell("match"), only: tell("only"), act: tell("act"), news: () => setTriggerValue("news", true) };
+  const on = { player: tell("player"), page: tell("page"), match: tell("match"), only: tell("only"), act: tell("act"), news: () => setTriggerValue("news", true), toured: (pages) => setTriggerValue("toured", pages) };
   people = data.people;
   signedIn = data.account;
+  tourPoints = data.tour;
   const stop = render(root, data, on), rest = reveal(root);
   if (remember(data, (token) => setTriggerValue("back", token))) root.querySelector(".pb").classList.add("leaving");
   const invited = data.account && localStorage.getItem("padelbuddy-friend");
   if (invited) { localStorage.removeItem("padelbuddy-friend"); setTriggerValue("friend", invited); }  // back from Google: friend.js
+  if (!invited) countTours(on);  // the tours seen before signing in
+  if (data.won && data.won.at !== root.won) { root.won = data.won.at; wonNote(parentElement, data.won.text); }
   root.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => on.page(b.dataset.page));
   root.querySelectorAll("[data-tour]").forEach((b) => b.onclick = () => { chooseTour(b.dataset.tour); on.page(b.dataset.tour); });
   root.querySelectorAll("[data-report]").forEach((b) => b.onclick = () => {

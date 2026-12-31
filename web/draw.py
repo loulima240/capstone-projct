@@ -11,6 +11,7 @@ act     what to do, with its details, such as {"do": "ask", "text": ...}
 page    a page of the menu
 news    nothing was chosen, the page only wants to read the data again
 friend  the code of a friend's link, after signing in with Google
+toured  the tours that the person saw to the end, to win their points
 back    the token of a browser that is still signed in (visitor.py)
 
 loading() shows the waiting screen while the data is read.
@@ -123,6 +124,7 @@ def draw(name, data, key):
     leave = partial(follow, name, key)
     return component(name)(key=key, data={**data, "people": names.NAMES, **visitor.for_the_page()},
                            on_player_change=leave, on_back_change=partial(visitor.back, key),
+                           on_toured_change=partial(visitor.toured, key),
                            on_match_change=leave, on_page_change=leave,
                            on_only_change=lambda: None, on_act_change=lambda: None,
                            on_news_change=lambda: None, on_friend_change=leave)

@@ -12,9 +12,20 @@ const helpButton = (here) => HELP[here] ? `<button class="helpb" data-help="${he
 
 // The browser remembers the tours that opened, the ones that were seen to the end, and if the person closed the
 // list in Home. The tour that was chosen waits in sessionStorage while its page opens. Without storage there are no tours.
-const TOURED = "pb-tours-seen", OPENED = "pb-tours-opened", HIDDEN = "pb-tours-hidden", CHOSEN = "pb-tour";
+const TOURED = "pb-tours-seen", OPENED = "pb-tours-opened", HIDDEN = "pb-tours-hidden", UNPAID = "pb-tours-points", CHOSEN = "pb-tour";
 const toured = (list = TOURED) => { try { return (localStorage.getItem(list) || "").split(" ").filter((page) => TOURS[page]); } catch { return Object.keys(TOURS); } };
 const keepTour = (page, list = TOURED) => { try { localStorage.setItem(list, [...new Set([...toured(list), page])].join(" ")); } catch { /* no storage */ } };
+// The tours that still have to give points. They wait here until the person has an account. A browser from before the
+// points has no such list, and then all the tours it has seen count.
+const unpaid = () => toured(localStorage.getItem(UNPAID) === null ? TOURED : UNPAID);
+function countTours(on) {
+  if (!tourPoints) return;
+  try {
+    const pages = unpaid();
+    localStorage.setItem(UNPAID, "");
+    if (pages.length) on.toured(pages.join(" "));
+  } catch { /* no storage */ }
+}
 function chooseTour(page) {
   try {
     sessionStorage.setItem(CHOSEN, page);
@@ -22,7 +33,7 @@ function chooseTour(page) {
   } catch { /* the page opens without the tour */ }
 }
 // The tours as a list of buttons, for the help and for Home. The ones already seen have a tick.
-const tourList = () => Object.entries(TOURS).map(([page, { goal, about }]) => `<button class="q" data-tour="${page}"><b>${goal}</b><span>${about}</span>${toured().includes(page) ? "<em>Done</em>" : ""}</button>`).join("");
+const tourList = () => Object.entries(TOURS).map(([page, { goal, about }]) => `<button class="q" data-tour="${page}"><b>${goal}</b><span>${about}</span>${toured().includes(page) ? "<em>Done</em>" : tourPoints ? `<em>+${tourPoints} points</em>` : ""}</button>`).join("");
 
 // A page can be drawn in two parts, like Home, so we look for the element in all of them.
 function findPart(selectors) {
@@ -77,6 +88,8 @@ function openHelp(parent, here, scroller, on, how) {
   // The last step of a tour, where the person does it, or goes to a tour they haven't seen.
   const finish = () => {
     keepTour(here);
+    try { localStorage.setItem(UNPAID, [...new Set([...unpaid(), here])].join(" ")); } catch { /* no storage */ }
+    countTours(on);
     const next = Object.keys(TOURS).find((page) => !toured().includes(page));
     $(".steps").innerHTML = `<button class="next" data-go="-1">Previous</button><button class="lime" data-do>${tour.button}</button>${next ? `<button class="plainb" data-next>Next: ${TOURS[next].goal.toLowerCase()}</button>` : ""}`;
     $("[data-do]").onclick = () => {

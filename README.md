@@ -157,6 +157,7 @@ What happens when somebody writes to the coach:
 | `padelbuddy/events.py` | The tournaments and leagues in Results: groups, tables and knockout draws, counted from the scores |
 | `padelbuddy/accounts.py`, `web/visitor.py` | Signing up and in, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
+| `padelbuddy/points.py` | The points each person wins, and the prizes they choose with them |
 | `padelbuddy/feedback.py`, `web/feedback.py` | The window to report a problem, on every page; `uv run python -m padelbuddy.feedback` shows what people sent |
 | `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |

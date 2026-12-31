@@ -6,7 +6,7 @@ profile_page.py calculates the numbers and web/profile.js draws them.
 """
 import streamlit as st
 
-from padelbuddy import accounts, club_page, profile_page, tools
+from padelbuddy import accounts, club_page, points, profile_page, tools
 from web import draw, visitor
 
 with draw.loading("Reading the games..."):  # only the first time, because data.py keeps the tables
@@ -25,6 +25,8 @@ me = st.session_state.get("me")
 draw.full_window()
 profile = profile_page.page_data(me, recorded=me in players) if account or me in names else None
 result = draw.draw("profile", {"names": names, "me": profile, "email": account and account["email"],
+                               "points": points.balance(account["player"]) if account else None,
+                               "look": (account or {}).get("look", points.FIRST_LOOK),
                                "deleting": st.session_state.get("deleting_account", False),
                                "problem": st.session_state.pop("profile_problem", None)}, key="profile")
 
