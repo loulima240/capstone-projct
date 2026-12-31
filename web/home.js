@@ -8,24 +8,26 @@ const SHOW = [
   { winner: true, shots: [[3, "serve", 2.4, -7.6], [1, "forehand", -2.8, 8.2], [3, "backhand_volley", 1.8, -2.6], [0, "backhand_lob", 3, 8.6], [2, "backhand", -3, -8.4], [0, "forehand_volley", 2, 2.4], [3, "backhand_lob", 3.2, -8.8], [1, "overhead", -1.4, 4.2], [2, "forehand", -2, -8], [1, "backhand_volley", -2.4, 1.8]] },
 ];
 
+// The tours are under the top of the page. If the person hides them, this button at the top shows them again.
+const toursHidden = () => { try { return !!localStorage.getItem(HIDDEN); } catch { return false; } };
+const showTours = () => `<button class="next" data-show ${toursHidden() ? "" : "hidden"}>Show the tours</button>`;
+
 const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "asking" : ""}">${menu("Home")}
   <div class="front"><h1>Hello,<br>${called(me).split(" ")[0]}</h1>
     ${maybe ? `<p><b>Are you ${called(maybe)}?</b> This player has recorded matches. If it is you, they become yours, and your goals stay with you.</p>
     <div class="go"><button class="lime" data-yes="1">Yes, that is me</button><button class="next" data-yes="">No, I am new here</button></div>`
-      : '<div class="go"><button class="next" data-page="About">How PadelBuddy works</button></div>'}</div>
+      : `<div class="go"><button class="next" data-page="About">How PadelBuddy works</button>${showTours()}</div>`}</div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>` : `<section class="hero home">${menu("Home")}
   <div class="front"><h1>See how<br>you play</h1>
     <p>Where you hit the ball, what to work on and who you win with.</p>
-    <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button></div></div>
+    <div class="go"><button class="lime" data-find>${LENS}Find your name</button><button class="next" data-page="Matches">Watch the rallies</button>${showTours()}</div></div>
   ${court3d('</div><div class="ball"><i></i></div><div>')}</section>`;
 
-// The tours, under the top of the page. If the person hides them, one line stays to open them again.
 const toursPart = () => {
-  const hidden = (() => { try { return localStorage.getItem(HIDDEN); } catch { return false; } })();
   const done = toured().length, all = Object.keys(TOURS).length;
   const title = done === all ? "You know your way around." : done ? `Good start, ${done} of ${all} done.` : "New here? Start with one of these.";
-  return `<section class="tours ${hidden ? "closed" : ""}" aria-label="Short tours"><div class="in">
-    <header><h2>${title}</h2><p>See how PadelBuddy works, in five short tours.</p><button class="plainb" data-hide aria-expanded="${!hidden}">${hidden ? "Show the tours" : "Hide the tours"}</button></header>
+  return `<section class="tours" aria-label="Short tours" ${toursHidden() ? "hidden" : ""}><div class="in">
+    <header><h2>${title}</h2><button class="plainb" data-hide>Hide the tours</button></header>
     <div class="fives">${tourList()}</div></div></section>`;
 };
 
@@ -87,13 +89,14 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">${data.part === "top" ? topPart(data.me, data.maybe) + toursPart() : data.part === "today" ? todayPart(data) : seasonPart(data)}</div>`;
   if (data.part === "top") {
     root.querySelectorAll("[data-yes]").forEach((b) => b.onclick = () => on.act({ yes: !!b.dataset.yes }));
-    const hide = root.querySelector("[data-hide]");
-    hide.onclick = () => {
-      const closed = root.querySelector(".tours").classList.toggle("closed");
-      hide.textContent = closed ? "Show the tours" : "Hide the tours";
-      hide.setAttribute("aria-expanded", !closed);
-      try { if (closed) localStorage.setItem(HIDDEN, "yes"); else localStorage.removeItem(HIDDEN); } catch { /* no storage */ }
+    const tours = root.querySelector(".tours"), show = root.querySelector("[data-show]");
+    const hide = (hidden) => {
+      tours.hidden = hidden;
+      if (show) show.hidden = !hidden;
+      try { if (hidden) localStorage.setItem(HIDDEN, "yes"); else localStorage.removeItem(HIDDEN); } catch { /* no storage */ }
     };
+    root.querySelector("[data-hide]").onclick = () => { hide(true); show?.focus(); };
+    if (show) show.onclick = () => { hide(false); tours.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" }); tours.querySelector("button[data-tour]").focus({ preventScroll: true }); };
     const hero = root.querySelector(".hero"), watch = new ResizeObserver(turnable(hero));
     watch.observe(root);
     const leave = onCourt(hero, { wide: { turn: 34, tilt: 27, away: 36, x: .2, y: .01 }, phone: { turn: 32, tilt: 38, away: 60, x: 0, y: -.15 } }, (c) => c.play(SHOW));
