@@ -367,9 +367,11 @@
 .chart i{height:12px}.chart u{display:block;height:100%;background:#5b8df0;border-radius:9px}.chart .hot u{background:var(--ball)}.chart b{text-align:right}
 .ask1{background:var(--navy);color:#fff;border-radius:18px;padding:24px 26px;max-width:640px;font-size:18px}.ask1 b{font-size:22px;font-stretch:112%;line-height:1.25;display:block}
 .ask1 button,.sure button{border:2px solid currentColor;background:none;border-radius:99px;padding:10px 20px;font-weight:700;margin:16px 8px 0 0}.ask1 button:first-of-type{background:var(--ball);color:var(--navy);border-color:var(--ball)}
-.write{padding-block:12px 14px;border-top:1.5px solid var(--navy)}
-.write form{display:flex;gap:10px;margin-bottom:6px}.write input{flex:1;min-width:0;font:inherit;font-size:17px;border:2px solid var(--navy);border-radius:99px;padding:9px 20px;color:inherit;background:#fff}.write .lime{margin:0;padding:10px 22px;font-size:16px}
-.write .as{display:flex;flex-wrap:wrap;column-gap:20px;font-size:14px}.write small{display:block;font-size:13px;line-height:1.35}.write .as button{background:none;border:0;padding:4px 0;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.write{padding-block:12px 14px}
+.write form{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 6px 6px 20px;border:1.5px solid #cfd9ec;border-radius:99px;background:#fff;box-shadow:0 6px 24px #07142e14;transition:border-color .2s}.write form:focus-within{border-color:var(--court)}
+.write input{flex:1;min-width:0;font:inherit;font-size:17px;border:0;padding:8px 0;color:inherit;background:none;text-overflow:ellipsis}.write input:focus-visible{outline:0}.write input::placeholder{color:#5d6a86}
+.write .lime{flex:none;display:grid;place-items:center;width:42px;height:42px;margin:0;padding:0}.write .lime svg{width:20px;height:20px}
+.write .as{display:flex;flex-wrap:wrap;column-gap:20px;font-size:14px}.write small{display:block;font-size:13px;line-height:1.35;color:#4a5876}.write .as:empty{display:none}.goals summary small{font-size:.85em;font-weight:600;opacity:.8}.goals .short,.side>.new{display:none}.write .as button{background:none;border:0;padding:4px 0;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 
 /* results */
 .drop{background:var(--ball);min-height:min(760px,86vh);display:flex;flex-direction:column}
@@ -474,10 +476,14 @@
 /* the light that follows the pointer on the profile card */
 .face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 calc(var(--shine,30%) - 22%),#ffffff38 var(--shine,30%),#fff0 calc(var(--shine,30%) + 22%));pointer-events:none}
 @media(max-width:1000px){.starts{gap:10px}.starts button{padding:14px 16px}.dropin,.youin{margin-top:60px}.talk{padding-top:64px}.side{padding-top:60px}}
-/* on a phone the goals, the plans and the conversations start closed, so that the chat is on the first screen */
-@media(max-width:1000px){.talk{padding-top:68px;min-height:100dvh;grid-template-rows:auto 1fr}.talk .side{padding:16px 16px 12px}.talk .side h1{font-size:32px}.talk .side h1 br{display:none}
- .talk .goals{margin-top:4px;font-size:15px}.talk .goals>summary{font-size:16px;padding:9px 0}.talk .side h1+.goals{margin-top:8px}.goals>div:not(.saved){padding:4px 0}.talk .keep{margin-top:8px;font-size:15px}
- .talk main{min-height:100%}.talk .log{padding-block:18px;gap:12px}.talk .fresh .it{font-size:18px}.fresh .log{justify-content:flex-start}.starts button{padding:12px 14px;font-size:15px}.talk .write{padding-block:10px 8px}.write .as{padding-right:0}.write input{padding-inline:16px;text-overflow:ellipsis}.write small{min-height:44px}}
+/* on a phone the goals, the plans and the conversations are three closed buttons in one line, and the rest is for the chat */
+@media(max-width:1000px){.talk{padding-top:68px;min-height:100dvh;grid-template-rows:auto 1fr}.talk aside{background:var(--navy)}.talk .side{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:6px 16px 12px;background:none}
+ .talk .side h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.goals .wide,.write .new{display:none}.goals .short{display:inline}
+ .talk .goals{margin:0;font-size:15px}.talk .goals>summary,.side>.new{padding:7px 14px;border:0;border-radius:99px;background:#ffffff1f;color:#fff;font-size:14px;font-weight:600;line-height:1.4}.talk .goals>summary::before{content:none}
+ .side>.new{display:block;order:-1;pointer-events:auto;background:var(--ball);color:var(--navy)}.talk .goals[open]{order:1;flex-basis:100%}.talk .goals[open]>summary{display:inline-block;margin-bottom:8px;background:#fff;color:var(--navy)}
+ .goals>div:not(.saved){padding:4px 0}.talk .keep{margin:0;flex-basis:100%;font-size:14px}.talk .keep button{padding:0;font-size:inherit}
+ .talk main{min-height:100%}.talk .log{padding-block:18px;gap:14px}.talk .me,.talk .it{font-size:16px}.it summary{color:#4a5876;font-size:14px}.talk .write{padding-block:8px}.write small{min-height:46px;font-size:12px}
+ .fresh .log{justify-content:center}.talk .fresh .it{align-self:center;text-align:center;font-size:21px}.talk .fresh .it p+p{margin-top:4px;color:#4a5876;font-weight:500}.fresh .starts{margin-top:14px}.fresh .starts button,.fresh .starts button:first-child{padding:12px 14px;font-size:14px;font-weight:600;background:#eef3fc}}
 /* club */
 .who{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-style:normal;font-weight:800;font-size:18px;letter-spacing:-.02em;background:var(--ball);color:var(--navy)}
 .who.t1{background:#fff}.who.t2{background:var(--navy);color:#fff}.who.t3{background:#9cc0ff}

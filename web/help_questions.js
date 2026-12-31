@@ -52,7 +52,7 @@ const HELP = {
     { "ask": "What can I ask the coach?", "at": ".starts, .write form",
       "answer": "What to practise, who to play with, or how to beat an opponent. A new conversation starts with some questions to choose from." },
     { "ask": "How do I ask my own question?", "at": ".write form",
-      "answer": "Write it here in your own words, with the name of the player, and choose Send. The answer takes a few seconds." },
+      "answer": "Write it here in your own words, with the name of the player, and choose the arrow to send it. The answer takes a few seconds." },
     { "ask": "How do training goals work?", "at": ".goals",
       "answer": "Ask the coach to save a goal, and it stays here. To delete one, choose Delete and then confirm." },
     { "ask": "What stays here for the next time?", "at": "[data-part], .goals, .keep",

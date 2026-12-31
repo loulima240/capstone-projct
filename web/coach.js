@@ -35,33 +35,33 @@ const question = (q) => {
 };
 
 // A part at the side that opens and closes. We remember what the user chose, because the page is drawn
-// again after each click.
+// again after each click. `short` is its name on a phone, where the three are side by side.
 const parts = {};
 const onDay = (day) => new Date(`${day}T12:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-const part = (key, title, count, body) => `<details class="goals" data-part="${key}" ${(parts[key] ?? !matchMedia("(max-width:1000px)").matches) ? "open" : ""}><summary>${title}${count ? ` (${count})` : ""}</summary>${body}</details>`;
+const part = (key, title, short, count, body) => `<details class="goals" data-part="${key}" ${(parts[key] ?? !matchMedia("(max-width:1000px)").matches) ? "open" : ""}><summary><span class="wide">${title}</span><span class="short">${short}</span>${count ? ` <small>${count}</small>` : ""}</summary>${body}</details>`;
 const plan = (p, off) => `<div><details><summary>${onDay(p.day)}, against ${p.opponents.map(esc).join(" and ")}</summary><p>${esc(p.plan)}</p></details><button data-plan="${p.id}" ${off} aria-label="Delete the plan against ${p.opponents.map(esc).join(" and ")}">Delete</button></div>`;
 const talk = (c, now, off) => `<div class="${c.id === now ? "now" : ""}"><button class="again" data-open="${esc(c.id)}" ${off || (c.id === now ? "disabled" : "")} ${c.id === now ? 'aria-current="true"' : ""}>${esc(c.title)}<small>${onDay(c.day)}</small></button><button data-forget="${esc(c.id)}" ${off} aria-label="Delete the conversation: ${esc(c.title)}">Delete</button></div>`;
 
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
-  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}. ${data.newcomer ? "Ask me about any player: what to practise, who to play with or how to beat them. I can already keep your goals and find you a game, and your own numbers come with your first recorded match." : "Ask me what a player does well, what to practise, who to play with or how to beat an opponent. I can also keep training goals and game plans."}` };
+  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}.\n\n${data.newcomer ? "Ask me about any player: what to practise, who to play with or how to beat them. I can already keep your goals and find you a game, and your own numbers come with your first recorded match." : "What do you want to work on?"}` };
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
   <aside>
-    <div class="side"><h1>Ask <br>the coach</h1>
-      ${part("goals", data.me ? "Your goals" : "Training goals", data.goals.length, data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
+    <div class="side"><h1>Ask <br>the coach</h1>${fresh ? "" : `<button class="new" data-new ${off}>New chat</button>`}
+      ${part("goals", data.me ? "Your goals" : "Training goals", "Goals", data.goals.length, data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
         || `<p>Your first goal starts here. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`)}
-      ${data.signed_in ? part("plans", "Game plans", data.plans.length, data.plans.map((p) => plan(p, off)).join("") || "<p>Ask how to beat someone, then ask the coach to save the plan for the day of the match.</p>")
-        + part("chats", "Conversations", data.chats.length, `<div class="saved">${data.chats.map((c) => talk(c, data.chat, off)).join("")}</div><p>${data.chats.length ? "Only you see your plans and conversations." : "Your conversations are saved here, and only you see them."}</p>`)
+      ${data.signed_in ? part("plans", "Game plans", "Plans", data.plans.length, data.plans.map((p) => plan(p, off)).join("") || "<p>Ask how to beat someone, then ask the coach to save the plan for the day of the match.</p>")
+        + part("chats", "Conversations", "Chats", data.chats.length, `<div class="saved">${data.chats.map((c) => talk(c, data.chat, off)).join("")}</div><p>${data.chats.length ? "Only you see your plans and conversations." : "Your conversations are saved here, and only you see them."}</p>`)
         : `<p class="keep">With an account, your game plans and conversations stay here for the next time. <button data-page="Welcome">Create one</button></p>`}</div></aside>
   <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
-    ${[hello, ...data.messages].map((m) => message(m, data.cartoon)).join("")}
+    ${(fresh ? [hello] : data.messages).map((m) => message(m, data.cartoon)).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}
     ${data.busy ? '<div class="it wait" role="status" aria-label="The coach is looking at the matches"><i></i><i></i><i></i></div>' : ""}
     ${data.questions.map((q, i) => `<div class="ask1">${question(q)}<p>This cannot be undone.</p><button data-yes="${i}">Yes, delete</button><button data-no="${i}">No, keep it</button></div>`).join("")}</div>
    <div class="write">
-    <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask about a player, a pair or a goal"><button class="lime" ${off}>Send</button></form>
-    <p class="as">${fresh ? "" : `<button data-new ${off}>New conversation</button>`}<span>${data.me ? `You are <b>${called(data.me)}</b>` : "Tell the coach which player you are"}${data.account ? "" : ` <button data-page="Profile">${data.me ? "Change" : "Choose"}</button>`}</span></p>
+    <form><input id="pb-ask" autocomplete="off" aria-label="Your question" placeholder="Ask the coach"><button class="lime" aria-label="Send" title="Send" ${off}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16.5v-13M4.5 9 10 3.5 15.5 9"/></svg></button></form>
+    <p class="as">${fresh ? "" : `<button class="new" data-new ${off}>New conversation</button>`}${data.account ? "" : `<span>${data.me ? `You are <b>${called(data.me)}</b>` : "Tell the coach which player you are"} <button data-page="Profile">${data.me ? "Change" : "Choose"}</button></span>`}</p>
     <small>${esc(data.notice)}</small></div></main></section></div>`;
 
   // two pairs play while the user thinks of a question
