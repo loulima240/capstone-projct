@@ -576,7 +576,8 @@ TOOLS = {
                      "Who is free to play with a player, and the open games with a free seat, from the Club "
                      "page. Use it to find a partner or a game on a day. With no day, it uses the times the "
                      "player chose there."),
-    "add_goal": (AddGoal, add_goal, "Save one training goal for a player. Call list_goals first, to see if there is one like it."),
+    "add_goal": (AddGoal, add_goal,
+                 "Save one training goal for a player. Call list_goals first, to see if one is like it."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
     "delete_goal": (DeleteGoal, delete_goal,
                     "Ask the user to delete one saved training goal, by its id. The user answers outside "
