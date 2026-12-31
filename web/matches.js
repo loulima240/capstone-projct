@@ -48,7 +48,7 @@ function render(root, data, on) {
     </div>
     <div class="view seg" role="group" aria-label="On the court">${[...(m.replay.length ? [["replay", "Rallies"]] : []), ["errors", "Errors"], ["winners", "Winners"]].map(([k, t], i) => `<button data-dots="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
     <div class="told" hidden><p aria-live="polite"></p><button class="next" data-step="-1">Previous</button><button class="next" data-step="1">Next point</button><select class="next" aria-label="Go to another game"></select></div>
-    <p class="key"><span><i class="a"></i>${name(0)}, near side</span><span><i class="b"></i>${name(1)}, far side</span></p>
+    <p class="key" aria-live="polite"></p>
     <div class="stats"><div class="in">
       <div class="y"><div><b>${m.points[0]}–${m.points[1]}</b><span>points</span></div></div>
       ${[[m.minutes, "minutes"], [m.rallies, "rallies"], [played, "shots"]].filter(([n]) => n).map(([n, t]) => `<div><div><b>${n}</b><span>${t}</span></div></div>`).join("")}</div></div>
@@ -60,7 +60,7 @@ function render(root, data, on) {
     <div class="wings"></div></div></section>` : `<section class="apart"><div class="in"><h2>The result is in. This match was saved without its shots.</h2></div></section>`}
   ${played && data.ai ? matchReport(data.report) : ""}
 
-  <section class="four" data-in>${m.players.map((p) => `<button class="${p.team === 1 ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
+  <section class="four" data-in>${m.players.map((p) => `<button class="${p.team - 1 === won ? "one" : "two2"}" data-player="${esc(p.name)}"><strong>${called(p.name).replace(" ", "<br>")}</strong>
     <span>${[[p.winners, "winners"], [p.errors, "errors"], [p.shots, "shots"], [(p.metres / 1000).toFixed(1), "km run"]].map(([v, t]) => `<span><b>${v}</b>${t}</span>`).join("")}</span><em>Open the player's page</em></button>`).join("")}</section>
 
   <section class="more"><div class="in"><h2>${data.of ? `Matches of ${called(data.of)}.` : "All the matches."}</h2><div class="list"></div><button class="dark">Show more</button></div></section>${footer()}</div>`;
@@ -88,19 +88,21 @@ function render(root, data, on) {
     const replay = open === "replay";
     $(".told").hidden = !replay;
     $(".key").hidden = replay;
-    real.dots(replay ? [] : m.dots[open].map(([team, x, y]) => { const [px, pz] = mirror([team, x, y]); return [inside(px, 4.8), inside(pz, 9.8), team === 1 ? "ball" : "white"]; }));
+    real.dots(replay ? [] : m.dots[open].map(([team, x, y]) => { const [px, pz] = mirror([team, x, y]); return [inside(px, 4.8), inside(pz, 9.8), team - 1 === won ? "ball" : "white"]; }));
     if (!replay) return real.quiet();
-    real.play(m.replay.map((r) => ({ ...r, shots: r.shots.map(([who, type, x, y]) => [who, type, ...mirror([who < 2 ? 1 : 2, x, y])]) })), { names: people4.map((p) => people[p] || p), tell: tellRally });
+    real.play(m.replay.map((r) => ({ ...r, shots: r.shots.map(([who, type, x, y]) => [who, type, ...mirror([who < 2 ? 1 : 2, x, y])]) })), { names: people4.map((p) => people[p] || p), tell: tellRally, yellow: won });
   };
   const dots = (key) => {
     press("[data-dots]", all("[data-dots]").find((b) => b.dataset.dots === key));
     open = key;
     if (real) onReal();
     if (key === "replay") return;
+    // the winners are yellow, as in the result at the top
+    $(".key").innerHTML = [0, 1].map((t) => { const n = (key === "errors" ? errors : winners)[t]; return `<span><i class="${t === won ? "a" : "b"}"></i><span><b>${n} ${n === 1 ? key.slice(0, -1) : key}</b> by ${name(t)}</span></span>`; }).join("");
     // we turn the far team around
     $(".dots").innerHTML = m.dots[key].map(([team, x, y]) => {
       const near = team === 1, px = Math.min(98, Math.max(2, 50 + (near ? x : -x) * 10)), py = Math.min(99, Math.max(1, 50 + (near ? y : -y) * 5));
-      return `<i class="${near ? "a" : "b"}" style="left:${px}%;top:${py}%"></i>`;
+      return `<i class="${team - 1 === won ? "a" : "b"}" style="left:${px}%;top:${py}%"></i>`;
     }).join("");
   };
   all("[data-dots]").forEach((b) => b.onclick = () => dots(b.dataset.dots));
