@@ -23,7 +23,9 @@ else:  # also players with only results from photos, or who joined the Club
     names = players + sorted({*listed["new_players"], *club_page.members()})
 me = st.session_state.get("me")
 draw.full_window()
-profile = profile_page.page_data(me, recorded=me in players) if account or me in names else None
+profile = None
+if account or me in names:
+    profile = profile_page.page_data(me, visitor.goals(), recorded=me in players)
 result = draw.draw("profile", {"names": names, "me": profile, "email": account and account["email"],
                                "points": points.balance(account["player"]) if account else None,
                                "look": (account or {}).get("look", points.FIRST_LOOK),

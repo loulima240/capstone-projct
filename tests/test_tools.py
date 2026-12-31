@@ -322,3 +322,13 @@ def test_game_plans_need_an_account(name, arguments):
 def test_a_wrong_game_plan_is_not_saved(change, problem):
     assert problem in plan_as("P1", "save_game_plan", {**PLAN, **change})["error"]
     assert store.make_plans().all("P1") == []
+
+def test_with_an_account_the_goals_of_others_are_private():
+    run("add_goal", {"player": "P2", "goal": "More lobs"})
+    own = store.OwnGoals("P1")
+    refused = tools.run_tool("add_goal", {"player": "P2", "goal": "Smash"}, None, "P1", own)
+    assert "only has their own goals" in refused["error"]
+    assert "saved" in tools.run_tool("add_goal", {"player": "P1", "goal": "Smash"}, None, "P1", own)
+    listed = tools.run_tool("list_goals", {"player": "P2"}, None, "P1", own)
+    assert listed["goals"] == [] and "private" in listed["note"]
+    assert "No goal has id 1" in tools.run_tool("delete_goal", {"id": 1}, lambda q: True, "P1", own)["error"]

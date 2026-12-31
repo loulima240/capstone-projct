@@ -25,14 +25,14 @@ account = visitor.account()
 owner = account["player"] if account else None  # not the player chosen in Profile without an account
 if chat["owner"] not in (None, owner):  # somebody else is here now, and this conversation is not theirs
     st.session_state.chat = chat = coach_page.new_chat(llm.ClaudeModel(tools.DECLARATIONS))
-chat["owner"] = owner
+chat["owner"], chat["goals"] = owner, visitor.goals()
 me = st.session_state.get("me")  # the player the user chose in Profile
 newcomer = bool(me) and me not in names.NAMES
 
 draw.full_window()
 result = draw.draw("coach", {
     "me": me,
-    "goals": [goal for goal in store.make_goals().all_goals() if me in (None, goal["player"])],
+    "goals": [goal for goal in chat["goals"].all_goals() if me in (None, goal["player"])],
     "plans": tools.run_tool("list_game_plans", {}, None, owner).get("plans", []) if owner else [],
     "chats": coach_page.saved_chats(owner), "chat": chat["id"], "signed_in": owner is not None,
     "messages": chat["messages"],

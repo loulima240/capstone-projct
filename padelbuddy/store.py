@@ -84,6 +84,19 @@ class FileGoals(JsonFile):
         self.write({**data, "goals": goals})
 
 
+class VisitGoals(FileGoals):
+    """The goals of somebody without an account. They are only in memory, so they go when the visit ends."""
+
+    def __init__(self):
+        self.data = copy.deepcopy(self.EMPTY)
+
+    def read(self):
+        return copy.deepcopy(self.data)
+
+    def write(self, data):
+        self.data = data
+
+
 class MongoGoals:
     """The training goals in the goals collection, with ids from a counter in the ids collection."""
 
@@ -816,3 +829,24 @@ def make_results():
 
 def make_goals():
     return MongoGoals(database()) if config.MONGODB_URI else FileGoals()
+
+
+class OwnGoals:
+    """The goals of one player, for the person who is signed in. The goals of the others are not found, so
+    nobody can read or delete them."""
+
+    def __init__(self, player):
+        self.player, self.goals = player, make_goals()
+
+    def all_goals(self):
+        return [goal for goal in self.goals.all_goals() if goal["player"] == self.player]
+
+    def get_goal(self, goal_id):
+        return next((goal for goal in self.all_goals() if goal["id"] == goal_id), None)
+
+    def add_goal(self, fields):
+        return self.goals.add_goal({**fields, "player": self.player})
+
+    def delete_goal(self, goal_id):
+        if self.get_goal(goal_id):
+            self.goals.delete_goal(goal_id)

@@ -137,15 +137,17 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **Purpose:** save one training goal for a player. One with only results from photos is told to create an account.
 - **Parameters:** `player`, `goal` (one short sentence).
 - **Returns:** `saved`: `{id, player, goal, date}`.
-- **Fails with:** an unknown player, an empty goal, or one of more than 20000 letters: nothing saved. A new player with an
+- **Fails with:** a player who is not the one signed in, an unknown player, an empty goal, or one of more than 20000 letters: nothing saved. A new player with an
   account counts as known. A failed write: the error says the file may or may not have changed, so the agent
   calls `list_goals` before trying again.
 
 ## list_goals
 
-- **Purpose:** the saved goals, to show them or to find an id.
+- **Purpose:** the saved goals, to show them or to find an id. In the app, only those of the person who is signed in, or
+  of this visit.
 - **Parameters:** `player` (optional).
-- **Returns:** `player`: the name, when one was asked for; `goals`: a list of `{id, player, goal, date}`.
+- **Returns:** `player`: the name, when one was asked for; `goals`: a list of `{id, player, goal, date}`; `note`: whose goals
+  they are, without an account or when the player asked for is somebody else.
 - **Fails with:** a broken `goals.json`: the error says to fix or delete the file.
 
 ## delete_goal

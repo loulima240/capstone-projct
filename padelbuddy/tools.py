@@ -348,7 +348,11 @@ def pair_results(args):
     }
 
 
-def add_goal(args):
+def add_goal(args, owner, goals):
+    if owner and args.player != owner:
+        tracing.tool_failed("not_allowed")
+        return {"error": f"Nothing was saved: each person only has their own goals, and the user is "
+                         f"{names.name(owner)}."}
     new = args.player in club_page.members()  # has an account, but no recorded games yet
     if not new and (error := unknown_player(args.player)):
         if args.player in {row["player"] for row in store.make_results().all_results()}:  # only from photos
@@ -361,15 +365,20 @@ def add_goal(args):
                          "Write it in one short sentence."}
     # The ids come from a counter and are never used twice, so repeating a delete can't remove a newer
     # goal.
-    row = store.make_goals().add_goal({"player": args.player, "goal": args.goal,
-                                       "date": str(datetime.date.today())})
+    row = goals.add_goal({"player": args.player, "goal": args.goal, "date": str(datetime.date.today())})
     return {"saved": named([row])[0]}
 
 
-def list_goals(args):
-    rows = [g for g in store.make_goals().all_goals() if args.player is None or g["player"] == args.player]
+def list_goals(args, owner, goals):
+    rows = [g for g in goals.all_goals() if args.player is None or g["player"] == args.player]
     # The name is also here because the list can be empty, and the coach uses it in the answer.
-    return {"player": names.name(args.player) if args.player else None, "goals": named(rows)}
+    result = {"player": names.name(args.player) if args.player else None, "goals": named(rows)}
+    if owner and args.player not in (None, owner):  # or the coach would say that this player has no goals
+        result["note"] = "The goals of other players are private. Only the user's own can be read."
+    elif isinstance(goals, store.VisitGoals):
+        result["note"] = ("The user is not signed in, so these are only the goals saved in this visit. They "
+                          "go when it ends. With an account they stay. The goals of others are private.")
+    return result
 
 
 def signed_out():
@@ -477,8 +486,7 @@ def not_approved(question, confirm, kept):
     return None
 
 
-def delete_goal(args, confirm):
-    goals = store.make_goals()
+def delete_goal(args, confirm, goals):
     row = goals.get_goal(args.id)
     if row is None:
         tracing.tool_failed("not_found")
@@ -604,7 +612,11 @@ TOOLS = {
 # Tools that delete something the user has. They receive confirm() and only continue with a yes.
 ASK_FIRST = {"delete_goal", "delete_game_plan", "delete_results"}
 # These only read or change what belongs to the player who is signed in, so they also receive the owner.
-OWN_ONLY = {"save_game_plan", "list_game_plans", "delete_game_plan", "delete_results"}
+OWN_ONLY = {"add_goal", "list_goals", "save_game_plan", "list_game_plans", "delete_game_plan",
+            "delete_results"}
+
+# These also receive the goals that this person can read and change.
+GOALS = {"add_goal", "list_goals", "delete_goal"}
 
 DECLARATIONS = [
     {"type": "function", "name": name, "description": description, "parameters": model.model_json_schema()}
@@ -612,10 +624,11 @@ DECLARATIONS = [
 ]
 
 
-def run_tool(name, arguments, confirm, owner=None):
+def run_tool(name, arguments, confirm, owner=None, goals=None):
     """Runs one call that the model asked for. If something fails, the error is returned as a result and
-    nothing is raised. owner is the player of the account that is signed in, given by the page, or
-    None."""
+    nothing is raised. owner is the player of the account that is signed in, given by the page, or None.
+    goals is where the goals of this person are, also given by the page. The terminal has no accounts, so it
+    uses all the goals."""
     if name not in TOOLS:
         tracing.tool_failed("unknown_tool")
         return {"error": f"There is no tool called {name}. The tools are: {', '.join(TOOLS)}."}
@@ -631,6 +644,8 @@ def run_tool(name, arguments, confirm, owner=None):
         extra = [confirm] if name in ASK_FIRST else []
         if name in OWN_ONLY:
             extra.append(owner)
+        if name in GOALS:
+            extra.append(goals or store.make_goals())
         result = function(args, *extra)
     except Exception as error:
         tracing.tool_failed(type(error).__name__)

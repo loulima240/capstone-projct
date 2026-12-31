@@ -370,8 +370,10 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
   person can delete the account in Profile.
 - **Accounts protect what is written in Club, and the saved results.** A result can be corrected or deleted only by its
   player, signed in, or by who saved it, in the same visit. A correction by the player also changes the copies of the
-  other players of that match. Everyone who opens the app can read the goals and the results, and delete the goals,
-  with or without an account. This is enough for a demonstration. Real users would need goals of their own.
+  other players of that match. Everyone who opens the app can read the results.
+- **Goals are private.** The page gives the tools `OwnGoals`, which only finds the goals of the player who is signed in.
+  Without an account it gives `VisitGoals`, which is only in memory, so a visitor can try the goals and they go when
+  the visit ends. The terminal has no accounts, and there the goals are all together.
 - **Game plans and conversations are private.** They need an account, and `store.py` asks for the player in every read and
   every delete. The player comes from the account, never from the model or from the browser. We, who run the database,
   could read them there, as with everything the app saves.

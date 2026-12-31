@@ -81,7 +81,7 @@ function render(root, data, on) {
         || `<p>Your first goal starts here. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`)}
       ${data.signed_in ? part("plans", "Game plans", "Plans", data.plans.length, data.plans.map((p) => plan(p, off)).join("") || "<p>Ask how to beat someone, then ask the coach to save the plan for the day of the match.</p>")
         + part("chats", "Conversations", "Chats", data.chats.length, `<div class="saved">${data.chats.map((c) => talk(c, data.chat, off)).join("")}</div><p>${data.chats.length ? "Only you see your plans and conversations." : "Your conversations are saved here, and only you see them."}</p>`)
-        : `<p class="keep">With an account, your game plans and conversations stay here for the next time. <button data-page="Welcome">Create one</button></p>`}</div></aside>
+        : `<p class="keep">With an account, your goals, game plans and conversations stay here for the next time. <button data-page="Welcome">Create one</button></p>`}</div></aside>
   <main class="${fresh ? "fresh" : ""}"><div class="log" aria-live="polite">
     ${(fresh ? [hello] : data.messages).map((m) => message(m, data.cartoon)).join("")}
     ${fresh ? `<div class="starts">${data.hints.map((h) => `<button data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>` : ""}

@@ -70,3 +70,19 @@ def test_the_mongodb_store():
     finally:
         for name in ("goals", "plans", "chats", "ids"):
             db[name].drop()
+
+def test_a_signed_in_player_only_finds_their_own_goals(offline):
+    everyone = store.make_goals()
+    mine, other = [everyone.add_goal({"player": player, "goal": "Lobs"}) for player in ("P07", "P01")]
+    own = store.OwnGoals("P07")
+    own.delete_goal(other["id"])
+    assert own.all_goals() == [mine] and own.get_goal(other["id"]) is None
+    assert everyone.all_goals() == [mine, other]
+    own.delete_goal(mine["id"])
+    assert everyone.all_goals() == [other]
+
+def test_the_goals_of_a_visit_are_never_saved(offline):
+    visit = store.VisitGoals()
+    check_the_four_operations(visit)
+    visit.add_goal({"player": "P1", "goal": "More lobs"})
+    assert store.make_goals().all_goals() == store.VisitGoals().all_goals() == []

@@ -148,6 +148,16 @@ def join(action):
     return None
 
 
+def goals():
+    """Returns the goals this person can read and change, which are their own. Without an account, they are
+    the ones of this visit."""
+    if known := st.session_state.get("account"):
+        return store.OwnGoals(known["player"])
+    if st.session_state.get("visit_goals") is None:
+        st.session_state.visit_goals = store.VisitGoals()
+    return st.session_state.visit_goals
+
+
 def leave():
     if known := st.session_state.get("account"):
         store.make_friends().forget(known["player"])
@@ -155,6 +165,7 @@ def leave():
     if token := st.session_state.get("token"):
         accounts.sign_out(token)
     st.session_state.account, st.session_state.waiting, st.session_state.token = None, None, ""
+    st.session_state.visit_goals = None
     become(None, recorded=False)
     if st.user.get("is_logged_in"):
         st.logout()
