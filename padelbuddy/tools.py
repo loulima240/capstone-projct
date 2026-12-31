@@ -376,6 +376,8 @@ def list_results(args):
     if not rows:
         return no_results(args.player, saved)
     won = sum(r["won"] for r in rows)
+    # The type (tournament, league or match) is only for the Results page.
+    rows = [{name: value for name, value in r.items() if name != "type"} for r in rows]
     return {"player": names.name(args.player), "results": rows, "won": won, "lost": len(rows) - won,
             "note": "From photos or games in the Club: scores only, not in the games data."}
 
