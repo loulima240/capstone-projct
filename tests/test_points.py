@@ -123,6 +123,16 @@ def test_the_points_follow_the_account_and_go_with_it(ana):
     accounts.delete(account)
     assert "P07" not in (config.DATA_DIR / "points.json").read_text(encoding="utf-8")
 
+def test_the_window_in_the_corner_says_what_changed(ana):
+    before = points.rows("Ana Silva")
+    assert points.news("Ana Silva", before) is None
+    club_page.act("Ana Silva", GAME)
+    assert points.news("Ana Silva", before) == {"change": points.OPEN, "why": "Opened a game", "balance": 20}
+    before = points.rows("Ana Silva")
+    club_page.act("Ana Silva", {"do": "cancel", "id": last_game()})
+    assert points.news("Ana Silva", before) == {
+        "change": -points.OPEN, "why": "The points of that game went back", "balance": 0}
+
 class Sent(dict):
     """What the browser sends, as draw() returns it."""
     __getattr__ = dict.get
@@ -131,7 +141,7 @@ def test_the_tours_that_the_browser_sends_count_only_with_an_account(ana, monkey
     tab = open_tab(ana, monkeypatch)
     tab["club"] = Sent(toured="Club Coach")
     visitor.toured("club")
-    assert points.balance("Ana Silva") == 20 and tab.won["text"] == "+20 points"
+    assert points.balance("Ana Silva") == 20 and tab.won["change"] == 20
     tab.won = tab.account = None
     visitor.toured("club")
     assert tab.won is None

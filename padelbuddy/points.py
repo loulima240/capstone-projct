@@ -34,6 +34,10 @@ def today():
     return str(datetime.datetime.now(ZoneInfo("Europe/Lisbon")).date())
 
 
+def rows(player):
+    return store.make_points().rows(player)
+
+
 def balance(player):
     return sum(row["points"] for row in store.make_points().rows(player))
 
@@ -113,6 +117,18 @@ def wear(account, look):
 
 
 # ---------------------------------------------------------------- the page
+
+def news(player, before):
+    """Returns what the small window in the corner says after the player did something, or None if their
+    points are the same. `before` has the player's rows from before that."""
+    now = rows(player)
+    change = sum(row["points"] for row in now) - sum(row["points"] for row in before)
+    if not change:
+        return None
+    new = [in_words(row["what"]) for row in now if row not in before]
+    return {"change": change, "why": ", ".join(new) or "The points of that game went back",
+            "balance": max(0, balance(player))}
+
 
 def in_words(what):
     """'tour Club' -> 'Tour of Club', for the list of what the player did."""
