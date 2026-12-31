@@ -7,9 +7,9 @@ from functools import cache
 
 from web import draw
 
-# The partners of the project, each with a name, a logo (a .png or .webp in web/about/) and a site. The page
-# only shows this part if the list is not empty. `symbol` is for a logo without the name, which we write next
-# to it.
+# The two partners of the project, each with a name, a logo (a .png or .webp in web/about/) and a site. The
+# band in web/style.css is drawn for two. The first logo keeps its colours and the second one is shown in
+# white. `symbol` is for a logo without the name, which we write next to it.
 PARTNERS = [{"name": "MatchlyticsAI", "logo": "matchlytics.webp", "site": "https://matchlytics.ai"},
             {"name": "TiePlayer", "logo": "tieplayer.webp", "site": "https://www.tiesports.com/tieplayer",
              "symbol": True}]

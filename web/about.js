@@ -35,10 +35,9 @@ const RALLY = [{ winner: true, shots: [[1, "serve", -1.8, 7.6], [3, "forehand", 
 
 const three = (parts) => parts.map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("");
 
-// The logos move to the left and come back on the right. They are drawn 8 times, enough for a wide screen, and
-// style.css moves them by half of that, so the end looks like the start. Only the first time is read out loud.
-const logos = (partners) => Array.from({ length: 8 }, (_, i) => partners.map((p) =>
-  `<a href="${esc(p.site)}" target="_blank" rel="noopener" ${i ? 'aria-hidden="true" tabindex="-1"' : ""}><img src="${p.logo}" alt="${p.symbol ? "" : esc(p.name)}">${p.symbol ? `<b>${esc(p.name)}</b>` : ""}</a>`).join("")).join("");
+// Each logo opens the site of the partner. A logo without the name has it written next to it.
+const logos = (partners) => partners.map((p) =>
+  `<a href="${esc(p.site)}" target="_blank" rel="noopener"><img src="${p.logo}" alt="${p.symbol ? "" : esc(p.name)}">${p.symbol ? `<b>${esc(p.name)}</b>` : ""}</a>`).join("");
 
 function render(root, data) {
   root.innerHTML = `<div class="pb about1"><section class="hero home">${menu("About")}
@@ -47,7 +46,7 @@ function render(root, data) {
       <div class="go"><button class="lime" data-start>How to start</button><button class="next" data-team>Who we are</button></div></div>
     ${court3d()}</section>
   ${data.partners.length ? `<section class="helpers"><h2>In partnership with</h2>
-    <div class="belt"><div>${logos(data.partners)}</div></div></section>` : ""}
+    <div class="logos">${logos(data.partners)}</div></section>` : ""}
   <section class="lines"><div class="in" data-in><h2>Three questions after every match.</h2>
     <div class="withapp turning"><div><div class="whys" aria-live="off">${three(WHY)}</div>
       <div class="pips" role="group" aria-label="The three questions">${WHY.map(([title]) => `<button aria-label="${title}"><i></i></button>`).join("")}</div></div>
