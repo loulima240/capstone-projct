@@ -337,8 +337,8 @@
 .talk{padding-top:70px}.talk aside{isolation:isolate}.side{z-index:3;pointer-events:none;background:linear-gradient(#1456c400,#1456c4 34%)}.goals button{pointer-events:auto}
 .side{margin-top:auto;padding:32px 28px 24px}.side h1{font-size:clamp(36px,3.5vw,64px)}
 .side h3{margin-top:24px;font-size:18px}
-.goals{margin-top:8px;font-size:16px}.goals>div:not(.saved){display:flex;gap:16px;justify-content:space-between;align-items:baseline;border-top:1.5px solid #ffffff80;padding:8px 0}
-.goals>div>button{flex:none}.goals>div:not(.saved)>button{padding-right:0}
+.goals{margin-top:8px;font-size:16px}.goals .inside>div:not(.saved){display:flex;gap:16px;justify-content:space-between;align-items:baseline;border-top:1.5px solid #ffffff80;padding:8px 0}
+.goals .inside>div>button{flex:none}.goals .inside>div:not(.saved)>button{padding-right:0}
 .goals button,.cards button{background:none;border:0;padding:6px 14px 6px 0;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 .goals>summary,.goals details>summary{cursor:pointer;pointer-events:auto;list-style:none;padding:6px 0}.goals summary::-webkit-details-marker{display:none}
 .goals>summary{font-size:18px;font-weight:800}.goals details{flex:1;min-width:0}.goals details p{margin:4px 0 8px;white-space:pre-line}.goals .saved{max-height:min(280px,34vh);overflow:auto;pointer-events:auto}
@@ -362,6 +362,10 @@
 .pb .out figcaption p{font-size:inherit;line-height:1.4;margin:0}.out figcaption{padding:10px 20px 14px;font-size:15px;line-height:1.4}@media(max-width:700px){.out{grid-template-columns:1fr}}.out q{font-style:italic;color:var(--ball);font-weight:700}.out b{display:block;font-size:20px;font-stretch:115%;line-height:1.2;margin:4px 0 6px}
 .wait{display:flex;gap:8px;padding:10px 0}.wait i{width:13px;height:13px;border-radius:50%;background:var(--court);animation:hop .6s ease-in-out infinite alternate}.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
 @keyframes hop{to{transform:translateY(-10px)}}
+/* the racket goes up a little each time the ball comes down on it */
+.think svg{display:block;width:54px;height:auto;overflow:visible}.think .ball{transform:translateY(-14px);transform-origin:34px 52px;animation:touch .5s cubic-bezier(.2,.6,.45,1) infinite alternate}.think .bat{animation:bat 1s ease-out infinite}
+@keyframes touch{from{transform:scale(1.12,.86)}12%{transform:translateY(-6px)}to{transform:translateY(-29px) rotate(8deg)}}
+@keyframes bat{0%{transform:translateY(-3px)}25%,80%{transform:translateY(2px)}100%{transform:translateY(-3px)}}
 .chart{margin-top:18px;background:var(--navy);color:#fff;border-radius:14px;padding:18px 22px}
 .chart div{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:14px;align-items:center;padding:7px 0;font-size:16px}
 .chart i{height:12px}.chart u{display:block;height:100%;background:#5b8df0;border-radius:9px}.chart .hot u{background:var(--ball)}.chart b{text-align:right}
@@ -478,19 +482,19 @@
 .face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 calc(var(--shine,30%) - 22%),#ffffff38 var(--shine,30%),#fff0 calc(var(--shine,30%) + 22%));pointer-events:none}
 @media(max-width:1000px){.starts{gap:10px}.starts button{padding:14px 16px}.dropin,.youin{margin-top:60px}.talk{padding-top:64px}.side{padding-top:60px}}
 /* on a phone the goals, the plans and the conversations are three closed buttons in one line, and the rest is for the chat */
-@media(max-width:1000px){.talk{padding-top:68px;min-height:100dvh;grid-template-rows:auto 1fr}.talk aside{background:#fff;color:var(--navy)}.talk .side{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:12px 16px 4px;background:none}
+@media(max-width:1000px){.talk{display:flex;flex-direction:column;padding-top:68px;min-height:100dvh}.talk aside{position:sticky;top:68px;z-index:5;background:#fff;color:var(--navy);transition:transform .25s,visibility .25s}.talk aside.away{transform:translateY(-100%);visibility:hidden}.talk .side{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:12px 16px 8px;background:#fff}.talk aside:has([data-part][open])::after{content:"";position:fixed;inset:0;z-index:-1;background:#07142e80;animation:pb-in .2s}
  .talk .side h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.side .wide{display:none}.side .short{display:inline}
  .talk .goals{margin:0;font-size:15px}.talk .goals>summary,.side>.new{padding:7px 14px;border:0;border-radius:99px;background:#eef3fc;color:var(--navy);font-size:14px;font-weight:600;line-height:1.4}.talk .goals>summary::before{content:none}
- .side>.new{display:block;order:-1;pointer-events:auto;background:var(--ball);color:var(--navy)}.talk .goals[open]{order:1;flex-basis:100%}.talk .goals[open]>summary{display:inline-block;margin-bottom:8px;background:var(--navy);color:#fff}.goals>div:not(.saved),.goals .saved>div{border-color:#d9e1f0}.talk .keep button{color:var(--court)}
- .goals>div:not(.saved){padding:4px 0}.talk .keep{margin:0;flex-basis:100%;font-size:14px}.talk .keep button{padding:0;font-size:inherit}
- .talk main{min-height:100%}.talk .log{padding-block:18px;gap:14px}.talk .me,.talk .it{font-size:16px}.talk .me{background:#eef3fc;border-radius:20px;font-weight:500}.it summary{color:#4a5876;font-size:14px}.talk .write{padding-block:8px}.write small{min-height:46px;font-size:12px}
+ .side>.new{display:block;order:-1;pointer-events:auto;background:var(--ball);color:var(--navy)}.talk .goals[open]>summary{background:var(--navy);color:#fff}.goals>.inside{position:absolute;inset:100% 0 auto;max-height:55dvh;overflow:auto;overscroll-behavior:contain;padding:4px 16px 12px;background:#fff;border-radius:0 0 20px 20px;pointer-events:auto}.goals .inside>:first-child,.goals .saved>:first-child{border-top:0}.goals .inside>div:not(.saved),.goals .saved>div{border-color:#d9e1f0}.talk .keep button{color:var(--court)}
+ .goals .inside>div:not(.saved){padding:4px 0}.talk .keep{margin:0;flex-basis:100%;font-size:14px}.talk .keep button{padding:0;font-size:inherit}
+ .talking .keep{display:none}.talk main{flex:1}.talk .log{padding-block:18px;gap:14px}.talk .me,.talk .it{font-size:16px}.talk .me{background:#eef3fc;border-radius:20px;font-weight:500}.it summary{color:#4a5876;font-size:14px}.talk .write{padding-block:8px;box-shadow:0 16px #fff}.write small{min-height:46px;font-size:12px}
  .fresh .log{justify-content:center}.talk .fresh .it{align-self:center;text-align:center;font-size:21px}.talk .fresh .it p+p{max-width:19em;margin:8px auto 0;color:#4a5876;font-size:16px;font-weight:400;letter-spacing:0;line-height:1.45}.fresh .starts{margin-top:14px}.fresh .starts button,.fresh .starts button:first-child{padding:12px 14px;font-size:14px;font-weight:600;background:#eef3fc}}
 /* On a computer the Coach has a blue column with what is saved. A new conversation starts in the middle, with
    the ready-made questions under the box. */
 @media(min-width:1001px){.talk{grid-template-columns:300px minmax(0,1fr)}
  .talk .side{margin:0;padding:22px 18px 24px;background:none}.talk .side h1{font-size:20px;letter-spacing:-.02em!important}.talk .side h1 br{display:none}
  .side>.new{display:block;width:100%;margin-top:14px;padding:10px 16px;border:0;border-radius:99px;background:var(--ball);color:var(--navy);font-size:15px;font-weight:700;pointer-events:auto}
- .talk .goals{margin-top:14px;font-size:14px;line-height:1.4}.talk .goals>summary{font-size:15px;font-weight:700}.goals>div:not(.saved),.goals .saved>div{gap:12px;padding:6px 0;border-color:#ffffff59}
+ .talk .goals{margin-top:14px;font-size:14px;line-height:1.4}.talk .goals>summary{font-size:15px;font-weight:700}.goals .inside>div:not(.saved),.goals .saved>div{gap:12px;padding:6px 0;border-color:#ffffff59}
  .talk .goals button{font-size:14px}.goals div>button:not(.again){padding:2px 0}.talk .keep{font-size:14px}.talk .keep button{font-size:inherit}
  .talk .log,.talk .write{padding-inline:max(32px,(100% - 760px)/2)}.talk .me{background:#eef3fc;border-radius:20px;font-weight:500}.talk .it{max-width:none}
  .talk main.fresh{justify-content:center;overflow:auto}.fresh .log{display:contents}.talk .fresh .it{order:1;margin:0;max-width:none;padding-inline:32px;text-align:center}.talk .fresh .it p+p{max-width:36em;margin-inline:auto}
