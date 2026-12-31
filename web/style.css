@@ -704,4 +704,4 @@
 /* Streamlit Cloud puts its badge over the bottom right corner of the site, 46px high and 117px wide, so what stays at the bottom keeps clear of it */
 .write small{padding-right:117px}.pb.won{bottom:62px}
 @media(max-width:1000px){.start footer{padding-bottom:58px}}
-@media(max-width:700px){.toast,.pb.won{bottom:62px}.helpbox,.report,.sheet{padding-bottom:62px}}
+@media(max-width:700px){.toast,.pb.won{bottom:62px}.helpbox:not(:has(.steps)),.report,.sheet{padding-bottom:62px}}
