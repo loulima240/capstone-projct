@@ -456,6 +456,7 @@
 .people strong{font-size:clamp(32px,3.5vw,50px);font-stretch:125%;font-weight:900;letter-spacing:-.07em;line-height:.95}.people span{font-size:19px}.people b{font-size:clamp(20px,2.1vw,30px);font-stretch:120%;font-weight:800;letter-spacing:-.04em}.people small{font-size:16px;font-weight:400;font-stretch:100%;letter-spacing:0}
 
 .it .item{padding-left:20px;position:relative}.it .item+.item{margin-top:4px}.it .item::before{content:"";position:absolute;left:4px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--court)}
+.it .num{padding-left:24px;text-indent:-24px}.it .num::before{display:none}
 .chart h4{font-size:15px;font-weight:600;margin-bottom:8px}.coach button:disabled{opacity:.45;cursor:default}.goals div p b{font-weight:800}
 .pdf{aspect-ratio:4/3;display:grid;place-items:center;font-weight:700;overflow-wrap:anywhere;text-align:center}
 .ask1 ul{margin:14px 0 12px;padding-left:20px;max-height:240px;overflow:auto;font-size:16px;line-height:1.5}

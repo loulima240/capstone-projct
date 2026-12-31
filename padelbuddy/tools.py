@@ -71,7 +71,7 @@ class PairResults(BaseModel):
 class AddGoal(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name")
     goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
-        description="What to practise, in one short sentence")
+        description="What to practise, in one short sentence, in the language the user wrote in")
 
 
 class ListGoals(BaseModel):
@@ -584,7 +584,8 @@ TOOLS = {
                      "Who is free to play with a player, and the open games with a free seat, from the Club "
                      "page. Use it to find a partner or a game on a day. With no day, it uses the times the "
                      "player chose there."),
-    "add_goal": (AddGoal, add_goal, "Save one training goal for a player."),
+    "add_goal": (AddGoal, add_goal,
+                 "Save one training goal for a player. Call list_goals first, to see if one is like it."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
     "delete_goal": (DeleteGoal, delete_goal,
                     "Ask the user to delete one saved training goal, by its id. The user answers outside "
