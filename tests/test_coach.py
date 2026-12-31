@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 from padelbuddy import coach_page, config, llm, names, store
 from padelbuddy.llm import Call, Reply
-from web import draw
+from web import draw, visitor
 
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "coach.py")
 ANA = {"email": "ana@mail.pt", "name": "Ana", "player": "Ana", "password": None}
@@ -218,3 +218,92 @@ def test_the_first_questions_name_no_other_player(monkeypatch, me):
     hints = " ".join(sent[-1]["hints"])
     assert hints
     assert [code for code, name in names.NAMES.items() if name in hints] == ([me] if me == "P52" else [])
+
+def talked(chat, model, owner, *questions):
+    """Asks the questions as the owner, and takes the same steps as the page."""
+    chat["owner"] = owner
+    for number, question in enumerate(questions):
+        model.replies.append(Reply(f"r{number}", f"The answer to question {number}.", [], "completed"))
+        coach_page.take(chat, question)
+        coach_page.send(chat, chat["waiting"])
+    chat["waiting"] = None
+
+def test_a_conversation_is_saved_only_with_an_account(chat, model):
+    talked(chat, model, None, "Hello")
+    assert store.make_chats().read()["rows"] == []
+    talked(chat, model, "P07", "How can I beat P12?")
+    [saved] = coach_page.saved_chats("P07")
+    assert (saved["id"], saved["title"]) == (chat["id"], "Hello")  # the title is the first question
+    assert coach_page.saved_chats("P12") == coach_page.saved_chats(None) == []
+
+def test_the_newest_conversation_comes_first(model, monkeypatch):
+    first, second = coach_page.new_chat(model), coach_page.new_chat(model)
+    for hour, chat in enumerate((first, second, first)):
+        monkeypatch.setattr(coach_page.accounts, "now", lambda hour=hour: f"2026-12-31 1{hour}:00")
+        talked(chat, model, "P07", "Hello")
+    assert [row["id"] for row in coach_page.saved_chats("P07")] == [first["id"], second["id"]]
+
+def test_an_old_conversation_opens_whole_but_the_model_gets_only_the_end(chat, model):
+    talked(chat, model, "P07", *[f"Question {number}" for number in range(15)])
+    again = coach_page.open_chat(model, chat["id"], "P07")
+    assert again["messages"] == chat["messages"] and len(again["messages"]) == 30
+    kind, sent = model.sent[-1]
+    assert kind == "saved" and len(sent) == coach_page.KEEP
+    assert sent[0] == ("user", "<message>Question 5</message>")
+    assert sent[-1] == ("assistant", "The answer to question 14.")
+
+def test_nobody_opens_the_conversation_of_another_player(chat, model):
+    talked(chat, model, "P07", "Hello")
+    assert coach_page.open_chat(model, chat["id"], "P12") is None
+
+def test_the_delete_next_to_a_game_plan_waits_for_the_yes(chat):
+    plan = {"player": "P07", "opponents": ["P12"], "day": "2099-01-02", "plan": "Lob more."}
+    row = store.make_plans().add(plan)
+    chat["owner"] = "P07"
+    coach_page.ask_to_delete(chat, row["id"], "delete_game_plan")
+    [question] = chat["questions"]
+    assert question.startswith("Delete the plan for 2099-01-02") and len(store.make_plans().all("P07")) == 1
+    coach_page.answer(chat, question, yes=True)
+    assert store.make_plans().all("P07") == []
+    assert chat["messages"][-1]["content"] == "The game plan was deleted."
+
+@pytest.fixture
+def page(monkeypatch):
+    """Opens the page as somebody, and clicks: page(account, {"do": ...}) returns the page after it."""
+    app = AppTest.from_file(PAGE, default_timeout=30)
+
+    def run(account, *clicks):
+        clicks, sent = list(clicks), []
+
+        def draw_page(name, data, **_):
+            sent.append(data)
+            return SimpleNamespace(act=clicks.pop(0) if clicks else None)
+
+        monkeypatch.setattr(draw, "draw", draw_page)
+        monkeypatch.setattr(visitor, "account", lambda: account)
+        app.run()
+        assert not app.exception
+        return sent[-1]
+
+    return run
+
+def test_a_saved_conversation_is_opened_and_deleted_on_the_page(chat, model, page):
+    talked(chat, model, "Ana", "Hello")
+    assert page(ANA)["messages"] == []
+    data = page(ANA, {"do": "open", "id": chat["id"]})
+    assert data["chat"] == chat["id"] and len(data["messages"]) == 2
+    data = page(ANA, {"do": "forget", "id": chat["id"]})
+    assert data["chats"] == data["messages"] == []
+
+def test_the_page_never_opens_or_deletes_what_belongs_to_somebody_else(chat, model, page):
+    talked(chat, model, "Rui", "Hello")
+    for account in (ANA, None):
+        data = page(account, {"do": "open", "id": chat["id"]}, {"do": "forget", "id": chat["id"]})
+        assert data["chats"] == data["messages"] == []
+    assert len(coach_page.saved_chats("Rui")) == 1
+
+def test_the_next_person_in_the_same_browser_gets_a_new_conversation(chat, model, page):
+    talked(chat, model, "Ana", "Hello")
+    page(ANA, {"do": "open", "id": chat["id"]})
+    data = page(None)  # she signed out
+    assert data["messages"] == [] and data["chat"] != chat["id"]

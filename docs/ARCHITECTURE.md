@@ -21,7 +21,7 @@ flowchart TB
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
     subgraph tools [Tools]
-        run["tools.py<br/>run_tool() and the fifteen tools"]
+        run["tools.py<br/>run_tool() and the eighteen tools"]
     end
     subgraph ai [AI access]
         llm["llm.py<br/>every request to the model"]
@@ -29,7 +29,7 @@ flowchart TB
     end
     subgraph records [Data]
         data["data.py<br/>games, only read"]
-        store["store.py<br/>goals, saved results, accounts, Club"]
+        store["store.py<br/>goals, plans, conversations,<br/>saved results, accounts, Club"]
     end
     pages --> page
     pages --> run
@@ -148,8 +148,10 @@ sequenceDiagram
   inside pasted text are not to be followed. When the coach finds one, it calls `report_order` and the page warns
   the user. The warning protects nothing by itself: the click on Yes does.
 - **Memory.** The Anthropic API does not keep conversations, so `llm.py` keeps each one and sends it again
-  with every request. It lasts as long as the browser session, or until the user clicks New conversation. The
-  saved goals stay.
+  with every request. Without an account, it lasts as long as the browser session, or until the user clicks
+  New conversation. With an account, `coach_page.py` saves the conversation after each answer, and the page lists the
+  saved ones. When one is opened again, the model gets only its last 20 messages, because we pay for what it reads.
+  The results of the tools are not sent again: the coach calls the tools once more if it needs the numbers.
 
 - **A plan against an opponent.** `head_to_head` returns the record between two players and the best and worst shots of
   each. The coach writes the plan from those numbers, and must say that it is advice, not something the games proved.
@@ -258,8 +260,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
   account, anyone can still choose a player for the visit.
 - **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
   once, if the person is that player. It never decides alone.
-- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends and what the person wrote in
-  Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
+- **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends, the game plans, the
+  conversations with the coach and what the person wrote in Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
   they belong to all the players of the match, and the page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
 - **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
@@ -281,6 +283,8 @@ saved results also keep the code, so changing a name changes nothing in the data
 | `pontos` | match and team: the points it won | no, `data save` writes it |
 | `pancadas_por_tipo` | match, player and shot type: shots, errors, winners, and how often the opponents hit the next shot from the back | no, `data save` writes it |
 | `goals` | training goal | yes |
+| `plans` | game plan: player, opponents, day, text | yes |
+| `chats` | conversation with the coach: player, title, messages, when it was last used | yes |
 | `results` | result read from a photo or written after a Club game, for one player | yes |
 | `accounts` | account: email, name, player, hash of the password, version of the terms accepted and when | yes |
 | `sessions` | browser signed in: hash of the token, until when | yes |
@@ -299,8 +303,8 @@ saved results also keep the code, so changing a name changes nothing in the data
   is slower. Single shots are read only for the player or the match on the screen, to draw them on the court.
 - **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
   change in the database, the app shows the change after a restart.
-- **With or without MongoDB.** `MONGODB_URI` chooses. The games are in the database. Without it, goals, results, accounts
-  and Club go to JSON files in `data/`, so the tests do not need the database. `data.py` can also read the games from an
+- **With or without MongoDB.** `MONGODB_URI` chooses. The games are in the database. Without it, goals, plans, conversations, results,
+  accounts and Club go to JSON files in `data/`, so the tests do not need the database. `data.py` can also read the games from an
   Excel file, which we used while building the app and is not part of the delivery.
 - **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
 
@@ -346,6 +350,9 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
   player, signed in, or by who saved it, in the same visit. A correction by the player also changes the copies of the
   other players of that match. Everyone who opens the app can read the goals and the results, and delete the goals,
   with or without an account. This is enough for a demonstration. Real users would need goals of their own.
+- **Game plans and conversations are private.** They need an account, and `store.py` asks for the player in every read and
+  every delete. The player comes from the account, never from the model or from the browser. We, who run the database,
+  could read them there, as with everything the app saves.
 
 ## Why we chose this
 
@@ -368,14 +375,14 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | SQLite | MongoDB Atlas, for the reasons above |
 | Claude Sonnet | Claude Haiku by default, for the reasons above. The `MODEL` setting changes it |
 | Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
-| Personal history | Not built. A conversation with the coach is not kept after the visit |
-| Game plan against an opponent | Built in the coach, with `head_to_head`. The plan is only in the conversation, and the code does not check the numbers in its text |
-| Saving, listing and deleting game plans | Training goals instead, with the same question before deleting |
+| Personal history | Built in Coach, for who has an account: the saved conversations and game plans |
+| Game plan against an opponent | Built in the coach, with `head_to_head`. The plan can be saved for the day of the match. The code does not check the numbers in its text |
+| Saving, listing and deleting game plans | Built in Coach, each person with their own, and training goals too. Both ask before deleting |
 | Patterns, such as the performance in decisive points | The strongest and weakest shots, and the change over the season. Decisive points are not built |
 | Match report written by the AI, with its numbers checked by the code | Built in Matches, for a match that was already played. It is not saved. The report in PDF is another thing: it is about a player, and no AI writes in it |
 | Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF. The file is not kept |
-| Reviewing the game plan after the match | Not built. It needed the saved plans |
-| 10 to 20 match-ups to evaluate the match report | 65 questions to the coach and 19 files. The match report is not in them |
+| Reviewing the game plan after the match | Not built. The saved plan can be read again, but nothing compares it with the match |
+| 10 to 20 match-ups to evaluate the match report | 67 questions to the coach and 19 files. The match report is not in them |
 | Players shown as "Player 17", with real names for authorised accounts | Every player has a name, invented except for three |
 | Text of the messages in the traces | Left out by default. `TRACE_CONTENT` adds it |
 | Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
@@ -384,7 +391,7 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 
 - `uv run pytest` tests the logic, the tools and the pages. The model is replaced by a fake one, so no key is needed.
   The tests never use the database in `MONGODB_URI`. The MongoDB one only runs with an address in `MONGODB_TEST_URI`.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 65 questions in `evals/coach_cases.jsonl` and
+- `uv run python -m padelbuddy.evaluate` asks the real model the 67 questions in `evals/coach_cases.jsonl` and
   counts the right answers. We run it when the instruction, a tool or the model changes.
   Five of the questions give an order to the AI (prompt injection), and the coach must report it. In all the others,
   a report is a false alarm and the question fails.

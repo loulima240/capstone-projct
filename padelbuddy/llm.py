@@ -100,6 +100,13 @@ class ClaudeModel:
                        for block in earlier[-1]["content"] if block.type == "tool_use"] + content
         return self._send(system, [*earlier, {"role": "user", "content": content}])
 
+    def continue_from(self, chat_id, messages):
+        """Puts back a saved conversation, so that the next message can continue it. messages is a list of
+        (role, text). It has no tool results, because the coach calls the tools again for each answer."""
+        self.saved[chat_id] = (None, [
+            {"role": role, "content": [anthropic.types.TextBlock(type="text", text=text)]}
+            for role, text in messages])
+
     def send_results(self, results, previous_id):
         """results is a list of (call id, dict returned by run_tool), in the same order as the calls."""
         system, earlier = self.saved[previous_id]

@@ -50,6 +50,9 @@ class ScriptedModel:
         self.sent.append(("results", results))
         return self.next_reply()
 
+    def continue_from(self, chat_id, messages):
+        self.sent.append(("saved", messages))
+
     def next_reply(self):
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
