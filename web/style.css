@@ -370,7 +370,7 @@
 
 /* results: the sheet that was read, tournaments and leagues */
 .out1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.pb .checkit h3{margin-top:40px;font-size:26px}.checkit .edit{margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))}
+.pb .checkit h3{margin-top:40px;font-size:26px}.checkit .edit{margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))}.normal .roundof{display:none}.normal .when+.roundof+.edit{margin-top:36px}
 .checkit .edit fieldset{position:relative;margin:0;min-width:0;padding:18px 22px;grid-template-columns:minmax(0,1fr) 184px;gap:12px 22px;align-items:end}
 .edit .stack2{display:grid;gap:10px}.edit .stack2 input{font-size:17px;height:38px;padding:4px 0}.checkit .edit label{font-size:14px}
 .edit [data-won="1"] .stack2 label:first-child input,.edit [data-won="2"] .stack2 label:last-child input{font-weight:800;border-color:var(--court);box-shadow:0 2px 0 var(--court)}

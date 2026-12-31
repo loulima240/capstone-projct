@@ -48,11 +48,16 @@ def group(round_name):
 
 
 def guess_kind(event, rounds):
-    """Guesses the kind from the name of the event, and if it doesn't say, from the rounds."""
+    """Guesses the kind from the name of the event, and if it doesn't say, from the rounds, with one for each
+    match. A single match is a normal match, even if the scoreboard says that it was a final."""
     name = names.simple(event or "")
     if re.search(LEAGUE, name):
         return "league"
-    if re.search(TOURNAMENT, name) or any(stage(name) for name in rounds):
+    if re.search(TOURNAMENT, name):
+        return "tournament"
+    if len(rounds) < 2:
+        return "match"
+    if any(stage(name) for name in rounds):
         return "tournament"
     return "league" if any(group(name) for name in rounds) else "match"
 
@@ -177,12 +182,14 @@ def make_event(kind, name, rows):
 def make_events(rows):
     """Returns the tournaments and leagues in the saved results, the most recent first. The results that are
     in none of them are normal matches."""
-    rounds = {}  # the rounds of each event, to guess the kind of the results saved without one
+    same_name, guesses = {}, {}  # to guess the kind of the results saved without one
     for row in rows:
-        rounds.setdefault(row.get("event"), []).append(row.get("round"))
+        same_name.setdefault(row.get("event"), []).append(row)
+    for name, copies in same_name.items():
+        guesses[name] = guess_kind(name, [match["round"] for match in join_copies(copies)])
     found, latest = [], {}  # latest has the last edition of each event
     for row in sorted(rows, key=lambda row: (row["date"], row["id"])):
-        kind = row.get("type") or guess_kind(row.get("event"), rounds[row.get("event")])
+        kind = row.get("type") or guesses[row.get("event")]
         if kind == "match":
             continue
         name = without_matchday(row.get("event")) if kind == "league" else row.get("event") or ""
