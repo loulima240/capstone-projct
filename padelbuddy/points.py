@@ -18,9 +18,14 @@ JOIN = 15  # for taking a seat in a game of somebody else, once a day
 RESULT = 10  # for writing the result of a game, once for each game
 
 TOURS = ("Club", "Coach", "Results", "Players", "Matches")  # the pages that have a tour in web/tours.js
-# The prizes are new looks for the card in Profile. The colours are in web/style.css, as look-grass and so on.
-PRIZES = {"grass": ("Grass court", 50), "night": ("Night game", 100), "clay": ("Clay court", 150),
-          "gold": ("Match ball", 300)}
+# New looks for the card in Profile. The colours are in web/style.css, as look-grass and so on.
+CARDS = {"grass": ("Grass court", 20), "night": ("Night game", 40), "clay": ("Clay court", 60),
+         "gold": ("Match ball", 100)}
+# These offers are only examples, because no club or shop gives them yet, and the page says so. They cost
+# more than the cards, so that they take some weeks of games.
+OFFERS = {"game": ("10% off your next game", 300), "shop": ("5 euros in a padel shop", 500),
+          "balls": ("A free can of balls", 750), "court": ("A free hour of court", 1200)}
+PRIZES = {**CARDS, **OFFERS}
 FIRST_LOOK = "blue"  # the look of every card at the start, which is free
 
 
@@ -82,8 +87,8 @@ def owned(player):
 
 
 def choose(account, prize):
-    """Exchanges points for a prize, and the card gets that look. Returns a message for the page if something
-    is wrong, or None."""
+    """Exchanges points for a prize. If it is a look, the card gets it. Returns a message for the page if
+    something is wrong, or None."""
     player, points = account["player"], store.make_points()
     if prize not in PRIZES:
         return "Choose a prize from the list."
@@ -96,12 +101,12 @@ def choose(account, prize):
     if balance(player) < 0:  # another tab chose a prize at the same time
         points.delete(player, f"prize {prize}")
         return "Your points were used in another tab. Reload the page to see them."
-    return wear(account, prize)
+    return wear(account, prize) if prize in CARDS else None
 
 
 def wear(account, look):
     """Changes the look of the card, to one of the player's prizes or to the first one."""
-    if look != FIRST_LOOK and look not in owned(account["player"]):
+    if look != FIRST_LOOK and look not in set(owned(account["player"])) & set(CARDS):
         return "Choose a card that is yours."
     store.make_accounts().change(account["email"], {"look": look})
     return None
@@ -113,7 +118,8 @@ def in_words(what):
     """'tour Club' -> 'Tour of Club', for the list of what the player did."""
     kind, _, rest = what.partition(" ")
     if kind == "prize":
-        return PRIZES[rest][0] if rest in PRIZES else "A prize"
+        name = PRIZES[rest][0] if rest in PRIZES else "A prize"
+        return f"{name} (example)" if rest in OFFERS else name
     return {"tour": f"Tour of {rest}", "all": "All the tours", "open": "Opened a game",
             "join": "Took a seat in a game", "result": "Wrote a result"}[kind]
 
@@ -129,8 +135,10 @@ def page_data(account):
         "seen": tours_seen(player) if account else [],
         "look": account.get("look", FIRST_LOOK) if account else FIRST_LOOK,
         "first": FIRST_LOOK,
-        "prizes": [{"look": prize, "name": name, "cost": cost, "mine": prize in mine}
-                   for prize, (name, cost) in PRIZES.items()],
+        "cards": [{"key": key, "name": name, "cost": cost, "mine": key in mine}
+                  for key, (name, cost) in CARDS.items()],
+        "offers": [{"key": key, "name": name, "cost": cost, "mine": key in mine}
+                   for key, (name, cost) in OFFERS.items()],
         "rows": [{"text": in_words(row["what"]), "day": row["day"], "points": row["points"]}
                  for row in reversed(rows)],
     }

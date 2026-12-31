@@ -26,7 +26,7 @@ def last_game():
 def test_the_tours_and_the_looks_are_the_ones_of_the_site():
     assert list(points.TOURS) == list(TOURS)
     style = (draw.WEB / "style.css").read_text(encoding="utf-8")
-    assert all(f".look-{prize} " in style for prize in points.PRIZES)
+    assert all(f".look-{prize} " in style for prize in points.CARDS)
 
 def test_each_tour_counts_once_and_seeing_all_gives_more(ana):
     points.saw_tours("Ana Silva", ["Club", "Club", "Invented"])
@@ -67,20 +67,32 @@ def test_only_who_writes_the_result_wins_points(ana, monkeypatch):
     assert [points.balance(player) for player in four] == [points.RESULT, 0, 0, 0]
 
 def test_a_prize_uses_points_and_goes_on_the_card(ana):
-    give("Ana Silva", 60)
+    give("Ana Silva", 30)
     assert points.choose(ana, "grass") is None
     account = store.make_accounts().by_email("ana@mail.pt")
     assert account["look"] == "grass" and points.balance("Ana Silva") == 10
-    assert points.choose(ana, "night") == "Almost there: 90 more points and Night game is yours."
+    assert points.choose(ana, "night") == "Almost there: 30 more points and Night game is yours."
     assert points.choose(ana, "invented") == "Choose a prize from the list."
     assert points.wear(ana, "night") == "Choose a card that is yours."
     assert points.wear(ana, points.FIRST_LOOK) is None and points.owned("Ana Silva") == ["grass"]
+
+def test_an_offer_costs_more_than_the_cards_and_does_not_change_the_card(ana):
+    assert min(cost for _, cost in points.OFFERS.values()) > max(cost for _, cost in points.CARDS.values())
+    give("Ana Silva", 300)
+    assert points.choose(ana, "game") is None
+    assert points.balance("Ana Silva") == 0 and points.owned("Ana Silva") == ["game"]
+    assert "look" not in store.make_accounts().by_email("ana@mail.pt")
+    assert points.wear(ana, "game") == "Choose a card that is yours."
+
+def test_the_page_says_that_the_offers_are_examples():
+    script = (draw.WEB / "points.js").read_text(encoding="utf-8")
+    assert "These offers are examples for now." in script and "<small>Example</small>" in script
 
 def test_a_prize_is_only_paid_once(ana):
     give("Ana Silva", 200)
     points.choose(ana, "grass")
     assert points.choose(ana, "grass") == "Grass court is already yours."
-    assert points.balance("Ana Silva") == 150
+    assert points.balance("Ana Silva") == 180
 
 def test_two_tabs_cannot_use_the_same_points(ana, monkeypatch):
     give("Ana Silva", 100)
@@ -90,11 +102,11 @@ def test_two_tabs_cannot_use_the_same_points(ana, monkeypatch):
         now = real(player)
         if not first:  # the other tab chooses right after this one read the balance
             first.append(True)
-            store.make_points().add({"player": player, "what": "prize night", "points": -100, "day": "x"})
+            store.make_points().add({"player": player, "what": "prize night", "points": -90, "day": "x"})
         return now
     monkeypatch.setattr(points, "balance", other_tab)
     assert "another tab" in points.choose(ana, "grass")
-    assert real("Ana Silva") == 0 and points.owned("Ana Silva") == ["night"]
+    assert real("Ana Silva") == 10 and points.owned("Ana Silva") == ["night"]
 
 def test_each_person_only_receives_their_own_points(ana):
     accounts.sign_up(RUI)

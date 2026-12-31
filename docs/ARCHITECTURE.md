@@ -249,8 +249,9 @@ Everyone can look. To write, a person signs in, and what they write is always in
   leaving takes them back, so opening and cancelling games gives nothing.
 - **Tours are seen in the browser.** It keeps the ones that did not give points yet, and sends them when the person has an
   account. We trust it, because a tour counts only once and gives few points.
-- **Prizes** are looks for the card in Profile, which the app can really give. A prize is a row with negative points, so
-  the balance is always the sum of the rows.
+- **Prizes.** The looks for the card in Profile are cheap, and the app really gives them. The offers, such as 10% off a
+  game, cost much more and are only examples: no club or shop gives them yet, and the page says so. A prize is a row
+  with negative points, so the balance is always the sum of the rows.
 
 ## Accounts
 
