@@ -1,9 +1,10 @@
 # Tools
 
-The coach's fifteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
+The coach's eighteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
 unknown tool, invalid arguments or an exception come back as an `error` result the agent can
-act on, never as a crash. The games are only read. The training goals and
-the saved results live in MongoDB, or in `data/goals.json` and `data/results.json` without it.
+act on, never as a crash. The games are only read. The training goals, the
+game plans and the saved results live in MongoDB, or in `data/goals.json`, `data/plans.json` and `data/results.json`
+without it.
 
 | Tool | Writes | Safe to repeat | Asks the user first |
 |---|---|---|---|
@@ -20,6 +21,9 @@ the saved results live in MongoDB, or in `data/goals.json` and `data/results.jso
 | `add_goal` | yes | no: a second call saves a second goal | no |
 | `list_goals` | no | yes | no |
 | `delete_goal` | yes | yes: ids are never reused | yes |
+| `save_game_plan` | yes | no: a second call saves a second plan | no |
+| `list_game_plans` | no | yes | no |
+| `delete_game_plan` | yes | yes: ids are never reused | yes |
 | `delete_results` | yes | yes: ids are never reused | yes |
 | `report_order` | no | yes | no |
 
@@ -130,18 +134,22 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 ## add_goal
 
+- **Looks first:** the instruction tells the coach to call `list_goals` before. If there is a goal about the same thing, it
+  asks the user what to do and saves nothing yet. This is the model's judgement, not a rule in code.
 - **Purpose:** save one training goal for a player. One with only results from photos is told to create an account.
 - **Parameters:** `player`, `goal` (one short sentence).
 - **Returns:** `saved`: `{id, player, goal, date}`.
-- **Fails with:** an unknown player, an empty goal, or one of more than 20000 letters: nothing saved. A new player with an
+- **Fails with:** a player who is not the one signed in, an unknown player, an empty goal, or one of more than 20000 letters: nothing saved. A new player with an
   account counts as known. A failed write: the error says the file may or may not have changed, so the agent
   calls `list_goals` before trying again.
 
 ## list_goals
 
-- **Purpose:** the saved goals, to show them or to find an id.
+- **Purpose:** the saved goals, to show them or to find an id. In the app, only those of the person who is signed in, or
+  of this visit.
 - **Parameters:** `player` (optional).
-- **Returns:** `player`: the name, when one was asked for; `goals`: a list of `{id, player, goal, date}`.
+- **Returns:** `player`: the name, when one was asked for; `goals`: a list of `{id, player, goal, date}`; `note`: whose goals
+  they are, without an account or when the player asked for is somebody else.
 - **Fails with:** a broken `goals.json`: the error says to fix or delete the file.
 
 ## delete_goal
@@ -154,6 +162,34 @@ before the tool runs, and the results bring the name back, for the coach to use.
 - **When the user says no:** `deleted: false` and "Do not ask again unless the user asks you to":
   the agent reports that nothing was deleted.
 - **Fails with:** "No goal has id ... Call list_goals": the agent lists the goals and asks which one.
+
+## save_game_plan
+
+- **Purpose:** save the user's plan for a match, to read it again before they play.
+- **Parameters:** `opponents` (one or two players), `day`, `plan` (two to five short sentences).
+- **Only their own:** `run_tool()` receives the player of the account that is signed in from the page, not from the
+  model, and the plan is saved for that player.
+- **Returns:** `saved`: `{id, day, opponents, plan}`.
+- **Fails with:** nobody signed in, an unknown player, the user as their own opponent, a day that has passed, or a plan
+  of more than 20000 letters: nothing is saved. A failed write: as `add_goal`, and the agent calls `list_game_plans`
+  before trying again.
+
+## list_game_plans
+
+- **Purpose:** the user's own plans, to show them or to find an id.
+- **Parameters:** none. The player comes from the account, so nobody can ask for the plans of another person.
+- **Returns:** `player` and `plans`: a list of `{id, day, opponents, plan}`, by day.
+- **Fails with:** nobody signed in: the error says that game plans need an account.
+
+## delete_game_plan
+
+- **Purpose:** ask the user to delete one of their own plans. Cannot be undone.
+- **Parameters:** `id`, as returned by `list_game_plans`.
+- **Asks first:** as `delete_goal`, in code. The question shows the day and the opponents.
+- **Returns:** `deleted`: the plan.
+- **When the user says no:** as `delete_goal`.
+- **Fails with:** nobody signed in. An id that is not of this user, even if it is of another person: "The user has no game
+  plan with id ...", and nothing is deleted.
 
 ## delete_results
 

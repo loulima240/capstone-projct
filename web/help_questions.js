@@ -52,9 +52,11 @@ const HELP = {
     { "ask": "What can I ask the coach?", "at": ".starts, .write form",
       "answer": "What to practise, who to play with, or how to beat an opponent. A new conversation starts with some questions to choose from." },
     { "ask": "How do I ask my own question?", "at": ".write form",
-      "answer": "Write it here in your own words, with the name of the player, and choose Send. The answer takes a few seconds." },
+      "answer": "Write it here in your own words, with the name of the player, and choose the arrow to send it. The answer takes a few seconds." },
     { "ask": "How do training goals work?", "at": ".goals",
-      "answer": "Ask the coach to save a goal, and it stays here. To delete one, choose Delete and then confirm." },
+      "answer": "Ask the coach to save a goal, and it is here, only for you. With an account, it stays for the next time. To delete one, choose Delete and then confirm." },
+    { "ask": "What stays here for the next time?", "at": "[data-part], .goals, .keep",
+      "answer": "With an account, your conversations, your goals and the game plans you ask the coach to save. Only you see them. Open a conversation to continue it." },
     { "ask": "Can I trust the answers?", "at": ".write small",
       "answer": "The numbers come from the recorded matches, but the coach is an AI and can make mistakes. Under each answer you can open what it looked at." }
   ],
@@ -77,6 +79,16 @@ const HELP = {
       "answer": "Under the card, after you choose your player. From there you open the coach, your saved results and your page." },
     { "ask": "Can I delete my account?", "at": ".signed, #pb-me",
       "answer": "Yes. With an account, Delete my account is next to Sign out, and the page asks before it deletes. Your email and what you wrote in the Club go with it." }
+  ],
+  "Points": [
+    { "ask": "How do I win points?", "at": ".ways",
+      "answer": "See the tour of a page to the end, open a game or take a seat in Club, or write the result of a game. With an account, the points come by themselves." },
+    { "ask": "Who can see my points?", "at": ".purse",
+      "answer": "Only you. There is no ranking, and the other players never see your points or your prizes." },
+    { "ask": "What are the prizes?", "at": ".offers",
+      "answer": "The offers of clubs and shops are only examples for now, and cannot be used. The new looks for your card in Profile are real, and yours for good." },
+    { "ask": "Why did some points go away?", "at": ".did, .purse",
+      "answer": "A prize uses points. If you cancel a game or leave your seat, the points of that game go back too." }
   ],
   "Welcome": [
     { "ask": "What do I get with an account?", "at": ".firsts",

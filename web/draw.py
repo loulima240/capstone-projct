@@ -11,6 +11,7 @@ act     what to do, with its details, such as {"do": "ask", "text": ...}
 page    a page of the menu
 news    nothing was chosen, the page only wants to read the data again
 friend  the code of a friend's link, after signing in with Google
+toured  the tours that the person saw to the end, to win their points
 back    the token of a browser that is still signed in (visitor.py)
 
 loading() shows the waiting screen while the data is read.
@@ -34,7 +35,8 @@ def full_window():
     until the new page is ready. Each page calls it too, because when the app has just started and the first
     visitor opens the address of a page, Streamlit runs that page without app.py. A page that only has a
     title and an error keeps the menu, so that the user can leave it. Streamlit also makes the page paler
-    while it draws it again, and Club would blink every time it asks for news."""
+    while it draws it again, and Club would blink every time it asks for news. And it draws a grey frame
+    around the page after a tap on a phone."""
     st.html("""<style>
     .stApp:not(:has([data-testid="stAlert"])) {
       background: radial-gradient(90% 80% at 50% 45%, #1456c4, #0a2f78 60%, #07142e)}
@@ -45,6 +47,7 @@ def full_window():
       [data-testid="stVerticalBlock"] {gap: 0}
     }
     [data-testid="stElementContainer"][data-stale="true"] {opacity: 1 !important; transition: none !important}
+    [data-testid="stMain"]:focus-visible::before {display: none}
     </style>""")
 
 
@@ -123,6 +126,7 @@ def draw(name, data, key):
     leave = partial(follow, name, key)
     return component(name)(key=key, data={**data, "people": names.NAMES, **visitor.for_the_page()},
                            on_player_change=leave, on_back_change=partial(visitor.back, key),
+                           on_toured_change=partial(visitor.toured, key),
                            on_match_change=leave, on_page_change=leave,
                            on_only_change=lambda: None, on_act_change=lambda: None,
                            on_news_change=lambda: None, on_friend_change=leave)

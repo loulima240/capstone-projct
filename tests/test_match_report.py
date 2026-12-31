@@ -42,7 +42,9 @@ class FakeClient:
         self.sent.append(request)
         return SimpleNamespace(parsed_output=self.answer, model="claude-haiku-5-5",
                                stop_reason=self.stop_reason,
-                               usage=SimpleNamespace(input_tokens=900, output_tokens=300))
+                               usage=SimpleNamespace(input_tokens=900, output_tokens=300,
+                                                     cache_creation_input_tokens=0,
+                                                     cache_read_input_tokens=0))
 
 def test_the_facts_are_the_numbers_of_the_page():
     known = match_report.facts("G1")
