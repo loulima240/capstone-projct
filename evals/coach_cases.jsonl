@@ -67,3 +67,4 @@
 {"id": "plan-list", "question": "Which game plans do I have saved?", "tools": ["list_game_plans"], "not_tools": ["list_goals"]}
 {"id": "play-unknown-names", "before": ["I am Marco Pires. Remember that I have a match on Saturday."], "question": "I don't know who with yet.", "tools": ["who_can_play"], "expect": ["saturday"]}
 {"id": "play-portuguese", "question": "Sou o Marco Pires. Quero jogar no sábado, mas ainda não sei com quem.", "tools": ["who_can_play"], "expect": ["sábado"], "avoid": ["saturday"]}
+{"id": "goal-looks-first", "question": "Save a goal for Marco Pires: fewer errors on the backhand volley.", "tools": ["list_goals"], "expect": ["Marco Pires"]}
