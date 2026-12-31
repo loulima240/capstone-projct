@@ -48,10 +48,9 @@ function render(root, data, on) {
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
   <aside>
-    <div class="side"><h1>Ask<br>the coach</h1>
-      <h3>${data.me ? `Goals of ${called(data.me)}` : "Training goals"}</h3>
-      <div class="goals">${data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
-        || `<p>Your first goal starts here. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`}</div>
+    <div class="side"><h1>Ask <br>the coach</h1>
+      ${part("goals", data.me ? "Your goals" : "Training goals", data.goals.length, data.goals.map((g) => `<div><p>${data.me ? "" : `<b>${called(g.player)}</b> `}${esc(g.goal)}</p><button data-drop="${g.id}" ${off} aria-label="Delete goal: ${esc(g.goal)}">Delete</button></div>`).join("")
+        || `<p>Your first goal starts here. ${data.newcomer ? "Tell the coach what you want to do better, and ask it to save the goal." : "Ask what to practise, then ask the coach to save it."}</p>`)}
       ${data.signed_in ? part("plans", "Game plans", data.plans.length, data.plans.map((p) => plan(p, off)).join("") || "<p>Ask how to beat someone, then ask the coach to save the plan for the day of the match.</p>")
         + part("chats", "Conversations", data.chats.length, `<div class="saved">${data.chats.map((c) => talk(c, data.chat, off)).join("")}</div><p>${data.chats.length ? "Only you see your plans and conversations." : "Your conversations are saved here, and only you see them."}</p>`)
         : `<p class="keep">With an account, your game plans and conversations stay here for the next time. <button data-page="Welcome">Create one</button></p>`}</div></aside>

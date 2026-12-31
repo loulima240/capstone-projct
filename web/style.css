@@ -338,6 +338,7 @@
 .side{margin-top:auto;padding:32px 28px 24px}.side h1{font-size:clamp(36px,3.5vw,64px)}
 .side h3{margin-top:24px;font-size:18px}
 .goals{margin-top:8px;font-size:16px}.goals>div:not(.saved){display:flex;gap:16px;justify-content:space-between;align-items:baseline;border-top:1.5px solid #ffffff80;padding:8px 0}
+.goals>div>button{flex:none}.goals>div:not(.saved)>button{padding-right:0}
 .goals button,.cards button{background:none;border:0;padding:6px 14px 6px 0;font-size:16px;text-decoration:underline;text-underline-offset:4px}
 .goals>summary,.goals details>summary{cursor:pointer;pointer-events:auto;list-style:none;padding:6px 0}.goals summary::-webkit-details-marker{display:none}
 .goals>summary{font-size:18px;font-weight:800}.goals details{flex:1;min-width:0}.goals details p{margin:4px 0 8px;white-space:pre-line}.goals .saved{max-height:min(280px,34vh);overflow:auto;pointer-events:auto}
@@ -473,6 +474,10 @@
 /* the light that follows the pointer on the profile card */
 .face::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 calc(var(--shine,30%) - 22%),#ffffff38 var(--shine,30%),#fff0 calc(var(--shine,30%) + 22%));pointer-events:none}
 @media(max-width:1000px){.starts{gap:10px}.starts button{padding:14px 16px}.dropin,.youin{margin-top:60px}.talk{padding-top:64px}.side{padding-top:60px}}
+/* on a phone the goals, the plans and the conversations start closed, so that the chat is on the first screen */
+@media(max-width:1000px){.talk{padding-top:68px;min-height:100dvh;grid-template-rows:auto 1fr}.talk .side{padding:16px 16px 12px}.talk .side h1{font-size:32px}.talk .side h1 br{display:none}
+ .talk .goals{margin-top:4px;font-size:15px}.talk .goals>summary{font-size:16px;padding:9px 0}.talk .side h1+.goals{margin-top:8px}.goals>div:not(.saved){padding:4px 0}.talk .keep{margin-top:8px;font-size:15px}
+ .talk main{min-height:100%}.talk .log{padding-block:18px;gap:12px}.talk .fresh .it{font-size:18px}.fresh .log{justify-content:flex-start}.starts button{padding:12px 14px;font-size:15px}.talk .write{padding-block:10px 8px}.write .as{padding-right:0}.write input{padding-inline:16px;text-overflow:ellipsis}.write small{min-height:44px}}
 /* club */
 .who{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-style:normal;font-weight:800;font-size:18px;letter-spacing:-.02em;background:var(--ball);color:var(--navy)}
 .who.t1{background:#fff}.who.t2{background:var(--navy);color:#fff}.who.t3{background:#9cc0ff}
