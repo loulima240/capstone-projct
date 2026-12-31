@@ -369,9 +369,15 @@ deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
 | Claude Sonnet | Claude Haiku by default, for the reasons above. The `MODEL` setting changes it |
 | Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
 | Personal history | Not built. A conversation with the coach is not kept after the visit |
-| Game plan against an opponent | Built in the coach, with `head_to_head` |
+| Game plan against an opponent | Built in the coach, with `head_to_head`. The plan is only in the conversation, and the code does not check the numbers in its text |
+| Saving, listing and deleting game plans | Training goals instead, with the same question before deleting |
+| Patterns, such as the performance in decisive points | The strongest and weakest shots, and the change over the season. Decisive points are not built |
 | Match report written by the AI, with its numbers checked by the code | Built in Matches, for a match that was already played. It is not saved. The report in PDF is another thing: it is about a player, and no AI writes in it |
-| Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
+| Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF. The file is not kept |
+| Reviewing the game plan after the match | Not built. It needed the saved plans |
+| 10 to 20 match-ups to evaluate the match report | 65 questions to the coach and 19 files. The match report is not in them |
+| Players shown as "Player 17", with real names for authorised accounts | Every player has a name, invented except for three |
+| Text of the messages in the traces | Left out by default. `TRACE_CONTENT` adds it |
 | Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
 
 ## Testing
