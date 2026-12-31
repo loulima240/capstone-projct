@@ -63,9 +63,9 @@ const HELP = {
       "answer": "Choose a photo or a PDF of the score sheet, or paste a photo you copied with Ctrl+V. An AI reads it, you check it, and you save it for everyone on the sheet or for one player." },
     { "ask": "What makes a good photo?", "at": ".paper",
       "answer": "The whole sheet, straight, in good light, with the names and the scores easy to read. If something was read wrong, correct it before you save." },
-    { "ask": "Where are the saved results?", "at": "#pb-who, .kept h2",
-      "answer": "In this part of the page: choose a player to see theirs. You can correct or delete what you save until you reload the site. If you sign in, your own results at any time." },
-    { "ask": "Do they change my statistics?", "at": ".kept .lead-in",
+    { "ask": "Where are the saved results?", "at": ".tabs, .kept h2",
+      "answer": "In this part of the page: tournaments, leagues and normal matches. Open one and choose a player. You can correct what you save in this visit, and your own when you sign in." },
+    { "ask": "Do they change my statistics?", "at": ".kept .lead-in, .events",
       "answer": "No. A photo only has the score, so these results stay apart from the shots and the movement on the page of each player." }
   ],
   "Profile": [

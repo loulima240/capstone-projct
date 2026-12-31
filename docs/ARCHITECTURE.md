@@ -14,7 +14,7 @@ flowchart TB
         pages["app.py, pages/, web/"]
     end
     subgraph logic [Application logic]
-        page["*_page.py, report.py, accounts.py<br/>what each page shows or does"]
+        page["*_page.py, events.py, report.py, accounts.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
         stats["features.py, *_summary.py, leaders.py, styles.py<br/>statistics"]
@@ -178,6 +178,12 @@ somebody who saves a sheet they are not on. Their correction reaches only the co
 The players of a Club game can also write its result there, and it is saved in the same place with the same checks.
 Saved results hold the score only. They are kept apart from the games and never enter the shot or movement
 statistics. The coach reads them with `list_results`.
+
+When a sheet is saved, the user says if it is a tournament, a league or normal matches. The page suggests one from the
+name of the event and the rounds, in code. `events.py` then puts the saved copies together again to show each event: the
+table of each group, by matches won, then sets and then games, and the knockout draw, where each match is next to the
+one its winner played after it. All of it is counted when the page opens, and only the kind is saved. The model does
+not read the kind.
 
 ## The Club page
 

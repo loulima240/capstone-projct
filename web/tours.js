@@ -40,8 +40,8 @@ const TOURS = {
         "answer": "It can be a score sheet, a scoreboard or a tournament draw. The names and the scores have to be easy to read." },
       { "ask": "Check what was read", "at": ".dropin h1",
         "answer": "An AI reads the names and the scores, and they appear on this page. You can correct anything, and you decide what is saved." },
-      { "ask": "Find your history", "at": ".kept h2",
-        "answer": "The matches you save stay here, won and lost. Everyone can see them. With an account, you can correct yours at any time." },
+      { "ask": "Find your history", "at": ".tabs, .kept h2",
+        "answer": "What you save stays here, in tournaments, leagues and normal matches. Everyone can see it. With an account, you can correct your matches at any time." },
       { "ask": "Your turn: choose a photo", "at": ".up, .dropin h1",
         "answer": "Any match counts, even an old one. Your next match is a good one to start with too, and this page is always in the menu." }
     ]

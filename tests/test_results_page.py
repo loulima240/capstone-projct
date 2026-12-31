@@ -204,6 +204,7 @@ def test_only_the_player_of_a_result_signed_in_can_delete_it(monkeypatch, accoun
     app = AppTest.from_file(PAGE, default_timeout=30)
     app.session_state["me"], app.session_state["account"] = "Ana", account
     app.session_state["results"] = {"file": None, "photo": None, "reading": False, "name": None, "who": "Ana",
+                                    "tab": None, "event": [],
                                     "visit": [], "editing": None, "deleting": 1, "note": None, "problems": []}
     app.run()
     assert not app.exception

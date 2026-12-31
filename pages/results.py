@@ -10,7 +10,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from padelbuddy import config, documents, llm, names, results_page, schemas, store, tools, tracing
+from padelbuddy import config, documents, events, llm, names, results_page, schemas, store, tools, tracing
 from web import draw, visitor
 
 if not config.API_KEY:
@@ -32,6 +32,7 @@ page = st.session_state.setdefault("results", {
     "photo": None,  # what was read from it, a schemas.ResultsPhoto
     "reading": False, "name": None,  # whose matches to save: a name on the photo, or EVERYONE
     "who": None,  # whose saved results are shown
+    "tab": None, "event": [],  # tournament, league or match, and the results of the event that is open
     "editing": None, "deleting": None,  # the id of a saved result
     "visit": [],  # the ids of the results saved in this visit, which can be corrected and deleted
     "note": None, "problems": []})
@@ -45,9 +46,24 @@ with draw.loading("Reading the games..."):  # only the first time, because data.
 if page["who"] not in saved_names:
     page["who"] = st.session_state.get("me") if st.session_state.get("me") in saved_names else None
 
+found = events.make_events(rows)
+in_events = {result_id for event in found for result_id in event["ids"]}
+matches = [row for row in rows if row["id"] not in in_events]  # in no tournament and no league
+if page["tab"] is None:  # we open where the user has results, or else where there are some
+    kinds = [event["kind"] for event in found if page["who"] and any(
+        row["player"] == page["who"] for row in rows if row["id"] in event["ids"])]
+    kinds += ["match"] * any(row["player"] == page["who"] for row in matches)
+    page["tab"] = (kinds + [event["kind"] for event in found] + ["match"])[0]
+normal = events.join_copies(matches)[::-1]  # the last ones saved first
+event = events.find(found, page["event"])
+shown = [row for row in rows if row["id"] in event["ids"]] if event else matches  # who can be chosen
+choices = sorted({row["player"] for row in shown})
+
 photo = page["photo"]
 read = photo and {
-    "kind": photo.kind, "event": photo.event, "date": str(photo.date or today),
+    "kind": photo.kind, "event": photo.event,
+    "type": events.guess_kind(photo.event, [match.round for match in photo.matches]),
+    "date": str(photo.date or today),
     "order": photo.order_to_ai,  # an order to the AI written in the file, we show it but never follow it
     "problems": schemas.check_photo(photo, today), "names": results_page.names_on(photo),
     "matches": results_page.all_matches(photo) if page["name"] == results_page.EVERYONE
@@ -57,7 +73,10 @@ result = draw.draw("results", {
     "file": page["file"], "photo": read, "busy": page["reading"], "name": page["name"],
     "me": st.session_state.get("me"), "owner": owner, "today": str(today), "players": players,
     "new_players": [name for name in saved_names if name not in players], "saved_names": saved_names,
-    "who": page["who"], "saved": [row for row in reversed(rows) if row["player"] == page["who"]],
+    "who": page["who"] if page["who"] in choices else None, "choices": choices,
+    "saved": [row for row in reversed(shown) if row["player"] == page["who"]],
+    "tab": page["tab"], "events": [events.card(event) for event in found], "event": event,
+    "matches": len(normal), "recent": normal[:12],
     "visit": page["visit"], "editing": page["editing"], "deleting": page["deleting"], "note": page["note"],
     "problems": page["problems"],
     "example": "" if page["file"] else draw.example(),  # the photo of a sheet, until the user chooses theirs
@@ -75,19 +94,27 @@ if action := result.act:
             page.update(file=None, photo=None, name=None)
         case "name":
             page["name"] = action["name"]
-        case "save" if photo and page["name"] == results_page.EVERYONE:
-            page["problems"] = results_page.save_everyone(photo, action["date"], action["rows"],
-                                                            page["visit"])
-            if not page["problems"]:
-                page.update(file=None, photo=None, name=None, who=None,
-                            note=saved_note("Saved for everyone on the sheet. Choose a player below."))
-        case "save" if photo and page["name"]:
-            page["problems"] = results_page.save(
-                photo, page["name"], action["player"], action["date"], action["rows"], page["visit"],
-                taken=players + list(names.NAMES.values()) + saved_names if action["is_new"] else None)
-            if not page["problems"]:
-                page.update(file=None, photo=None, name=None, who=action["player"].strip(),
-                            note=saved_note("{} saved. The coach can see them too."))
+        case "save" if photo and page["name"] and action["type"] in events.KINDS:
+            before, kind = len(page["visit"]), action["type"]
+            named = photo.model_copy(update={"event": action["event"].strip() or None})
+            if page["name"] == results_page.EVERYONE:
+                who, words = None, "Saved for everyone on the sheet."
+                page["problems"] = results_page.save_everyone(named, action["date"], action["rows"],
+                                                              page["visit"], kind)
+            else:
+                who, words = action["player"].strip(), "{} saved. The coach can see them too."
+                taken = players + list(names.NAMES.values()) + saved_names if action["is_new"] else None
+                page["problems"] = results_page.save(named, page["name"], who, action["date"],
+                                                     action["rows"], page["visit"], taken, kind)
+            if not page["problems"]:  # the tournament or the league opens, also if it was already saved
+                same = [row["id"] for row in rows if (row["date"], row.get("event")) == (
+                    action["date"], named.event)]
+                page.update(file=None, photo=None, name=None, who=who, tab=kind,
+                            event=page["visit"][before:] or same, note=saved_note(words))
+        case "tab" if action["tab"] in events.KINDS:
+            page.update(tab=action["tab"], event=[], editing=None, deleting=None)
+        case "open":
+            page.update(event=action["ids"], editing=None, deleting=None)
         case "who":
             page.update(who=action["who"], editing=None, deleting=None)
         case "edit":
