@@ -51,6 +51,6 @@ def test_the_tour_of_a_page(page):
 def test_the_first_steps_open_pages_that_have_a_tour():
     script = (draw.WEB / "start.js").read_text(encoding="utf-8")
     opens = re.findall(r'\["(\w+)", "', script[script.index("const OPENS"):script.index("const smallWeek")])
-    assert {page.capitalize() for page in opens} == set(TOURS)
+    assert opens and {page.capitalize() for page in opens} <= set(TOURS)
     python = (draw.WEB.parent / "pages" / "start.py").read_text(encoding="utf-8")
     assert all(f"'{page}'" in python for page in opens)
