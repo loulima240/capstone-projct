@@ -112,9 +112,10 @@ def add_new(ready, visit):
             visit.append(row["id"])
 
 
-def save(photo, me, player, date, rows, visit, taken=None):
+def save(photo, me, player, date, rows, visit, taken=None, kind="match"):
     """Saves the user's matches. Returns the problems, and if there are any, nothing is saved. For a new
-    player, taken has the names that already exist. For the others it is None."""
+    player, taken has the names that already exist. For the others it is None. kind is one of
+    events.KINDS."""
     player = player.strip()
     problems = too_long(player, me, photo.event, *(text for row in rows for text in row.values()))
     if problem := day_problem(date):
@@ -131,7 +132,7 @@ def save(photo, me, player, date, rows, visit, taken=None):
         match, found = checked(row, [me, *split_names(row["partner"])])
         problems += [f"{row['score']}: {problem}" for problem in found]
         if not found:
-            ready.append({"player": player, "name": me, "event": photo.event, "date": date,
+            ready.append({"player": player, "name": me, "type": kind, "event": photo.event, "date": date,
                           "round": row["round"], "partner": row["partner"], "opponents": row["opponents"],
                           "score": row["score"], "won": schemas.match_winner(match) == "team_1"})
     if not problems:
@@ -152,7 +153,7 @@ def for_each_player(first, second, score, won, fields):
     return ready
 
 
-def save_everyone(photo, date, rows, visit):
+def save_everyone(photo, date, rows, visit, kind="match"):
     """Saves each match once for each of its four players, from their side. Returns the problems, and if
     there are any, nothing is saved. A name from the games data goes to that player, and any other name is
     a new player."""
@@ -170,7 +171,7 @@ def save_everyone(photo, date, rows, visit):
             continue
         won = schemas.match_winner(match) == "team_1"
         ready += for_each_player(first, second, row["score"], won,
-                                 {"event": photo.event, "date": date, "round": row["round"]})
+                                 {"type": kind, "event": photo.event, "date": date, "round": row["round"]})
     if not problems:
         add_new(ready, visit)
     return problems
