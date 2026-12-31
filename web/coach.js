@@ -15,9 +15,9 @@ const chart = (c) => {
 };
 
 // While the coach thinks, a racket keeps a ball in the air.
-const RACKET = `<svg viewBox="0 0 100 84" aria-hidden="true"><g class="bat"><path d="M60 69 90 77" stroke="#07142e" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="34" cy="66" rx="30" ry="13" fill="#1456c4" stroke="#07142e" stroke-width="4"/>
-  <path d="M24 61h.01M34 61h.01M44 61h.01M18 66h.01M28.5 66h.01M39.5 66h.01M50 66h.01M24 71h.01M34 71h.01M44 71h.01" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/></g>
-  <g class="ball"><circle cx="34" cy="50" r="9.5" fill="#dcff3c" stroke="#07142e" stroke-width="2"/><path d="M27.5 43.5c4.5 3 4.5 10 0 13M40.5 43.5c-4.5 3-4.5 10 0 13" fill="none" stroke="#07142e" stroke-width="1.6"/></g></svg>`;
+const RACKET = `<svg viewBox="0 0 108 80" aria-hidden="true"><g class="bat"><g transform="translate(34 55) rotate(8) scale(1 .74) rotate(-90)"><path d="M-5 47C-6 34-27 24-27-3-27-21-14-31 0-31S27-21 27-3C27 24 6 34 5 47z" fill="#1456c4" stroke="#07142e" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M0 40-10 25Q0 19 10 25z" fill="#fff" stroke="#07142e" stroke-width="3" stroke-linejoin="round"/><path d="M-6 -17h.01M6 -17h.01M-13 -7h.01M0 -7h.01M13 -7h.01M-13 3h.01M0 3h.01M13 3h.01M-6 13h.01M6 13h.01" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><path d="M0 47V69" stroke="#07142e" stroke-width="12" stroke-linecap="round"/><path d="m-4 57 8-5m-8 15 8-5" stroke="#dcff3c" stroke-width="3"/></g></g>
+  <g class="ball"><circle cx="34" cy="42" r="10.5" fill="#dcff3c" stroke="#07142e" stroke-width="2.6"/><path d="M27 35c4.5 3 4.5 11 0 14M41 35c-4.5 3-4.5 11 0 14" fill="none" stroke="#07142e" stroke-width="2"/></g></svg>`;
 
 // The message that replaces one that was too long or had an order to the AI. It never says who wrote the
 // order.
