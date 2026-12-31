@@ -54,7 +54,7 @@
 .has-gl .scene{display:none}
 .tag{position:absolute;z-index:3;left:0;top:0;pointer-events:none;background:#07142ed9;color:#fff;border-radius:99px;padding:3px 12px 4px;font-size:14px;font-weight:600;white-space:nowrap}
 .told{position:absolute;z-index:5;left:max(5vw,16px);bottom:116px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.told p{flex:0 0 330px;font-size:16px;color:#dbe6ff}.told b{display:block;font-size:19px;color:#fff}.told option{color:#07142e;background:#fff}
+.told p{flex:0 0 330px;font-size:16px;color:#dbe6ff}.told b{display:block;font-size:19px;color:#fff}.told small{display:block;margin-top:4px;font-size:14px}.told option{color:#07142e;background:#fff}
 
 /* the list of players */
 .finder{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:var(--navy);color:#fff;overflow:auto;font:inherit}
