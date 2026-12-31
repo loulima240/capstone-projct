@@ -105,7 +105,9 @@ function render(root, data, on) {
   };
   all("[data-dots]").forEach((b) => b.onclick = () => dots(b.dataset.dots));
   dots("errors");
-  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 92, x: 0, y: .075 } }, (c) => {
+  // on a phone the court is in the space between the buttons and the words of the point
+  const hero = $(".hero").getBoundingClientRect(), space = $(".finds").getBoundingClientRect().bottom - hero.top + 160;
+  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 88, x: 0, y: space / hero.height - .5 } }, (c) => {
     real = c;
     real.heat(null);
     $("[data-dots=replay]")?.removeAttribute("hidden");

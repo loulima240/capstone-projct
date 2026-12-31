@@ -61,7 +61,7 @@ function finder(root, then, { title, rows, chosen, none, wide = "" }) {
   box.className = "finder";
   box.innerHTML = `<form method="dialog"><label>${LENS}<input id="pb-find" type="search" autocomplete="off" placeholder="${esc(title)}" aria-label="${esc(title)}"></label><button type="button" class="shut">Close</button></form><div class="found ${wide}"></div>`;
   root.querySelector(".pb").append(box);
-  const input = box.querySelector("input"), found = box.querySelector(".found"), choose = (code) => { box.close(); then(code); };
+  const input = box.querySelector("input"), found = box.querySelector(".found"), choose = (code) => { box.close(); if (code !== chosen) then(code); };  // the page would not be drawn again for what is already open
   const list = () => {
     const words = plain(input.value).split(/\s+/).filter(Boolean);
     const good = rows.filter(([name]) => words.every((w) => plain(name).split(" ").some((part) => part.startsWith(w))));
