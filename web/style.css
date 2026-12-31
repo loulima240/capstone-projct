@@ -468,8 +468,9 @@
 .pb .whys h3{margin:0 0 16px;font-size:clamp(34px,3.9vw,58px);letter-spacing:-.04em;text-wrap:balance;font-stretch:125%;font-weight:800;line-height:1.04;color:var(--ball)}.whys p{font-size:20px;color:#dbe6ff;max-width:38ch}
 .pips{display:flex;gap:10px;margin-top:26px}.pips button{border:0;background:none;padding:14px 0;width:64px}.pips i{display:block;height:5px;border-radius:9px;background:linear-gradient(var(--ball),var(--ball)) 0/0 100% no-repeat #ffffff40}
 .pips [aria-pressed=true] i{background-size:100% 100%;animation:pip 6s linear}.turning:hover .pips i,.turning:focus-within .pips i{animation-play-state:paused}.chosen .pips i{animation:none!important}@keyframes pip{from{background-size:0 100%}}
-/* the three phones stand in a circle, and transform takes each one to its next place */
-.phones{position:relative;height:clamp(440px,min(46vw,64vh),640px);perspective:1400px;transform-style:preserve-3d}.phones img{position:absolute;inset:0;margin:auto;height:100%;width:auto;cursor:pointer;transition:transform 1s cubic-bezier(.5,.05,.2,1),filter 1s;border:7px solid #02070f;outline:1.5px solid #ffffff59;border-radius:clamp(22px,2.8vw,40px);box-shadow:0 24px 50px #02070f99}
+/* the three phones stand in a circle, and transform takes each one to its next place. The ones at the sides are
+   behind the box, so the box lets the clicks through */
+.phones{pointer-events:none;position:relative;height:clamp(440px,min(46vw,64vh),640px);perspective:1400px;transform-style:preserve-3d}.phones img{pointer-events:auto;position:absolute;inset:0;margin:auto;height:100%;width:auto;cursor:pointer;transition:transform 1s cubic-bezier(.5,.05,.2,1),filter 1s;border:7px solid #02070f;outline:1.5px solid #ffffff59;border-radius:clamp(22px,2.8vw,40px);box-shadow:0 24px 50px #02070f99}
 .phones [data-place=right]{transform:translate3d(72%,0,-320px) rotateY(-28deg);filter:brightness(.55)}.phones [data-place=left]{transform:translate3d(-72%,0,-320px) rotateY(28deg);filter:brightness(.55)}
 .helpers{padding-block:44px 52px;text-align:center}.pb .helpers h2{font-size:22px;letter-spacing:-.02em}.belt{overflow:hidden;margin-top:18px;mask-image:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000)}
 .belt>div{display:flex;align-items:center;width:max-content;animation:belt 48s linear infinite}@keyframes belt{to{transform:translateX(-50%)}}
