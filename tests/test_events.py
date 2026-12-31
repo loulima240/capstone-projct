@@ -30,8 +30,11 @@ def test_the_rounds_are_known_in_english_and_portuguese(text, name):
 
 @pytest.mark.parametrize("event, rounds, kind", [
     ("Liga de Outono - Jornada 4", [None], "league"), ("Campeonato Interno", ["Grupo A"], "league"),
+    ("Clube", ["Grupo A", "Grupo B"], "league"),
     ("Torneio de Natal", ["Grupo A"], "tournament"), ("Taça das Vindimas 2026", ["Final"], "tournament"),
-    (None, ["Meia-final"], "tournament"), ("Club game", [""], "match"), (None, [None], "match")])
+    (None, ["Meia-final", "Final"], "tournament"),
+    ("PADEL CLUB ALVALADE", ["FINAL"], "match"),
+    ("Open de Inverno", ["Final"], "tournament"), ("Club game", [""], "match"), (None, [None], "match")])
 def test_the_kind_is_guessed_from_the_name_and_then_from_the_rounds(event, rounds, kind):
     assert events.guess_kind(event, rounds) == kind
 
@@ -109,3 +112,9 @@ def test_the_coach_does_not_get_the_kind(offline):
     save(CUP, "tournament")
     assert "type" not in tools.list_results(tools.ListResults(player="Ana"))["results"][0]
     assert store.make_results().all_results()[0]["type"] == "tournament"
+
+def test_an_old_result_with_only_a_final_is_a_normal_match(offline):
+    save(make_photo("Padel Club Alvalade", ("FINAL", A, B, "6-7 6-2 7-5")), "match")
+    old = [{name: value for name, value in row.items() if name != "type"}
+           for row in store.make_results().all_results()]
+    assert len(old) == 4 and events.make_events(old) == []

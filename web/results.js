@@ -57,7 +57,7 @@ function eventPage(e, mine) {
 // The matches that were read, together by round, so that a sheet looks like a sheet.
 function checkList(p, all4) {
   const rounds = [...new Set(p.matches.map((r) => r.round))];
-  return rounds.map((round) => `<h3>${esc(round ? cap(round) : rounds.length > 1 ? "Other matches" : "Matches")}</h3><div class="edit">${p.matches.map((r, i) => r.round !== round ? "" : `<fieldset data-row="${i}"><legend class="out1">Match ${i + 1}</legend>
+  return rounds.map((round) => `<h3 class="roundof">${esc(round ? cap(round) : rounds.length > 1 ? "Other matches" : "Matches")}</h3><div class="edit">${p.matches.map((r, i) => r.round !== round ? "" : `<fieldset data-row="${i}"><legend class="out1">Match ${i + 1}</legend>
       <div class="stack2">${field(`pb-w${i}`, "partner", all4 ? "First pair" : "With", r.partner)}${field(`pb-a${i}`, "opponents", all4 ? "Second pair" : "Against", r.opponents)}</div>${field(`pb-s${i}`, "score", all4 ? "Score, first pair first" : "Score, their games first", r.score, 'class="sc"')}
       <output></output><label class="tick"><input type="checkbox" id="pb-t${i}" checked>Save this match</label></fieldset>`).join("")}</div>`).join("");
 }
@@ -90,7 +90,7 @@ function render(root, data, on) {
   ${good && p.names.length ? `<section class="checkit"><div class="in"><h2>Whose results do you want to save?</h2>
     <div class="chips" role="group" aria-label="Whose results"><button data-name="*" aria-pressed="${all4}">Everyone on it</button>${p.names.map((n) => `<button data-name="${esc(n)}" aria-pressed="${n === data.name}">${esc(n)}</button>`).join("")}</div>
     ${p.matches.length ? `<fieldset class="chips kinds"><legend>What is it?</legend>${Object.entries(KINDS).map(([k, [, one]]) => `<label><input type="radio" name="kind" id="pb-k-${k}" value="${k}" ${k === p.type ? "checked" : ""}><span>${one}</span></label>`).join("")}</fieldset>
-    <div class="when">${field("pb-event", "event", "Name of the event", p.event)}${field("pb-date", "date", "Date played", p.date)}
+    <div class="when">${field("pb-event", "event", "Name of the event or club", p.event)}${field("pb-date", "date", "Date played", p.date)}
       ${all4 ? "" : `<label>Save to<select id="pb-code"><option value="">A new player, by name</option>${options(known, known.find((code) => (people[code] || code) === data.name))}</select></label>
       ${field("pb-new", "new", "The player's name, to find these results next time", data.name, 'class="new"')}`}</div>
     ${checkList(p, all4)}
@@ -107,7 +107,7 @@ function render(root, data, on) {
     <div class="cards">${(e || tab === "match" ? data.saved : []).map((r) => data.editing === r.id ? `<form class="card1 change">${[["score", "Score"], ["partner", "With"], ["opponents", "Against"], ["event", "Event"], ["round", "Round"], ["date", "Date"], ["player", "Saved to"]].map(([k, t]) => field(`pb-e-${k}`, k, t, k === "player" ? people[r[k]] || r[k] : r[k])).join("")}
       <output></output><small>${r.player === data.owner ? "The other players of this match get the correction too." : "The other players you saved this match for get the correction too."}</small>${problems}<button>Save changes</button><button type="button" data-edit="">Cancel</button></form>`
     : `<article class="card1 ${r.won ? "won" : ""}"><span>${r.won ? "Won" : "Lost"}, ${shortDay(r.date)}</span><b>${esc(r.score)}</b>
-      <p>${[r.event, r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
+      <p>${[r.event, r.type !== "match" && r.round && r.round.toLowerCase()].filter(Boolean).map(esc).join(", ")}</p><p>With ${esc(r.partner)} against ${esc(r.opponents)}</p>
       ${data.deleting === r.id ? `<div class="sure"><strong>Delete this result? This cannot be undone.</strong><button data-really="1">Yes, delete</button><button data-really="">No, keep it</button></div>`
         : yours(r, data) ? `<button data-edit="${r.id}">Correct</button><button data-del="${r.id}">Delete</button>` : ""}</article>`).join("")}</div></div></section>${footer()}</div>`;
 
@@ -156,6 +156,7 @@ function render(root, data, on) {
   let ready = [];
   const check = () => {
     window.pbDraft = { key, ...Object.fromEntries(inputs.map((i) => [i.id, ticks(i) ? i.checked : i.value])) };
+    form.classList.toggle("normal", $("[name=kind]:checked").value === "match");  // normal matches have no rounds
     if (!all4) $(".new").hidden = !!$("#pb-code").value;
     ready = all("[data-row]").filter((box) => verdict(box, values(box).score) && box.querySelector("[type=checkbox]").checked)
       .map((box) => ({ round: p.matches[box.dataset.row].round, ...values(box) }));
