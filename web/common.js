@@ -105,7 +105,7 @@ function reveal(root) {
     watch.unobserve(target);
     const slow = { duration: 800, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" };
     target.animate([{ opacity: 0, transform: "translateY(36px)" }, {}], slow);
-    target.querySelectorAll(".track i,.wing u,.bars i,.chart u").forEach((bar, i) => bar.animate([{ transform: "scaleX(0)" }, {}], { ...slow, delay: 80 + i * 45 }));
+    target.querySelectorAll(".track i,.wing u,.chart u").forEach((bar, i) => bar.animate([{ transform: "scaleX(0)" }, {}], { ...slow, delay: 80 + i * 45 }));
   }), { rootMargin: "0px 0px -8% 0px" });
   root.querySelectorAll("[data-in]").forEach((block) => watch.observe(block));
   return () => watch.disconnect();

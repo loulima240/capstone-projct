@@ -31,15 +31,12 @@ function styled(s) {
       <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players.</p></div></div>`;
 }
 
-// The share of points won with each partner is always near 50%, so bars that start at zero look the same. These
-// start at half the points and go to the right or to the left. The longest one is the biggest difference.
+// One ball for each match with the partner, the full ones for the matches they won. The share of points is
+// always near 50%, so bars of it looked the same.
 function sideBySide(partners) {
   if (!partners.length) return "";
-  const far = Math.max(2, ...partners.map((p) => Math.abs(p.won_points_pct - 50)));
-  return `<div class="bars"><p><span>Fewer</span><span>Half the points</span><span>More</span></p>${partners.map((p) => {
-    const more = p.won_points_pct - 50, long = Math.abs(more) / far * 50;
-    return `<div><b>${called(p.partner)}<small>${p.games} ${p.games === 1 ? "match" : "matches"}</small></b><span class="from50"><i class="${more < 0 ? "less" : ""}" style="width:${long}%;${more < 0 ? "right" : "left"}:50%"></i></span><em>${p.won_points_pct.toFixed(1)}%</em></div>`;
-  }).join("")}</div>`;
+  return `<div class="pairs2"><p><span><i class="full"></i>Match won</span><span><i></i>Match lost</span><span>Points won</span></p>${partners.map((p) =>
+    `<div><b>${called(p.partner)}<small>Won ${p.won_games} of ${p.games} ${p.games === 1 ? "match" : "matches"}</small></b><span aria-hidden="true">${Array.from({ length: p.games }, (_, i) => `<i class="${i < p.won_games ? "full" : ""}"></i>`).join("")}</span><em>${p.won_points_pct.toFixed(1)}%</em></div>`).join("")}</div>`;
 }
 
 function season(svg, months) {
