@@ -275,7 +275,9 @@ function buildCourt(T) {
       tags.map((tag, i) => {
         spot.copy(figures[i].body.position).setY(2.25).project(camera);
         return { tag, x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight };
-      }).sort((a, b) => b.y - a.y).forEach((t) => {  // a name goes up when it would cover another one
+      }).sort((a, b) => b.y - a.y).forEach((t) => {
+        const half = t.tag.offsetWidth / 2 + 4;
+        t.x = Math.max(half, Math.min(canvas.clientWidth - half, t.x));  // a whole name, also at the side of a phone  // a name goes up when it would cover another one
         for (const other of put) if (Math.abs(t.x - other.x) < (t.tag.offsetWidth + other.tag.offsetWidth) / 2 && other.y - t.y < t.tag.offsetHeight) t.y = other.y - t.tag.offsetHeight - 2;
         put.push(t);
         t.tag.style.transform = `translate(-50%,-100%) translate(${t.x}px,${t.y}px)`;

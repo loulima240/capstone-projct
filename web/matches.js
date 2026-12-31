@@ -18,6 +18,7 @@ function matchReport({ writing, text, problem }) {
 }
 
 function render(root, data, on) {
+  fromTop(root, data.match?.id);
   if (!data.match) {
     root.innerHTML = noMatches("Matches", "You are<br>up next", "Your first recorded match opens here, with the result and what made the difference. While you get ready, explore the matches of the other players.",
       `<button class="lime" id="pb-all">See all the matches</button><div class="finds">${picker("pb-of", "Choose a player")}</div>`);
@@ -104,7 +105,9 @@ function render(root, data, on) {
   };
   all("[data-dots]").forEach((b) => b.onclick = () => dots(b.dataset.dots));
   dots("errors");
-  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 92, x: 0, y: .075 } }, (c) => {
+  // on a phone the court is in the space between the buttons and the words of the point
+  const hero = $(".hero").getBoundingClientRect(), space = $(".finds").getBoundingClientRect().bottom - hero.top + 160;
+  const leave = onCourt($(".hero"), { wide: { turn: 30, tilt: 33, away: 39, x: .235, y: .0 }, phone: { turn: 24, tilt: 42, away: 88, x: 0, y: space / hero.height - .5 } }, (c) => {
     real = c;
     real.heat(null);
     $("[data-dots=replay]")?.removeAttribute("hidden");

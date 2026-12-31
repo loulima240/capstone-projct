@@ -61,7 +61,7 @@ function finder(root, then, { title, rows, chosen, none, wide = "" }) {
   box.className = "finder";
   box.innerHTML = `<form method="dialog"><label>${LENS}<input id="pb-find" type="search" autocomplete="off" placeholder="${esc(title)}" aria-label="${esc(title)}"></label><button type="button" class="shut">Close</button></form><div class="found ${wide}"></div>`;
   root.querySelector(".pb").append(box);
-  const input = box.querySelector("input"), found = box.querySelector(".found"), choose = (code) => { box.close(); then(code); };
+  const input = box.querySelector("input"), found = box.querySelector(".found"), choose = (code) => { box.close(); if (code !== chosen) then(code); };  // the page would not be drawn again for what is already open
   const list = () => {
     const words = plain(input.value).split(/\s+/).filter(Boolean);
     const good = rows.filter(([name]) => words.every((w) => plain(name).split(" ").some((part) => part.startsWith(w))));
@@ -92,6 +92,12 @@ const emptyCourt = (root) => {
 };
 const picker = (id, text) => `<button class="pick" id="${id}">${text}</button>`;
 
+// Another player or another match opens at the top of the page, so that its name is the first thing seen.
+function fromTop(root, shown) {
+  if (root.shown !== shown) root.getRootNode().host?.closest('[data-testid="stMain"]')?.scrollTo(0, 0);
+  root.shown = shown;
+}
+
 // Each block with data-in moves up a little the first time it is seen, and the bars inside it grow.
 function reveal(root) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
@@ -99,7 +105,7 @@ function reveal(root) {
     watch.unobserve(target);
     const slow = { duration: 800, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" };
     target.animate([{ opacity: 0, transform: "translateY(36px)" }, {}], slow);
-    target.querySelectorAll(".track i,.wing u,.bars i,.chart u").forEach((bar, i) => bar.animate([{ transform: "scaleX(0)" }, {}], { ...slow, delay: 80 + i * 45 }));
+    target.querySelectorAll(".track i,.wing u,.chart u").forEach((bar, i) => bar.animate([{ transform: "scaleX(0)" }, {}], { ...slow, delay: 80 + i * 45 }));
   }), { rootMargin: "0px 0px -8% 0px" });
   root.querySelectorAll("[data-in]").forEach((block) => watch.observe(block));
   return () => watch.disconnect();

@@ -35,7 +35,8 @@ def full_window():
     until the new page is ready. Each page calls it too, because when the app has just started and the first
     visitor opens the address of a page, Streamlit runs that page without app.py. A page that only has a
     title and an error keeps the menu, so that the user can leave it. Streamlit also makes the page paler
-    while it draws it again, and Club would blink every time it asks for news."""
+    while it draws it again, and Club would blink every time it asks for news. And it draws a grey frame
+    around the page after a tap on a phone."""
     st.html("""<style>
     .stApp:not(:has([data-testid="stAlert"])) {
       background: radial-gradient(90% 80% at 50% 45%, #1456c4, #0a2f78 60%, #07142e)}
@@ -46,6 +47,7 @@ def full_window():
       [data-testid="stVerticalBlock"] {gap: 0}
     }
     [data-testid="stElementContainer"][data-stale="true"] {opacity: 1 !important; transition: none !important}
+    [data-testid="stMain"]:focus-visible::before {display: none}
     </style>""")
 
 

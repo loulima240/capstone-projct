@@ -67,6 +67,11 @@ def test_the_court_can_show_winners_errors_or_one_type_of_shot():
     assert sum(court["errors"]["zones"]) == 1
     assert sum(court["smash"]["zones"]) == 2
 
+def test_the_last_games_with_each_partner_end_in_the_newest():
+    assert player_page.last_together("P1") == {"P2": [True, True]}
+    assert player_page.last_together("P1", count=1) == {"P2": [True]}
+    assert player_page.last_together("P3") == {"P4": [False], "P5": [False]}
+
 def test_the_last_games_have_the_score_from_the_players_side():
     newest, oldest = player_page.last_games("P1")
     assert newest == {"match": "G2", "date": "2026-09-01", "won": True, "score": "4-6 6-3 7-5",
