@@ -29,10 +29,10 @@ function render(root, data, on) {
       <p>${day(m.date, true)} at ${esc(m.time)}${m.place ? `. ${esc(m.place)}` : ""}${tie ? ". A tie" : ""}</p>
       ${[0, 1].map((t) => `<div class="team ${t === won && !tie ? "won" : ""}"><b>${m.teams[t].split(" & ").map(esc).join("<br>")}</b>${sets.map((s) => `<i class="${s[t] > s[1 - t] ? "high" : ""}">${s[t]}</i>`).join("")}</div>`).join("")}
       <div class="finds">${picker("pb-of", data.of ? `Matches of ${called(data.of)}` : "All players")}
-        <button class="next" data-match="${newer ? esc(newer.id) : ""}" ${newer ? "" : "disabled"}>Newer</button><button class="next" data-match="${older ? esc(older.id) : ""}" ${older ? "" : "disabled"}>Older</button></div>
+        <button class="next" data-match="${newer ? esc(newer.id) : ""}" ${newer ? "" : "disabled"}>Newer</button><button class="next" data-match="${older ? esc(older.id) : ""}" ${older ? "" : "disabled"}>Older</button>${picker("pb-which", "Choose a match")}</div>
     </div>
     <div class="view seg" role="group" aria-label="On the court">${[...(m.replay.length ? [["replay", "Rallies"]] : []), ["errors", "Errors"], ["winners", "Winners"]].map(([k, t], i) => `<button data-dots="${k}" aria-pressed="${!i}">${t}</button>`).join("")}</div>
-    <div class="told" hidden><p aria-live="polite"></p><button class="next" data-step="-1">Previous</button><button class="next" data-step="1">Next rally</button></div>
+    <div class="told" hidden><p aria-live="polite"></p><button class="next" data-step="-1">Previous</button><button class="next" data-step="1">Next point</button><select class="next" aria-label="Go to another game"></select></div>
     <p class="key"><span><i class="a"></i>${name(0)}, near side</span><span><i class="b"></i>${name(1)}, far side</span></p>
     <div class="stats"><div class="in">
       <div class="y"><div><b>${m.points[0]}–${m.points[1]}</b><span>points</span></div></div>
@@ -56,9 +56,17 @@ function render(root, data, on) {
   const mirror = ([team, x, y]) => team === 1 ? [x, y] : [-x, -y];  // the position of each player is measured facing the net
   const inside = (v, most) => Math.min(most, Math.max(-most, v));
   const people4 = m.players.map((p) => p.name);
+  // the first point of each game, to go straight to it
+  const gameOf = (r) => r.score && `Set ${r.score.set}, games ${r.score.games}`;
+  const games = m.replay.flatMap((r, i) => gameOf(r) && (!i || gameOf(r) !== gameOf(m.replay[i - 1])) ? [i] : []);
+  const longest = m.replay.reduce((best, r, i) => r.shots.length > m.replay[best].shots.length ? i : best, 0);
+  let now = 0;
   const tellRally = (what, i) => {
-    const r = m.replay[i], [who, type] = r.shots.at(-1);
-    $(".told p").innerHTML = `<b>Rally of ${r.shots.length} shots, ${i + 1} of ${m.replay.length}</b>${what === "end" ? `${r.winner ? "Winner" : "Error"} by ${called(people4[who])}, ${esc(nice(type))}` : "The ball is drawn between the places where it was hit."}`;
+    const r = m.replay[i], [who, type] = r.shots.at(-1), at = r.score, server = called(people4[r.shots[0][0]]);
+    now = i;
+    $(".told select").value = games.findLast((g) => g <= i) ?? "";
+    $(".told p").innerHTML = `<b>${at ? `Set ${at.set}, games ${at.games}, ${at.points}` : `Point ${r.number}`}</b>${what === "end" ? `${r.winner ? "Winner" : "Error"} by ${called(people4[who])}, ${esc(nice(type))}`
+      : `${at ? `${server} serves from the ${at.side}. ` : ""}Point ${r.number} of ${m.rallies || m.replay.length}.`}`;
   };
   const onReal = () => {
     const replay = open === "replay";
@@ -89,6 +97,8 @@ function render(root, data, on) {
   });
   if ($("[data-dots=replay]")) $("[data-dots=replay]").hidden = true;  // only the court of court.js can play them
   all("[data-step]").forEach((b) => b.onclick = () => real.step(+b.dataset.step));
+  $(".told select").innerHTML = games.map((i) => `<option value="${i}">${gameOf(m.replay[i])}</option>`).join("") + '<option value="longest">The longest rally</option>';
+  $(".told select").onchange = (e) => real.step((e.target.value === "longest" ? longest : +e.target.value) - now);
 
   const wings = (what) => {
     press("[data-compare]", all("[data-compare]").find((b) => b.dataset.compare === what));
@@ -112,6 +122,8 @@ function render(root, data, on) {
   more();
   all("[data-player]").forEach((b) => b.onclick = () => on.player(b.dataset.player));
   $("#pb-of").onclick = () => findPlayer(root, on.only, { title: "Matches of", players: data.names, chosen: data.of || "", more: [["", "All players"]] });
+  $("#pb-which").onclick = () => finder(root, on.match, { title: "Name or month", chosen: m.id, none: "No match with that name or month.", wide: "wide",
+    rows: data.list.map((g) => [esc(`${day(g.date, true)}: ${g.teams.join(" against ")}, ${result(g)}`), g.id]) });
   const watch = new ResizeObserver(fit);
   watch.observe(root);
   return () => { watch.disconnect(); leave(); };

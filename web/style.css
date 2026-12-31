@@ -54,7 +54,7 @@
 .has-gl .scene{display:none}
 .tag{position:absolute;z-index:3;left:0;top:0;pointer-events:none;background:#07142ed9;color:#fff;border-radius:99px;padding:3px 12px 4px;font-size:14px;font-weight:600;white-space:nowrap}
 .told{position:absolute;z-index:5;left:max(5vw,16px);bottom:116px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.told p{flex:0 0 330px;font-size:16px;color:#dbe6ff}.told b{display:block;font-size:19px;color:#fff}
+.told p{flex:0 0 330px;font-size:16px;color:#dbe6ff}.told b{display:block;font-size:19px;color:#fff}.told option{color:#07142e;background:#fff}
 
 /* the list of players */
 .finder{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:var(--navy);color:#fff;overflow:auto;font:inherit}
@@ -70,7 +70,7 @@
 .found{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:0 28px;padding:12px max(5vw,16px) 60px}
 .found button{background:none;border:0;border-bottom:1px solid #ffffff33;text-align:left;padding:13px 0;font-size:20px;font-weight:600;transition:padding .2s,background .2s,color .2s}
 .found button:hover,.found button:focus-visible{background:var(--ball);color:var(--navy);padding-left:14px;outline:0}.found [aria-current]{color:var(--ball)}
-.found p{font-size:20px;padding:20px 0}
+.found.wide{grid-template-columns:1fr}.found p{font-size:20px;padding:20px 0}
 
 /* the end of a page */
 .foot{background:var(--navy);color:#fff;padding-block:52px 60px;border-top:1px solid #ffffff2e}
@@ -232,7 +232,7 @@
 @media(min-width:1001px) and (max-width:1600px){.stats .in>div{flex:0 1 auto}.stats div div{white-space:normal}.stats b{flex:none}.stats span{line-height:1.25;max-width:9.5em}}
 @media(max-width:1320px){.stats b{font-size:30px}.stats span{font-size:14px}.stats div div{gap:7px}}
 @media(max-width:1000px){.bar{padding-block:12px}.bar>nav,.bar .myself,.search span{display:none}.search{margin-left:auto;padding:12px}.search svg{width:20px;height:20px}.burger{display:block}
- .front{width:auto;right:16px;bottom:30px}.front h1{font-size:clamp(46px,14.5vw,110px)}.front p{margin-top:16px}.go{margin-top:20px}.hero:not(.home) .front{bottom:190px}.front .about{margin-bottom:16px;font-size:16px;max-width:none}.tag{font-size:12px;padding:2px 9px}.told{right:16px;bottom:176px}.told p{flex:1 0 100%}.told span{display:none}
+ .front{width:auto;right:16px;bottom:30px}.front h1{font-size:clamp(46px,14.5vw,110px)}.front p{margin-top:16px}.go{margin-top:20px}.hero:not(.home) .front{bottom:190px}.front .about{margin-bottom:16px;font-size:16px;max-width:none}.tag{font-size:12px;padding:2px 9px}.told{right:16px;bottom:176px}.told p{flex:1 0 100%}.told .next{padding:11px 14px}.told select{flex:1;min-width:0}.told span{display:none}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{padding-bottom:18px;border-radius:18px}.tile .art{height:clamp(116px,24vw,220px);margin-bottom:14px}.tile strong{padding-inline:14px;font-size:clamp(19px,4vw,30px)}.tile strong svg{width:16px;height:16px}.tile .txt{padding:6px 14px 0;font-size:15px;line-height:1.35}.mini{padding:12px 14px 0}.mini .team{padding:8px 0}.mini .team b{font-stretch:100%;letter-spacing:-.02em;font-size:clamp(13px,2.2vw,19px);line-height:1.25;overflow:hidden}.mini .team i{font-size:clamp(17px,3vw,29px)}.said{padding-top:18px}.said .me{font-size:14px;padding:9px 12px}.foot nav{margin:0}
  .hero{height:860px}.scene{left:56%;top:50%}
  .stats .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}

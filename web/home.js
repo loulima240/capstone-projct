@@ -59,7 +59,7 @@ const pictures = (m) => ({
 });
 const WHAT = [
   ["Players", "Where a player hits each shot, what they do well and what to practise."],
-  ["Matches", "The score, what separated the two teams and the longest rallies, played again."],
+  ["Matches", "The score, what separated the two teams and the match again, point by point."],
   ["Coach", "Ask about a player or a pair, and keep training goals."],
   ["Results", "Turn a photo of a score sheet into saved results."],
 ];

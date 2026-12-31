@@ -141,14 +141,45 @@ def test_without_data_the_page_says_so(tmp_path, monkeypatch):
 
 def test_the_page_replays_only_complete_rallies(monkeypatch):
     def hit(rally, order, player, kind="backhand", x=1.0, erro=False, winner=False):
-        return {**shot(player, kind, erro, winner, x, 5.0), "rally": rally, "ordem": order}
+        return {**shot(player, kind, erro, winner, x, 5.0), "rally": f"rally{rally}", "ordem": order,
+                "zona": "net_left" if x is None else "back_left"}
 
-    rows = [hit("r0", 2, "P3"), hit("r0", 1, "P1", "serve"), hit("r0", 3, "P2", "smash", winner=True),
-            hit("r1", 1, "P1"), hit("r1", 2, "P3"), hit("r1", 3, "P2"),  # nobody hit a winner or an error
-            hit("r2", 1, "P1"), hit("r2", 2, "P3", x=None), hit("r2", 3, "P2", erro=True)]  # no place
+    rows = [hit(0, 2, "P3"), hit(0, 1, "P1", "serve"), hit(0, 3, "P2", "smash", winner=True),
+            hit(1, 1, "P1"), hit(1, 2, "P3"), hit(1, 3, "P2"),  # nobody hit a winner or an error
+            hit(2, 1, "P1"), hit(2, 2, "P3", x=None), hit(2, 3, "P2", erro=True)]  # no place
     monkeypatch.setattr(data, "shots_where", lambda column, value: pd.DataFrame(rows))
-    assert match_page.rallies("G1") == [{"winner": True, "shots": [
+    assert match_page.rallies("G1") == [{"number": 1, "winner": True, "score": {
+        "set": 1, "games": "0-0", "points": "0-0", "side": "right"}, "shots": [
         [0, "serve", 1.0, 5.0], [2, "backhand", 1.0, 5.0], [1, "smash", 1.0, 5.0]]}]
+
+def test_a_shot_without_a_place_goes_to_the_middle_of_its_zone(monkeypatch):
+    rows = [{**shot("P1", "serve", winner=True, x=x, y=y), "rally": f"rally{n}", "ordem": 1,
+             "zona": "back_left"}
+            for n, (x, y) in enumerate([(-3.0, 8.0), (-2.0, 9.0), (None, None)])]
+    monkeypatch.setattr(data, "shots_where", lambda column, value: pd.DataFrame(rows))
+    assert match_page.rallies("G1")[2]["shots"] == [[0, "serve", -2.5, 8.5]]
+
+def test_the_score_before_each_point_follows_the_rules_of_padel():
+    def shown(winners):
+        return [" ".join(str(part) for part in at.values()) for at in match_page.score_before(winners)]
+
+    assert shown([2, 2, 2, 2, 1]) == ["1 0-0 0-0 right", "1 0-0 0-15 left", "1 0-0 0-30 right",
+                                      "1 0-0 0-40 left", "1 0-1 0-0 right"]
+    assert shown([1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1])[6:] == [
+        "1 0-0 40-40 right", "1 0-0 Ad-40 left", "1 0-0 40-40 right", "1 0-0 40-Ad left", "1 0-1 0-0 right"]
+    six_all = ([1] * 4 + [2] * 4) * 6
+    assert shown(six_all + [1] * 7 + [2])[-2:] == ["1 6-6 6-0 right", "2 0-0 0-0 right"]
+
+def test_without_the_winner_of_a_point_the_next_scores_are_not_known():
+    assert match_page.score_before([1, None, 2])[2] is None
+
+def test_the_rallies_are_counted_in_the_order_they_were_played(monkeypatch):
+    # the data can bring rally10 before rally2, that is won by team 2
+    rows = [{**shot(player, "serve", winner=True, x=1.0, y=8.0), "rally": rally, "ordem": 1,
+             "zona": "back_left"}
+            for rally, player in [("rally10", "P1"), ("rally2", "P3")]]
+    monkeypatch.setattr(data, "shots_where", lambda column, value: pd.DataFrame(rows))
+    assert [rally["score"]["points"] for rally in match_page.rallies("G1")] == ["0-0", "0-15"]
 
 def test_a_match_without_the_order_of_the_shots_has_no_rallies():
     assert match_page.rallies("G1") == []
