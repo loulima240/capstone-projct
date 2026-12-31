@@ -32,6 +32,7 @@ def new_chat(model):
         "id": uuid.uuid4().hex,  # one session per tab in the traces
         "me": None,  # the player the user was in the last message
         "owner": None,  # the player of the account that is signed in, set by the page on every run
+        "goals": None,  # where the goals of this person are, set by the page on every run
         "previous_id": None,
         "messages": [],  # each one has its tool lines, its charts and "out", the reason to show the cartoon
         "questions": {},  # question -> (tool, arguments), the questions that are waiting for a click
@@ -191,7 +192,8 @@ def send(chat, prompt, me=None):
 
     def run_tool(name, arguments, _confirm):  # ask() calls this, and it uses buttons and not input()
         nonlocal out
-        result = tools.run_tool(name, arguments, ask_later(chat, name, arguments), chat["owner"])
+        result = tools.run_tool(name, arguments, ask_later(chat, name, arguments), chat["owner"],
+                                chat["goals"])
         if name == "report_order":  # the page draws the warning above the answer
             out = "order"
         if bars := chart(name, arguments, result):
@@ -216,7 +218,7 @@ def ask_to_delete(chat, row_id, name="delete_goal"):
     """The Delete button next to a goal or a game plan. It uses the same tool as the agent, so the question
     is the same."""
     arguments = {"id": row_id}
-    tools.run_tool(name, arguments, ask_later(chat, name, arguments), chat["owner"])
+    tools.run_tool(name, arguments, ask_later(chat, name, arguments), chat["owner"], chat["goals"])
 
 
 def answer(chat, question, yes):
@@ -230,7 +232,8 @@ def answer(chat, question, yes):
     # different and nothing is deleted.
     with tracing.agent_turn(said, chat["id"]) as root:  # the click has its own trace
         with tracing.tool_call(name, "click", arguments) as span:
-            result = tools.run_tool(name, arguments, lambda q: yes and q == question, chat["owner"])
+            result = tools.run_tool(name, arguments, lambda q: yes and q == question, chat["owner"],
+                                    chat["goals"])
             tracing.tool_result(span, result)
         tracing.end_turn(root, "answer", 0, said)
     deleted, kept = AFTER[name]

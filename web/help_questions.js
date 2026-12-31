@@ -54,9 +54,9 @@ const HELP = {
     { "ask": "How do I ask my own question?", "at": ".write form",
       "answer": "Write it here in your own words, with the name of the player, and choose the arrow to send it. The answer takes a few seconds." },
     { "ask": "How do training goals work?", "at": ".goals",
-      "answer": "Ask the coach to save a goal, and it stays here. To delete one, choose Delete and then confirm." },
+      "answer": "Ask the coach to save a goal, and it is here, only for you. With an account, it stays for the next time. To delete one, choose Delete and then confirm." },
     { "ask": "What stays here for the next time?", "at": "[data-part], .goals, .keep",
-      "answer": "With an account, your conversations and the game plans you ask the coach to save. Only you see them. Open a conversation to continue it." },
+      "answer": "With an account, your conversations, your goals and the game plans you ask the coach to save. Only you see them. Open a conversation to continue it." },
     { "ask": "Can I trust the answers?", "at": ".write small",
       "answer": "The numbers come from the recorded matches, but the coach is an AI and can make mistakes. Under each answer you can open what it looked at." }
   ],

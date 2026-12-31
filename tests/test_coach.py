@@ -175,6 +175,36 @@ def test_the_owner_is_the_account_and_not_the_player_chosen_in_profile(account, 
     assert not app.exception
     assert app.session_state.chat["owner"] == owner
 
+@pytest.mark.parametrize("account, seen", [(None, []), (ANA, ["Win at the net"])])
+def test_each_person_only_sees_and_deletes_their_own_goals(account, seen, monkeypatch):
+    store.make_accounts().add(ANA)
+    lobs = store.make_goals().add_goal({"player": "P07", "goal": "Lob deeper"})
+    store.make_goals().add_goal({"player": "Ana", "goal": "Win at the net"})
+    drawn, clicks = [], [{"do": "delete", "id": lobs["id"]}]  # a click made by hand, with the id of P07
+
+    def draw_page(name, data, **kwargs):
+        drawn.append(data)
+        return SimpleNamespace(act=clicks.pop() if clicks else None)
+
+    monkeypatch.setattr(draw, "draw", draw_page)
+    app = AppTest.from_file(PAGE, default_timeout=30)
+    app.session_state["account"] = account
+    app.run()
+    assert not app.exception
+    assert [goal["goal"] for goal in drawn[-1]["goals"]] == seen
+    assert drawn[-1]["questions"] == [] and len(goals()) == 2
+
+def test_a_visitor_can_try_the_goals_and_they_are_not_saved(chat, model):
+    store.make_club().save_person("Ana", {})
+    chat["goals"] = store.VisitGoals()
+    call = Call("c1", "add_goal", {"player": "Ana", "goal": "Lob deeper"})
+    model.replies.extend([Reply("r1", "", [call], "requires_action"), Reply("r2", "Saved.", [], "completed")])
+    coach_page.send(chat, "Save a goal for Ana: lob deeper")
+    assert [goal["goal"] for goal in chat["goals"].all_goals()] == ["Lob deeper"] and goals() == []
+    coach_page.ask_to_delete(chat, 1)
+    coach_page.answer(chat, "Delete goal 1 of Ana: Lob deeper?", True)
+    assert chat["goals"].all_goals() == []
+
 def test_a_new_conversation_starts_empty_and_keeps_the_goals(monkeypatch, model):
     store.make_goals().add_goal({"player": "P07", "goal": "Lob deeper"})
     model.replies.append(Reply("r1", "P07 plays best with P02.", [], "completed"))
