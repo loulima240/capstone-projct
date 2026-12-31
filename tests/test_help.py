@@ -14,10 +14,8 @@ TOURS = json.loads(TOURS_TEXT[TOURS_TEXT.index("{"):TOURS_TEXT.rindex("}") + 1])
 COMMON = (draw.WEB / "common.js").read_text(encoding="utf-8")
 PAGES = re.findall(r'"(\w+)"', re.search(r"const PAGES = \[(.*?)\]", COMMON).group(1))
 
-
 def test_every_page_of_the_menu_has_help():
     assert set(PAGES) <= set(HELP)
-
 
 @pytest.mark.parametrize("page", HELP)
 def test_the_questions_of_a_page(page):
@@ -29,13 +27,11 @@ def test_the_questions_of_a_page(page):
         for name in re.findall(r"[.#]([\w-]+)", question["at"]):  # this part still exists in the page
             assert re.search(rf"\b{name}\b", script), f"{page}: {name} is not in the page any more"
 
-
 def test_the_menu_at_the_top_has_every_page():
     menu = COMMON[COMMON.index("const GROUPS"):COMMON.index("const ALL")]
     menu += COMMON[COMMON.index("const menu ="):COMMON.index("const footer")]
     for page in PAGES:
         assert re.search(rf'{page}: "|\["{page}"\]|data-page="{page}"', menu), f"{page} is not at the top"
-
 
 @pytest.mark.parametrize("page", TOURS)
 def test_the_tour_of_a_page(page):
@@ -46,7 +42,6 @@ def test_the_tour_of_a_page(page):
     parts = [step["at"] for step in TOURS[page]["steps"]] + [TOURS[page]["press"]]
     for name in re.findall(r"[.#]([\w-]+)", " ".join(parts)):
         assert re.search(rf"\b{name}\b", script), f"{page}: {name} is not in the page any more"
-
 
 def test_the_first_steps_open_pages_that_have_a_tour():
     script = (draw.WEB / "start.js").read_text(encoding="utf-8")

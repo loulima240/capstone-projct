@@ -12,18 +12,15 @@ from web import draw
 PAGE = str(Path(__file__).resolve().parent.parent / "pages" / "players.py")
 SEATS = ["player1", "player2", "player3", "player4"]
 
-
 def shot(game, player, kind="backhand", zone="back_left", x=-4.0, y=9.0, erro=False, winner=False):
     return {"relatorio": game, "jogador": player, "pancada": kind, "zona": zone, "x": x, "y": y,
             "erro": erro, "winner": winner, "velocidade_bola_kmh": 50.0, "adversario_atras": True}
-
 
 def forget():
     data.load.cache_clear()
     data.positions.cache_clear()
     features.tables.cache_clear()
     player_page.page_data.cache_clear()
-
 
 @pytest.fixture(autouse=True)
 def two_games(tmp_path, monkeypatch):
@@ -57,7 +54,6 @@ def two_games(tmp_path, monkeypatch):
     yield
     forget()
 
-
 def test_each_shot_is_counted_in_its_square_and_zone():
     court = player_page.court("P1")
     assert sum(court["all"]["squares"]) == 3  # the one with no position is left out
@@ -65,13 +61,11 @@ def test_each_shot_is_counted_in_its_square_and_zone():
     assert court["all"]["squares"][19] == 1  # the ball hit outside counts at the edge
     assert court["all"]["zones"] == [0, 1, 1, 0, 0, 0, 1, 0, 0]
 
-
 def test_the_court_can_show_winners_errors_or_one_type_of_shot():
     court = player_page.court("P1")
     assert sum(court["winners"]["zones"]) == 1
     assert sum(court["errors"]["zones"]) == 1
     assert sum(court["smash"]["zones"]) == 2
-
 
 def test_the_last_games_have_the_score_from_the_players_side():
     newest, oldest = player_page.last_games("P1")
@@ -79,24 +73,20 @@ def test_the_last_games_have_the_score_from_the_players_side():
                       "partners": ["P2"], "opponents": ["P3", "P5"]}
     assert oldest["score"] == "6-4 6-3"
 
-
 def test_a_player_without_shots_still_has_a_page():
     page = player_page.page_data("P4")
     assert page["shots"] == []
     assert page["ball_kmh"] is None
     assert sum(page["court"]["all"]["squares"]) == 0
 
-
 def test_an_unknown_player_is_an_error():
     with pytest.raises(ValueError, match="There is no player P9"):
         player_page.page_data("P9")
-
 
 def test_the_page_opens():
     app = AppTest.from_file(PAGE, default_timeout=30).run()
     assert not app.exception
     assert not app.error
-
 
 def test_without_data_the_page_says_so(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GAMES_FILE", tmp_path / "missing.xlsx")
@@ -104,17 +94,14 @@ def test_without_data_the_page_says_so(tmp_path, monkeypatch):
     assert app.title[0].value == "Players"
     assert "could not be read" in app.error[0].value
 
-
 def test_the_dots_are_where_the_last_winners_and_errors_were_hit():
     assert player_page.last_dots("P1") == {"winners": [[0.1, 0.2]], "errors": [[-4.0, 9.0]]}
     assert player_page.last_dots("P1", count=1) == {"winners": [], "errors": []}  # only G2, the newest
-
 
 def test_the_season_change_compares_the_two_halves():
     change = player_page.season_change("P1")
     assert (change["points_before"], change["points_after"]) == (50.0, 100.0)
     assert change["better"] is None and change["worse"] is None  # too few shots to judge
-
 
 @pytest.mark.parametrize("account, mine", [
     ({"player": "P1"}, True), ({"player": "P2"}, False), (None, False)])
@@ -126,7 +113,6 @@ def test_the_link_to_the_coach_is_only_for_the_player_of_the_page(monkeypatch, a
     app.run()
     assert not app.exception
     assert (sent[-1]["player"]["name"], sent[-1]["mine"]) == ("P1", mine)
-
 
 @pytest.mark.parametrize("me, chosen, opens", [
     ("Ana", None, None), ("Ana", "P2", "P2"),  # a new player sees another one only after choosing

@@ -18,18 +18,14 @@ TOOLS = {
                                {"shot_type": "backhand", "shots": 50, "error_vs_average": 1.5}]},
 }
 
-
 @pytest.fixture(autouse=True)
-def offline(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "MONGODB_URI", "")
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+def saved_data(offline, monkeypatch):
     monkeypatch.setattr(profile_page, "read", lambda name, player: TOOLS[name])
     monkeypatch.setattr(player_summary, "usual_side", lambda player: "left")
     monkeypatch.setattr(leaders, "rank", lambda player: {"place": 2, "of": 8})
     store.make_goals().add_goal({"player": "P07", "goal": "Lob deeper"})
     store.make_goals().add_goal({"player": "P01", "goal": "Someone else's"})
     store.make_results().add_result({"player": "Ana", "won": True})
-
 
 def test_a_player_with_games_has_the_card_and_only_their_goals():
     page = profile_page.page_data("P07")
@@ -38,11 +34,9 @@ def test_a_player_with_games_has_the_card_and_only_their_goals():
     assert page["stats"]["rank"] == {"place": 2, "of": 8}
     assert [row["partner"] for row in page["stats"]["partners"]] == ["P0", "P1", "P2"]
 
-
 def test_a_new_player_has_only_their_results():
     assert profile_page.page_data("Ana", recorded=False) == {
         "name": "Ana", "goals": [], "won": 1, "lost": 0, "stats": None}
-
 
 @pytest.mark.parametrize("name, wants", [
     ("Lourenço Lima", []),  # already a recorded player, so there is nothing to choose

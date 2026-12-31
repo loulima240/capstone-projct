@@ -1,0 +1,6 @@
+# The tests have one blank line between functions, also after the imports.
+extend = "../pyproject.toml"
+src = [".."]
+
+[lint.isort]
+lines-after-imports = 1

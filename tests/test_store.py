@@ -4,7 +4,6 @@ import pytest
 
 from padelbuddy import config, store
 
-
 def check_the_four_operations(goals):
     first = goals.add_goal({"player": "P1", "goal": "Fewer smash errors"})
     assert goals.get_goal(first["id"]) == first
@@ -15,10 +14,8 @@ def check_the_four_operations(goals):
     assert second in goals.all_goals()
     goals.delete_goal(second["id"])
 
-
 def test_the_file_store(tmp_path):
     check_the_four_operations(store.FileGoals(tmp_path / "goals.json"))
-
 
 def test_a_new_file_starts_empty_and_a_broken_one_says_what_to_do(tmp_path):
     store.FileFriends(tmp_path / "one.json").add("P1", "P2")
@@ -26,7 +23,6 @@ def test_a_new_file_starts_empty_and_a_broken_one_says_what_to_do(tmp_path):
     (tmp_path / "results.json").write_text("{", encoding="utf-8")
     with pytest.raises(ValueError, match="results.json is not valid JSON"):
         store.FileResults(tmp_path / "results.json").all_results()
-
 
 def test_a_saved_result_can_be_corrected_and_deleted(tmp_path):
     results = store.FileResults(tmp_path / "results.json")
@@ -36,11 +32,9 @@ def test_a_saved_result_can_be_corrected_and_deleted(tmp_path):
     results.delete_result(2)
     assert results.all_results() == [{"id": 1, "player": "Ana", "score": "4-6 4-6", "won": False}]
 
-
 def test_make_goals_uses_the_file_without_mongodb(monkeypatch):
     monkeypatch.setattr(config, "MONGODB_URI", "")
     assert isinstance(store.make_goals(), store.FileGoals)
-
 
 @pytest.mark.skipif(not config.MONGODB_URI, reason="no MONGODB_URI in .env")
 def test_the_mongodb_store():
