@@ -18,6 +18,7 @@ function matchReport({ writing, text, problem }) {
 }
 
 function render(root, data, on) {
+  fromTop(root, data.match?.id);
   if (!data.match) {
     root.innerHTML = noMatches("Matches", "You are<br>up next", "Your first recorded match opens here, with the result and what made the difference. While you get ready, explore the matches of the other players.",
       `<button class="lime" id="pb-all">See all the matches</button><div class="finds">${picker("pb-of", "Choose a player")}</div>`);

@@ -92,6 +92,12 @@ const emptyCourt = (root) => {
 };
 const picker = (id, text) => `<button class="pick" id="${id}">${text}</button>`;
 
+// Another player or another match opens at the top of the page, so that its name is the first thing seen.
+function fromTop(root, shown) {
+  if (root.shown !== shown) root.getRootNode().host?.closest('[data-testid="stMain"]')?.scrollTo(0, 0);
+  root.shown = shown;
+}
+
 // Each block with data-in moves up a little the first time it is seen, and the bars inside it grow.
 function reveal(root) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};

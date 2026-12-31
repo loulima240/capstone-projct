@@ -31,6 +31,17 @@ function styled(s) {
       <p class="cap" style="padding-inline:18px;margin-top:18px">The upright line is the average of all players.</p></div></div>`;
 }
 
+// The share of points won with each partner is always near 50%, so bars that start at zero look the same. These
+// start at half the points and go to the right or to the left. The longest one is the biggest difference.
+function sideBySide(partners) {
+  if (!partners.length) return "";
+  const far = Math.max(2, ...partners.map((p) => Math.abs(p.won_points_pct - 50)));
+  return `<div class="bars"><p><span>Fewer</span><span>Half the points</span><span>More</span></p>${partners.map((p) => {
+    const more = p.won_points_pct - 50, long = Math.abs(more) / far * 50;
+    return `<div><b>${called(p.partner)}<small>${p.games} ${p.games === 1 ? "match" : "matches"}</small></b><span class="from50"><i class="${more < 0 ? "less" : ""}" style="width:${long}%;${more < 0 ? "right" : "left"}:50%"></i></span><em>${p.won_points_pct.toFixed(1)}%</em></div>`;
+  }).join("")}</div>`;
+}
+
 function season(svg, months) {
   const W = svg.clientWidth, H = svg.clientHeight, values = months.map((m) => m.points_won_pct);
   const lo = Math.min(50, ...values) - 1.5, hi = Math.max(55, ...values) + 5;
@@ -47,6 +58,7 @@ function season(svg, months) {
 }
 
 function render(root, data, on) {
+  fromTop(root, data.player?.name);
   if (!data.player) {
     root.innerHTML = noMatches("Players", "Your court<br>is ready", "Your first recorded match fills this page with your shots, your season and your partners. See what is coming on the page of another player.", picker("pb-player", "Choose a player"));
     root.querySelector("#pb-player").onclick = () => findPlayer(root, on.player, { title: "Choose a player", players: data.names });
@@ -61,9 +73,9 @@ function render(root, data, on) {
   const intro = `Plays mostly on the ${esc(d.side)}. The bright areas are where the ${d.shots.reduce((a, s) => a + s.shots, 0).toLocaleString("en")} recorded shots were hit.`;
 
   root.innerHTML = `<div class="pb">
-  <section class="hero">
+  <section class="hero player">
     ${menu("Players")}
-    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}. Yours comes to life with your first recorded match.`) : `<p class="about">${intro}</p>`}<h1>${name.replace(" ", "<br>")}</h1>
+    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}. Yours comes to life with your first recorded match.`) : `<p class="about">${intro}</p>`}<h1>${name.replace(" ", " <br>")}</h1>
       <div class="go">${picker("pb-player", "Another player")}<a class="next" download="PadelBuddy ${name}.pdf" href="data:application/pdf;base64,${data.report}">Download report</a></div></div>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>
@@ -95,7 +107,7 @@ function render(root, data, on) {
 
   <section class="mates"><div class="in" data-in><h2>${best ? "The best partner so far." : "The place of best partner is open."}</h2>
     ${best ? `<div class="big duo">${name}<br><span>+</span> ${called(best.partner)}</div><p class="p">Together they won ${best.won_points_pct.toFixed(1)}% of the points and ${best.won_games} of ${best.games} matches. Partners count from ${d.min_games} matches together.</p>` : `<p class="lead-in">A partner counts from ${d.min_games} matches together.</p>`}
-    <div class="bars">${others.slice(0, 4).map((p) => `<div><b>${called(p.partner)}</b><i style="width:${p.won_points_pct}%"></i><span>${p.won_points_pct.toFixed(1)}% in ${p.games} ${p.games === 1 ? "match" : "matches"}</span></div>`).join("")}</div></div></section>
+    ${sideBySide([...(best ? [best] : []), ...others.slice(0, 4)])}</div></section>
 
   ${data.mine ? `<section class="ask"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="b" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2ff9a"/><stop offset=".5" stop-color="#dcff3c"/><stop offset="1" stop-color="#8fb414"/></radialGradient><clipPath id="c"><circle cx="200" cy="200" r="180"/></clipPath></defs><circle cx="200" cy="200" r="180" fill="url(#b)"/><g clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="15"><circle cx="-10" cy="130" r="170"/><circle cx="410" cy="270" r="170"/></g></svg>
     <div class="in"><h2>What should<br>you practise next?</h2><button class="lime" data-page="Coach">Ask the coach</button></div></section>` : ""}${footer()}</div>`;
@@ -114,7 +126,7 @@ function render(root, data, on) {
     real.heat(open === "all" ? $(".half canvas") : null);
     real.dots((d.dots[open] || []).map(([x, y]) => [inside(x, 4.8), Math.min(9.8, Math.max(.3, y)), open === "errors" ? "white" : "ball"]));
   };
-  const leave = onCourt($(".hero"), { wide: { turn: -24, tilt: 34, away: 37, x: .2, y: -.01 }, phone: { turn: -20, tilt: 44, away: 72, x: 0, y: -.2 } }, (c) => { real = c; onReal(); });
+  const leave = onCourt($(".hero"), { wide: { turn: -24, tilt: 34, away: 37, x: .2, y: -.01 }, phone: { turn: -20, tilt: 48, away: 76, x: 0, y: -.055 } }, (c) => { real = c; onReal(); });
   const paint = (key) => {
     press("[data-heat]", all("[data-heat]").find((b) => b.dataset.heat === key));
     $(".half canvas").style.opacity = key === "all" ? 1 : 0;
@@ -140,7 +152,12 @@ function render(root, data, on) {
     $(".above .cap").innerHTML = `<b>${key === "all" ? "All shots" : esc(cap(nice(key)))}.</b> ${back}% from the back of the court and ${net}% at the net. The net is at the top.`;
     press("[data-shot]", all("[data-shot]").find((b) => b.dataset.shot === key));
   };
-  all("[data-shot]").forEach((b) => b.onclick = () => show(b.getAttribute("aria-pressed") === "true" ? "all" : b.dataset.shot));
+  // On a phone the court is above the list, so choosing a shot goes up to it.
+  all("[data-shot]").forEach((b) => b.onclick = () => {
+    const chosen = b.getAttribute("aria-pressed") === "true" ? "all" : b.dataset.shot;
+    show(chosen);
+    if (chosen !== "all" && matchMedia("(max-width:1000px)").matches) $(".above").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
   show(weak || "all");
 
   all("[data-match]").forEach((b) => b.onclick = () => on.match(b.dataset.match));
