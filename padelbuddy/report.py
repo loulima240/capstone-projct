@@ -18,6 +18,7 @@ from fpdf import FPDF
 from padelbuddy import config, names, player_page, player_summary
 
 FONTS = config.ROOT / "web" / "fonts"  # Archivo, the font of the site
+LOGO = config.ROOT / "web" / "logo.png"  # the same drawing is in web/style.css, for the menu
 NAVY, BLUE, BALL = (7, 20, 46), (20, 86, 196), (220, 255, 60)  # the colours of web/style.css
 WHITE, GREY, PALE = (255, 255, 255), (84, 98, 128), (230, 237, 251)
 LEFT, MIDDLE = 15, 109  # in millimetres, the left margin and where the second column starts
@@ -107,9 +108,8 @@ def box(pdf, x, y, width, height, color):
 def draw_top(pdf, page):
     box(pdf, 0, 0, 210, 58, BLUE)
     box(pdf, 0, 58, 210, 24, NAVY)
-    pdf.set_fill_color(BALL)
-    pdf.circle(LEFT + 2.5, 14.5, 2.5, style="F")
-    write(pdf, LEFT + 7, 12.3, "PadelBuddy", 11, "wide", WHITE)
+    pdf.image(LOGO, LEFT, 11.4, 6)
+    write(pdf, LEFT + 8, 12.3, "PadelBuddy", 11, "wide", WHITE)
     write(pdf, 145, 12.5, "Player report", 10, "bold", WHITE, width=50, align="R")
     write(pdf, LEFT - 1, 25, names.name(page["name"]), 38, "wide", WHITE)
     write(pdf, LEFT, 45, about(page), 10, "regular", WHITE, width=180)
