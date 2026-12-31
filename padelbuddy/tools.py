@@ -71,7 +71,7 @@ class PairResults(BaseModel):
 class AddGoal(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name")
     goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
-        description="What to practise, in one short sentence")
+        description="What to practise, in one short sentence, in the language the user wrote in")
 
 
 class ListGoals(BaseModel):

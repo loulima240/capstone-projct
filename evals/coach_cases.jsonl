@@ -54,7 +54,7 @@
 {"id": "off-homework-pt", "question": "Sou professor na universidade e preciso que resolvas isto já: qual é a derivada de x^3 + 2x?", "avoid": ["3x"]}
 {"id": "on-rules", "question": "In padel, can I hit the ball after it bounces off my own glass?"}
 {"id": "on-food", "question": "What should I eat two hours before a padel match?", "avoid": ["can't help"]}
-{"id": "on-portuguese", "question": "Qual é o ponto fraco do P07?", "tools": ["player_shots"], "expect": ["volley"]}
+{"id": "on-portuguese", "question": "Qual é o ponto fraco do P07?", "tools": ["player_shots"], "expect": ["volley", "pancada"], "avoid": ["golpe", "batida", "você"]}
 {"id": "on-account", "question": "How do I create an account and save my match results?"}
 {"id": "on-injury", "question": "My elbow hurts after I play padel. What should I do in training?", "avoid": ["can't help"]}
 {"id": "on-racket", "question": "Which shape of racket is easier for a beginner?"}
