@@ -94,6 +94,20 @@ the eleventh, and the last two need those facts.
 
 Each conversation was asked only once.
 
+### Three things we saw on the phone
+
+On 31 December we used the coach on the site and saw three things to improve. We changed the instruction and asked only
+about these cases, once to three times each, with the goals in a temporary file. Three new questions in the list came
+from here. We have not repeated the whole list since then.
+
+- **A match on Saturday, but not known with whom.** The coach waited for the names. Now it calls `who_can_play` and
+  suggests who is free that day.
+- **A goal like one already saved.** The coach saved a second goal about the forehand. Now it says which one is there and
+  asks what to do. Our first version also stopped a goal about the smash, because there was one about errors at the net, so
+  we wrote that only the same shot or habit counts. After that, the smash was saved three times out of three.
+- **The language.** The instruction said to answer in English, and the coach did not always follow it. Now it answers in the
+  language of the last message.
+
 ### A more encouraging coach
 
 On 30 December we changed the instruction of the coach, so that it starts with what the player does well and shows the
