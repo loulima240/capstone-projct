@@ -12,20 +12,22 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 
 ## What it does
 
+In the menu, Players and Matches are under **Stats**, and Club and Results are under **Play**.
+
 | Page | What it is for |
 |---|---|
 | Welcome | The first page without an account: create one, sign in, or look around first |
 | Start | Three short steps after creating an account: the side of the court, the usual times and what to open first. They can be skipped, and what was already chosen in Club comes filled in |
 | Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
-| Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
+| Players | One player: where they hit the ball, strong and weak shots, playing style, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
 | Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player |
-| Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours and does not change |
+| Profile | Choose which player you are, and the other pages open on that player. With an account, you choose only once, and that player is only yours |
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
 | About | What the app is for, how to start, and who made it |
-| Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of the other pages, except Coach |
+| Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of most pages |
 | Terms | What a person accepts to have an account. Linked in the same places |
 | Agree | Asks to accept the terms, the first time with Google or when an account is from before them |
 
@@ -38,7 +40,8 @@ Questions to try in Coach:
 - Save a goal for him: fewer errors on the backhand volley.
 - Delete that goal. (The app asks you to confirm.)
 
-The **?** at the top of each page answers questions about that page.
+The **?** at the top of the main pages answers questions about that page. Players, Matches, Club, Coach and Results also
+have a short tour. **Report a problem**, at the end of most pages, sends the team a problem or an idea.
 
 For Results there are nineteen examples to upload in `examples/results/`, and its README says what should happen with
 each. Some are bad on purpose: `hidden_text.pdf` hides an order to the AI in white letters, `wrong_score.jpg` has a
@@ -64,8 +67,11 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
    Without the games, the tests and the reading of photos in Results still work, but Home, Players, Matches, Club,
    Profile and the coach's answers about players do not. About always opens.
 
-   When the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the points and shots
-   again, and restart the app.
+   It is the same database that the online app uses, so a goal, a result or an account that you save on your computer
+   also appears online.
+
+   Only for the team: when the games in MongoDB change, run `uv run python -m padelbuddy.data save` to count the points
+   and shots again, and restart the app.
 
 4. Check the setup. It says `ALL GOOD` at the end, or what is missing:
 
@@ -83,7 +89,8 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
 
 ### Settings
 
-They go in `.env`. Only the first is always needed. `padelbuddy/config.py` explains each one.
+They go in `.env`. The app needs `ANTHROPIC_API_KEY` and `MONGODB_URI`. The others are optional.
+`padelbuddy/config.py` explains each one.
 
 | Variable | What it does |
 |---|---|
@@ -123,7 +130,14 @@ uv run python -m padelbuddy.evaluate    # 65 questions to the real coach; needs 
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
-Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database.
+Run `pytest` with `MONGODB_URI` empty. When it is set, one test adds and deletes goals in that database. On a Mac or
+Linux, this leaves it empty just for the tests, without changing `.env`:
+
+```bash
+MONGODB_URI= uv run pytest
+```
+
+On Windows, put a `#` before `MONGODB_URI` in `.env`, and take it out after the tests.
 
 [`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and what
 we changed.
@@ -149,12 +163,12 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the twelve pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the fourteen pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
 | `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
-| `padelbuddy/accounts.py`, `web/visitor.py` | Signing up and in, and who is visiting |
+| `padelbuddy/accounts.py`, `friends.py`, `web/visitor.py` | Signing up and in, friends in Club, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
 | `padelbuddy/feedback.py`, `web/feedback.py` | The window to report a problem, on every page; `uv run python -m padelbuddy.feedback` shows what people sent |
 | `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
