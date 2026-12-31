@@ -107,6 +107,10 @@ from here. We have not repeated the whole list since then.
   we wrote that only the same shot or habit counts. After that, the smash was saved three times out of three.
 - **The language.** The instruction said to answer in English, and the coach did not always follow it. Now it answers in the
   language of the last message.
+- **Portuguese from Portugal.** Telling the coach which words not to use was not enough: it still said "golpe" in four of
+  five answers, and one goal asked for in Portuguese was saved in English. With one example in the instruction, it said
+  "pancada" three times out of three, and the goal was in Portuguese three times out of three. Small slips are still there,
+  such as "voleio" for volley.
 
 ### A more encouraging coach
 
