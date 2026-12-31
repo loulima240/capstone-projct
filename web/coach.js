@@ -44,7 +44,9 @@ const talk = (c, now, off) => `<div class="${c.id === now ? "now" : ""}"><button
 
 function render(root, data, on) {
   const typed = root.querySelector("#pb-ask"), draft = typed ? typed.value : "", off = data.busy ? "disabled" : "";
-  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}.\n\n${data.newcomer ? "Ask me about any player: what to practise, who to play with or how to beat them. I can already keep your goals and find you a game, and your own numbers come with your first recorded match." : "What do you want to work on?"}` };
+  const able = data.newcomer ? "Ask me how any player plays and how to beat them. I can also save your goals and find you a game."
+    : `Ask me what to practise, who to play with or how to beat someone. I can also save your goals${data.signed_in ? " and game plans" : ""}.`;
+  const hello = { role: "assistant", tools: [], content: `Hello${data.me ? `, ${people[data.me] || data.me}` : ""}.\n\n${able}` };
   const fresh = !data.messages.length && !data.questions.length;
   root.innerHTML = `<div class="pb coach">${menu("Coach")}<section class="talk">
   <aside>
