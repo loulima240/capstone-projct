@@ -46,7 +46,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
   `most_errors_in_total`, the shot with the most errors.
   `opponents_back_pct` is how often the opponents hit the next shot from the back of the court. `about_lobs`
   tells the coach to judge a lob by it and by the errors, not by the winners: a lob is played to push the
-  opponents back. `about_serve` tells it to call a winner on the serve an ace.
+  opponents back. For the serve it is empty, because everybody returns it from the back. `about_serve` tells it
+  to call a winner on the serve an ace.
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
   tries again with a real code. No games in the dates: `games: 0` and a note; the agent says so.
 
@@ -180,7 +181,8 @@ before the tool runs, and the results bring the name back, for the coach to use.
 
 Three real conversations with the coach, recorded on 30 December 2026 with `claude-haiku-5-5`, commit `9666e5b` and the
 games in MongoDB. The goals were in a temporary file. The lines in brackets are the calls: the tool, its arguments and
-what it returned. `...` marks where a result or an answer was cut. The rest of each answer is as it came.
+what it returned. `...` marks where a result or an answer was cut. The rest of each answer is as it came. The
+games data was updated on 31 December, so some of these numbers are a little different today.
 
 ### Chained calls
 
