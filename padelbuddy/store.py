@@ -608,6 +608,116 @@ class MongoFeedback:
         self.feedback.insert_one(dict(report))
 
 
+class FileMine(JsonFile):
+    """What a person keeps only for themselves. FilePlans and FileChats have the same operations, and each
+    one asks for the player, so nobody can read or delete what belongs to another player."""
+
+    EMPTY = {"next_id": 1, "rows": []}
+
+    def all(self, player):
+        """Returns the rows of one player, oldest first."""
+        return [row for row in self.read()["rows"] if row["player"] == player]
+
+    def get(self, row_id, player):
+        return next((row for row in self.all(player) if row["id"] == row_id), None)
+
+    def delete(self, row_id, player):
+        data = self.read()
+        data["rows"] = [row for row in data["rows"] if (row["id"], row["player"]) != (row_id, player)]
+        self.write(data)
+
+    def rename(self, old, new):
+        data = self.read()
+        data["rows"] = [{**row, "player": new} if row["player"] == old else row for row in data["rows"]]
+        self.write(data)
+
+    def remove(self, player):
+        """Deletes everything of one player."""
+        data = self.read()
+        data["rows"] = [row for row in data["rows"] if row["player"] != player]
+        self.write(data)
+
+
+class MongoMine:
+    """The same, in one collection. Each class has its name in NAME."""
+
+    def __init__(self, db):
+        self.db, self.rows = db, db[self.NAME]
+
+    def all(self, player):
+        return list(self.rows.find({"player": player}, {"_id": 0}).sort("_id"))
+
+    def get(self, row_id, player):
+        return self.rows.find_one({"id": row_id, "player": player}, {"_id": 0})
+
+    def delete(self, row_id, player):
+        self.rows.delete_one({"id": row_id, "player": player})
+
+    def rename(self, old, new):
+        self.rows.update_many({"player": old}, {"$set": {"player": new}})
+
+    def remove(self, player):
+        self.rows.delete_many({"player": player})
+
+
+class FilePlans(FileMine):
+    """The game plans, in data/plans.json."""
+
+    NAME = "plans.json"
+
+    def add(self, fields):
+        return self.add_row("rows", fields)
+
+
+class MongoPlans(MongoMine):
+    """The game plans, in the plans collection."""
+
+    NAME = "plans"
+
+    def add(self, fields):
+        row = {"id": next_id(self.db, "plans"), **fields}
+        self.rows.insert_one(dict(row))
+        return row
+
+
+class FileChats(FileMine):
+    """The conversations with the coach, in data/chats.json. The id comes from the page, and it is the same
+    one that the conversation has in the traces."""
+
+    NAME = "chats.json"
+
+    def save(self, chat):
+        """Saves a new conversation, or replaces what we had of it."""
+        self.delete(chat["id"], chat["player"])
+        data = self.read()
+        self.write({**data, "rows": data["rows"] + [chat]})
+
+    def titles(self, player):
+        """Returns the conversations of one player without the messages, for the list on the page."""
+        return [{name: value for name, value in row.items() if name != "messages"}
+                for row in self.all(player)]
+
+
+class MongoChats(MongoMine):
+    """The conversations with the coach, in the chats collection."""
+
+    NAME = "chats"
+
+    def save(self, chat):
+        self.rows.replace_one({"id": chat["id"], "player": chat["player"]}, dict(chat), upsert=True)
+
+    def titles(self, player):
+        return list(self.rows.find({"player": player}, {"_id": 0, "messages": 0}))
+
+
+def make_plans():
+    return MongoPlans(database()) if config.MONGODB_URI else FilePlans()
+
+
+def make_chats():
+    return MongoChats(database()) if config.MONGODB_URI else FileChats()
+
+
 class FilePoints(JsonFile):
     """The points that each player won and used, in data/points.json. A player can't have two rows with the
     same `what`, so nothing gives points twice."""

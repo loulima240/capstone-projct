@@ -20,7 +20,7 @@ Capstone Project, NOVA IMS, 2026-2027. Afonso Lince and Lourenço Lima.
 | Players | One player: where they hit the ball, strong and weak shots, season, partners, and a report in PDF to download |
 | Matches | One match: the score set by set, what separated the two teams, each player's numbers |
 | Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
-| Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
+| Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals. With an account, it also keeps your game plans and your conversations |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player. Tournaments show their groups and draw, and leagues their table |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, that player is only yours and does not change |
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
@@ -37,6 +37,7 @@ Questions to try in Coach:
 - Who can he play with on Thursday evening?
 - Save a goal for him: fewer errors on the backhand volley.
 - Delete that goal. (The app asks you to confirm.)
+- How can I beat Rui Prata? Then: save that plan for Saturday. (Saving a plan needs an account.)
 
 The **?** at the top of each page answers questions about that page.
 
@@ -119,7 +120,7 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 65 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 67 questions to the real coach; needs the key and the games
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
@@ -169,7 +170,7 @@ What happens when somebody writes to the coach:
 More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
-- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's fifteen tools does, and three real conversations.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's eighteen tools does, and three real conversations.
 
 ## How it is deployed
 
@@ -201,6 +202,7 @@ If a page shows an error right after an update, reboot the app from its menu in 
 - The coach is an AI and can make mistakes. The app says so on the page.
 - Looking around needs no account. Everyone who opens the app sees the same goals and saved results, and can delete
   the goals. A saved result can be corrected or deleted by who saved it, in the same visit, or by its player, signed in.
+  Game plans and conversations with the coach are saved only with an account, and only that person sees them in the app.
   Writing in Club needs an account. Do not save or write anything private.
 - The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
 - We keep traces of the conversations only to audit the app, and to show them at the defence if needed. On our Langfuse

@@ -311,8 +311,14 @@
 .talk{padding-top:70px}.talk aside{isolation:isolate}.side{z-index:3;pointer-events:none;background:linear-gradient(#1456c400,#1456c4 34%)}.goals button{pointer-events:auto}
 .side{margin-top:auto;padding:32px 28px 24px}.side h1{font-size:clamp(36px,3.5vw,64px)}
 .side h3{margin-top:24px;font-size:18px}
-.goals{margin-top:8px;font-size:16px}.goals>div{display:flex;gap:16px;justify-content:space-between;align-items:baseline;border-top:1.5px solid #ffffff80;padding:8px 0}
+.goals{margin-top:8px;font-size:16px}.goals>div:not(.saved){display:flex;gap:16px;justify-content:space-between;align-items:baseline;border-top:1.5px solid #ffffff80;padding:8px 0}
 .goals button,.cards button{background:none;border:0;padding:6px 14px 6px 0;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.goals>summary,.goals details>summary{cursor:pointer;pointer-events:auto;list-style:none;padding:6px 0}.goals summary::-webkit-details-marker{display:none}
+.goals>summary{font-size:18px;font-weight:800}.goals details{flex:1;min-width:0}.goals details p{margin:4px 0 8px;white-space:pre-line}.goals .saved{max-height:min(280px,34vh);overflow:auto;pointer-events:auto}
+.goals summary::before{content:"";display:inline-block;border:solid transparent;border-width:.32em 0 .32em .5em;border-left-color:currentColor;margin-right:.5em;transition:transform .15s}.goals details[open]>summary::before,.goals[open]>summary::before{transform:rotate(90deg)}
+.goals .saved>div{display:flex;gap:16px;justify-content:space-between;align-items:baseline;border-top:1.5px solid #ffffff80;padding:6px 0}.goals .saved>div>:last-child{flex:none}
+.goals .again{flex:1;min-width:0;text-align:left;text-decoration:none;color:inherit}.goals .again small{display:block;font-size:14px;opacity:.85}.goals .now .again{font-weight:800;opacity:1}
+.keep{margin-top:16px;font-size:16px;pointer-events:auto}.keep button{background:none;border:0;padding:6px 0;font-size:16px;color:var(--ball);text-decoration:underline;text-underline-offset:4px}
 .talk main{display:flex;flex-direction:column;background:#fff;height:100%;min-height:0}
 .log{flex:1;overflow:auto;padding-block:24px;display:flex;flex-direction:column;gap:16px}
 .log>:first-child{margin-top:auto}

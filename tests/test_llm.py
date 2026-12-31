@@ -48,6 +48,14 @@ def test_an_unknown_id_raises():
     with pytest.raises(KeyError):
         fake_model().send_text("Hello", "msg_never_sent", "Be brief.")
 
+def test_a_saved_conversation_continues():
+    model = fake_model()
+    model.continue_from("chat-1", [("user", "My name is Ana."), ("assistant", "Hello, Ana.")])
+    model.send_text("What is my name?", "chat-1", "Be brief.")
+    sent = model.client.messages.sent[0]["messages"]
+    assert [turn["role"] for turn in sent] == ["user", "assistant", "user"]
+    assert sent[1]["content"][0].text == "Hello, Ana."
+
 def test_talk_remembers_the_name(capsys):
     model = fake_model()
     talk(model)

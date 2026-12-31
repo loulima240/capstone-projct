@@ -9,7 +9,7 @@ const KEPT = [
   ["If you save a result or a goal", "The names, the score, the date, the event and its kind (tournament, league or normal match), or the text of the goal. Everyone who opens the site can see them, and delete the goals. Only the player of a result, signed in, or who saved it, in the same visit, can correct or delete it. A correction reaches the other players of the same match."],
   ["If you ask for the report of a match", "The numbers of that match and the names of its players are sent to the AI, which writes the report. We do not save it."],
   ["If you upload a photo or PDF", "It is sent to the AI to be read. We do not save the file, only the results that you choose to save."],
-  ["If you talk to the coach", "Your messages are sent to the AI. We do not save the conversation, only the goals you ask for. We record the time, the size and the errors of each answer, without the text."],
+  ["If you talk to the coach", "Your messages are sent to the AI. With an account, we save your conversations and the game plans you ask for, so you can open them another day. Only you see them on the site, and you can delete each one in Coach. Without an account, we do not save the conversation. The goals you ask for are always saved. We record the time, the size and the errors of each answer, without the text."],
   ["If you report a problem", "What you write, the page it is about and when you sent it. We do not save who you are. The site does not show it to anyone: only our team reads it."],
 ];
 const OTHERS = [
@@ -33,7 +33,7 @@ function render(root, data) {
   <section class="more"><div class="in"><h2>For how long.</h2>
     <p>Until you delete it, or ask us to. When the project ends, on ${esc(data.until)} at the latest, we delete the accounts and everything that people wrote.</p></div></section>
   <section class="more"><div class="in"><h2>What you can do.</h2>
-    <p>In Profile, you can delete your account, with your card, your games, your messages and your friends in Club, and your points. Saved results stay: before you delete the account, delete those in Results, or ask the coach to. The goals of a player with recorded matches stay too: delete those in Coach.</p>
+    <p>In Profile, you can delete your account, with your card, your games, your messages and your friends in Club, your points, your game plans and your conversations with the coach. Saved results stay: before you delete the account, delete those in Results, or ask the coach to. The goals of a player with recorded matches stay too: delete those in Coach.</p>
     <p>You can also ask us to see, correct, delete, limit the use of or send you what we have about you, or object to its use.${contact ? ` Write to ${contact}.` : ""}</p>
     <p>If you think we did something wrong, you can complain to the Portuguese data protection authority, <a href="https://www.cnpd.pt" target="_blank" rel="noopener">CNPD</a>.</p></div></section>${footer()}</div>`;
 }

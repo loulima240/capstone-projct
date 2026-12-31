@@ -270,9 +270,9 @@ def test_a_wrong_delete_of_results_deletes_nothing(owner, arguments, problem):
     assert problem in delete_as(owner, arguments)["error"]
     assert left() == [1, 2, 3]
 
-def test_goals_and_saved_results_are_all_the_coach_can_delete():
+def test_goals_plans_and_saved_results_are_all_the_coach_can_delete():
     deletes = {name for name in tools.TOOLS if "delete" in name}
-    assert deletes == tools.ASK_FIRST == {"delete_goal", "delete_results"}
+    assert deletes == tools.ASK_FIRST == {"delete_goal", "delete_game_plan", "delete_results"}
 
 def test_a_huge_goal_is_refused_and_a_long_one_is_saved(monkeypatch):
     marked = []  # what the trace shows as an error
@@ -284,3 +284,41 @@ def test_a_huge_goal_is_refused_and_a_long_one_is_saved(monkeypatch):
 def test_an_empty_goal_is_refused():
     assert "Invalid goal" in run("add_goal", {"player": "P1", "goal": "  "})["error"]
     assert run("list_goals", {})["goals"] == []
+
+PLAN = {"opponents": ["P2", "P3"], "day": "2099-01-02", "plan": "Lob more, and play low to P2's backhand."}
+
+def plan_as(owner, name, arguments, answer=True):
+    return tools.run_tool(name, arguments, lambda question: answer, owner)
+
+def test_a_game_plan_is_saved_listed_and_deleted_after_a_yes():
+    saved = plan_as("P1", "save_game_plan", PLAN)["saved"]
+    earlier = plan_as("P1", "save_game_plan", {**PLAN, "day": "2099-01-01"})["saved"]
+    assert plan_as("P1", "list_game_plans", {})["plans"] == [earlier, saved]  # the next match first
+    assert plan_as("P1", "delete_game_plan", {"id": saved["id"]}, answer=False)["deleted"] is False
+    assert plan_as("P1", "delete_game_plan", {"id": saved["id"]})["deleted"] == saved
+    assert plan_as("P1", "list_game_plans", {})["plans"] == [earlier]
+
+def test_nobody_sees_or_deletes_the_plans_of_another_player():
+    saved = plan_as("P1", "save_game_plan", PLAN)["saved"]
+    assert plan_as("P2", "list_game_plans", {})["plans"] == []
+    assert "has no game plan" in plan_as("P2", "delete_game_plan", {"id": saved["id"]})["error"]
+    assert plan_as("P1", "list_game_plans", {})["plans"] == [saved]
+
+@pytest.mark.parametrize("name, arguments", [
+    ("save_game_plan", PLAN), ("list_game_plans", {}), ("delete_game_plan", {"id": 1})])
+def test_game_plans_need_an_account(name, arguments):
+    assert "not signed in" in plan_as(None, name, arguments)["error"]
+    assert store.make_plans().all("P1") == []
+
+@pytest.mark.parametrize("change, problem", [
+    ({"day": "2020-01-01"}, "already passed"),
+    ({"opponents": ["P1"]}, "not the user"),
+    ({"opponents": ["P2", "P2"]}, "different people"),
+    ({"opponents": ["P2", "P3", "P4"]}, "Invalid opponents"),
+    ({"opponents": ["Nobody"]}, "Nobody"),
+    ({"plan": "  "}, "Invalid plan"),
+    ({"plan": "a" * (config.MAX_TEXT + 1)}, "too long"),
+    ({"owner": "P2", "plan": ""}, "Invalid")])
+def test_a_wrong_game_plan_is_not_saved(change, problem):
+    assert problem in plan_as("P1", "save_game_plan", {**PLAN, **change})["error"]
+    assert store.make_plans().all("P1") == []
