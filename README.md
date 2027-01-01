@@ -63,6 +63,9 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
 3. Give it the games. They are in our MongoDB database, not in this repository. Paste the address of the database after
    `MONGODB_URI=` in `.env`. The address holds a password, so we give it in private to whoever evaluates the project.
 
+   The online app uses the same database, so what you save on your computer also appears online. With an address that
+   can only read, you can look around and talk to the coach, but not sign in or save.
+
    Without the games, the tests and the reading of photos in Results still work, but Home, Players, Matches, Club,
    Profile and the coach's answers about players do not. About always opens.
 
@@ -85,16 +88,18 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
 
 ### Settings
 
-They go in `.env`. Only the first is always needed. `padelbuddy/config.py` explains each one.
+They go in `.env`. Only the first is always needed. `padelbuddy/config.py` explains each one, except the last, which
+only the tests read.
 
 | Variable | What it does |
 |---|---|
 | `ANTHROPIC_API_KEY` | The key for the model |
 | `MODEL` | Another Claude model. Empty means `claude-haiku-5-5` |
-| `MONGODB_URI` | Games, goals, results, accounts and the Club page in MongoDB. Empty: there are no games, and the rest is kept in files in `data/` |
+| `MONGODB_URI` | The games, and everything that people save, in MongoDB. Empty: there are no games, and the rest is kept in files in `data/` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Both together turn tracing on |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENABLED`, `LANGFUSE_TRACING_ENVIRONMENT` | Where traces go, a switch to turn them off, and a label for them |
-| `TRACE_CONTENT` | `true` also records the text of messages and answers. Off by default |
+| `TRACE_CONTENT` | `true` also records the text of the messages and the answers, and what the tools returned. Off by default |
+| `MONGODB_TEST_URI` | The address of a MongoDB for one of the tests. Empty: that test is skipped |
 
 Never commit `.env`. Git already ignores it.
 
@@ -125,11 +130,11 @@ uv run python -m padelbuddy.evaluate    # 70 questions to the real coach; needs 
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
-The tests never use the database in `MONGODB_URI`. One test needs a MongoDB, and only runs with the address of a test
-database in `MONGODB_TEST_URI`.
+The tests never use the database in `MONGODB_URI`. One test needs a MongoDB, and only runs with an address in
+`MONGODB_TEST_URI`. It uses a database of its own there, `padelbuddy_test`.
 
-[`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and what
-we changed.
+[`evals/RESULTS.md`](evals/RESULTS.md) has what we measured, and one failure of the coach: what its trace showed and
+what we changed.
 
 [`notebooks/playing_styles.ipynb`](notebooks/playing_styles.ipynb) already has its results, so it can be read on GitHub.
 To run it again, install the libraries for the charts with `uv sync --group notebooks`. It reads the games like the app
@@ -156,7 +161,7 @@ What happens when somebody writes to the coach:
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
 | `padelbuddy/match_report.py` | The report of a match in Matches: the AI writes it, and the code checks its numbers |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
-| `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
+| `padelbuddy/prompts.py` | The instructions the model reads, for the coach, the summary of a long conversation, photos and the report of a match |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
 | `padelbuddy/events.py` | The tournaments and leagues in Results: groups, tables and knockout draws, counted from the scores |
 | `padelbuddy/accounts.py`, `friends.py`, `web/visitor.py` | Signing up and in, the friends in Club, and who is visiting |
@@ -175,7 +180,8 @@ More detail:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
 - [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's eighteen tools does, and three real conversations.
 - [`docs/USER_GUIDE.pdf`](docs/USER_GUIDE.pdf): how to use the app, page by page and task by task.
-- [`docs/TECHNICAL_GUIDE.pdf`](docs/TECHNICAL_GUIDE.pdf): how to keep the app running, change it and hand it over. Both guides are also in Word, to edit.
+- [`docs/TECHNICAL_GUIDE.pdf`](docs/TECHNICAL_GUIDE.pdf): how to keep the app running, change it and hand it over. Both
+  guides are also in Word, to edit.
 
 ## How it is deployed
 
@@ -195,7 +201,7 @@ The app runs on [Streamlit Community Cloud](https://docs.streamlit.io/deploy/str
    TRACE_CONTENT = "false"
    ```
 
-   The four Langfuse lines are only needed for tracing.
+   The last four lines are only needed for tracing.
 
 3. In MongoDB Atlas, under Network Access, allow `0.0.0.0/0`, because Streamlit has no fixed address. The database is
    then protected by its user and password, so use a strong password.
@@ -214,11 +220,11 @@ If a page shows an error right after an update, reboot the app from its menu in 
   plan they can be seen for 30 days. Langfuse then hides them, but does not delete them. They hold no text from the
   users, unless `TRACE_CONTENT` is `true`. On 31 July 2027, after the project ends, we delete all of them.
 - We pay for each message to the coach, about 0.1 US cents on average. A conversation of eight messages cost 1 cent
-  ([`evals/RESULTS.md`](evals/RESULTS.md)). `padelbuddy/config.py` has the prices and the date when we read them. In the terminal, `uv run python -m padelbuddy.agent` shows what the conversation cost so far, and the evaluation shows the cost
-  of each question. In Langfuse, the trace of each message has its cost.
+  ([`evals/RESULTS.md`](evals/RESULTS.md)). `padelbuddy/config.py` has the prices and the date when we read them. In the
+  terminal, `uv run python -m padelbuddy.agent` shows what the conversation cost so far, and the evaluation shows the
+  average cost of a question. In Langfuse, the trace of each message has its cost.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
-- The project started from the course template and follows the examples from the classes. Part of the structure
-  comes from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`,
-  `llm.py`, `tools.py`, `tracing.py` and `store.py`. The court in 3D uses the
-  [three.js](https://threejs.org) library, and the letters are [Archivo](https://github.com/Omnibus-Type/Archivo), with its
-  licence in `web/fonts/`.
+- The project started from the course template and follows the examples from the classes. Part of the structure comes
+  from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`, `llm.py`,
+  `tools.py`, `tracing.py` and `store.py`. The court in 3D uses the [three.js](https://threejs.org) library, and the
+  letters are [Archivo](https://github.com/Omnibus-Type/Archivo), with its licence in `web/fonts/`.

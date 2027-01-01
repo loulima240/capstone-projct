@@ -29,7 +29,7 @@ flowchart TB
     end
     subgraph records [Data]
         data["data.py<br/>games, only read"]
-        store["store.py<br/>goals, plans, conversations,<br/>saved results, accounts, Club"]
+        store["store.py<br/>goals, plans, conversations,<br/>saved results, accounts, Club,<br/>points, reports"]
     end
     pages --> page
     pages --> run
@@ -41,6 +41,7 @@ flowchart TB
     page --> schemas
     page --> store
     page --> llm
+    page --> prompts
     agent --> prompts
     agent --> llm
     agent --> run
@@ -128,10 +129,11 @@ sequenceDiagram
   and explains it. The instruction tells it to rest every statement on what the tools returned.
 - **A failure is a result, not a crash.** `run_tool()` validates the arguments with Pydantic. An unknown tool, a
   wrong argument or an exception goes back to the model as an `error` it can act on.
-- **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error.
-  PyMongo repeats a read of the database once. The code never repeats a write by itself, because a goal could
-  be saved twice. When a request still fails, `llm.explain()` turns the error into words: wait, try again, or
-  check the key. The provider's own message goes to the log of the app, which the user does not see.
+- **Retries.** The Anthropic SDK repeats a request twice when it fails with a rate limit or a server error. PyMongo
+  repeats a read or a write once when the connection fails, and the database recognises a repeated write, so nothing is
+  saved twice. Our own code never repeats a write. When a request still fails, `llm.explain()` turns the error into
+  words: wait, try again, or check the key. The provider's own message goes to the log of the app, which the user does
+  not see.
 - **When the model refuses.** A refused reply does not stay in the conversation, so the next message continues from the
   ones before it.
 - **When the database does not answer.** `app.py` catches the failure on any page, and the user reads a plain sentence
@@ -174,11 +176,11 @@ sequenceDiagram
 
 On the Results page the user uploads a match or a tournament sheet. Here the code decides each step, not an agent:
 
-1. `documents.py` sends the file to Claude through `llm.py` and gets back structured output, a `ResultsPhoto` from `schemas.py`.
-   What cannot be read is left empty instead of guessed. A long sheet needs a long answer, so files have a limit of
-   their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
-   An order to an AI that is written in the file is not followed: it comes back in `order_to_ai`, and the page warns
-   the user.
+1. `documents.py` sends the file to Claude through `llm.py` and gets back structured output, a `ResultsPhoto` from
+   `schemas.py`. What cannot be read is left empty instead of guessed. A long sheet needs a long answer, so files have a
+   limit of their own, `FILE_MAX_TOKENS`. If the answer still does not fit, the page asks for a photo of fewer matches.
+   An order to an AI that is written in the file is not followed: it comes back in `order_to_ai`, and the page warns the
+   user.
 2. `schemas.check()` applies the rules of padel in code: two players on each side, no name twice, two or three finished
    sets, and a winner that agrees with the score. A valid answer from the model is not always a true one.
 3. The user chooses to save the matches for everyone on it or for one player, corrects what is wrong, and clicks
@@ -215,13 +217,14 @@ On the Matches page the user can ask for a short report. The model writes it and
 
 The code checks numbers, not meaning. Two correct numbers could still be given to the wrong player in a sentence with
 both, or a sentence could say "more" instead of "less". So the page shows the numbers under each finding, taken from the
-data and not from the model, and says that an AI wrote it. A report is kept in memory until the app restarts, so the same
-match is not paid for twice.
+data and not from the model, and says that an AI wrote it. A report is kept in memory until the app restarts, so the
+same match is not paid for twice.
 
 ## The Club page
 
 Players open a game with four seats, say when they are free, see who they could play with, and write to each other.
-Everyone can look. To write, a person signs in, and what they write is always in the name of the player of their account.
+Everyone can look. To write, a person signs in, and what they write is always in the name of the player of their
+account.
 
 - **The rules are in `club_page.py`, not in the page.** What arrives from the browser is checked with Pydantic. Only the
   host cancels a game, only the author deletes a message, and only the players of a game read its chat.
@@ -247,8 +250,8 @@ Everyone can look. To write, a person signs in, and what they write is always in
 
 - **One link does everything.** Each player has a link to send, by WhatsApp or any other way: the app sends nothing.
   Who opens it creates an account or signs in, and the two are friends. There is no search and no request to wait for.
-- **The link is random and ends.** It works for at least a week, for anyone who has it, so it always asks before it makes
-  two people friends. Either of them can remove the other.
+- **The link is random and ends.** It works for at least a week, for anyone who has it, so it always asks before it
+  makes two people friends. Either of them can remove the other.
 - **Online means active in the last two minutes.** The site cannot know when somebody closes the page. We save only the
   last time, at most every 45 seconds, and only friends see it. Signing out deletes it.
 
@@ -256,15 +259,15 @@ Everyone can look. To write, a person signs in, and what they write is always in
 
 `points.py` holds the values, the prizes and the rules, and `pages/points.py` shows them.
 
-- **Only for the person.** Points need an account. No page and no tool of the coach shows the points of somebody else, and
-  there is no ranking.
+- **Only for the person.** Points need an account. No page and no tool of the coach shows the points of somebody else,
+  and there is no ranking.
 - **How they are won.** Seeing the tour of a page to the end, seeing all five, opening a game, taking a seat in a game
   of somebody else, and writing a result.
 - **Nothing counts twice.** Each row says what was done, and a unique index refuses the same thing again. For games the
   day is part of it, so only the first game opened and the first seat taken each day give points. Cancelling or
   leaving takes them back, so opening and cancelling games gives nothing.
-- **Tours are seen in the browser.** It keeps the ones that did not give points yet, and sends them when the person has an
-  account. We trust it, because a tour counts only once and gives few points.
+- **Tours are seen in the browser.** It keeps the ones that did not give points yet, and sends them when the person has
+  an account. We trust it, because a tour counts only once and gives few points.
 - **Prizes.** The looks for the card in Profile are cheap, and the app really gives them. The offers, such as 10% off a
   game, cost much more and are only examples: no club or shop gives them yet, and the page says so. A prize is a row
   with negative points, so the balance is always the sum of the rows.
@@ -279,25 +282,26 @@ Everyone can look. To write, a person signs in, and what they write is always in
   they are like a visitor without an account, so no page has to check it.
 - **Passwords.** Only a scrypt hash is saved, with a salt of its own. After five wrong passwords in a row, the account
   waits five minutes.
-- **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit Community
-  Cloud does not pass our cookies to the app. We save only the hash of the token.
-- **A tab left open.** Club, Coach, Results and Profile read the account again each time they run, so a tab cannot write
-  in the name of an account that was deleted meanwhile.
-- **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even when
-  two people sign up at the same time.
+- **Staying signed in.** The browser keeps a random token for 30 days, in its `localStorage`, because Streamlit
+  Community Cloud does not pass our cookies to the app. We save only the hash of the token.
+- **A tab left open.** The pages that write for an account, such as Club, Coach, Results, Profile and Points, read it
+  again each time they run, so a tab cannot write in the name of an account that was deleted meanwhile.
+- **One player, one account.** Unique indexes in MongoDB refuse a second account with the same email or player, even
+  when two people sign up at the same time.
 - **An account is always the same player.** Someone whose account has no recorded matches can say, once, which recorded
-  player they are. The card, the games, the seats, the messages and the friends in Club go to that player, with the goals
-  and results saved in the person's own name. After that `play_as()` refuses any change, not only the page. Without an
-  account, anyone can still choose a player for the visit.
-- **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home asks,
-  once, if the person is that player. It never decides alone.
+  player they are. The card, the games, the seats, the messages and the friends in Club go to that player, with the
+  goals and results saved in the person's own name. After that `play_as()` refuses any change, not only the page.
+  Without an account, anyone can still choose a player for the visit.
+- **A name like a recorded player's.** Google may give "Afonso Lince Fernandes" for the player "Afonso Lince". Home
+  asks, once, if the person is that player. It never decides alone.
 - **Deleting the account** asks first. The email, the hash of the password, the sessions, the friends, the points,
-  the game plans, the conversations with the coach and what the person wrote in Club go. The goals go too, unless they are of a player with recorded games. Saved results stay, because
-  they belong to all the players of the match, and the page says so.
+  the game plans, the conversations with the coach and what the person wrote in Club go. The goals go too, unless they
+  are of a player with recorded games. Saved results stay, because they belong to all the players of the match, and the
+  page says so.
 - **Google** is optional: `st.login()` does it, when the app's secrets have the `[auth]` part.
 - **What is missing.** The app sends no emails, so an address is not confirmed and a forgotten password cannot be
-  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them. Whoever chooses the wrong player has to
-  delete the account and create it again.
+  recovered. The first person to choose a recorded player keeps it, and nobody checks that it is really them. Whoever
+  chooses the wrong player has to delete the account and create it again.
 
 ## The data
 
@@ -335,8 +339,8 @@ saved results also keep the code, so changing a name changes nothing in the data
   is slower. Single shots are read only for the player or the match on the screen, to draw them on the court.
 - **Read once.** The games are kept in memory after the first read, which makes the next pages fast. If the games
   change in the database, the app shows the change after a restart.
-- **With or without MongoDB.** `MONGODB_URI` chooses. The games are in the database. Without it, goals, plans, conversations, results,
-  accounts and Club go to JSON files in `data/`, so the tests do not need the database. `data.py` can also read the games from an
+- **With or without MongoDB.** `MONGODB_URI` chooses. The games are in the database. Without it, everything that people
+  save goes to JSON files in `data/`, so the tests do not need the database. `data.py` can also read the games from an
   Excel file, which we used while building the app and is not part of the delivery.
 - **Who won.** `features.py` decides by sets, as in padel, so a pair can win a match with fewer points.
 
@@ -344,18 +348,18 @@ saved results also keep the code, so changing a name changes nothing in the data
 
 `styles.py` groups the players by how they play, with K-means. It uses the share of each kind of shot, without serves,
 winners or errors, so a style says how someone plays and not how well. The three groups are net, balanced and back.
-Players and the coach (`player_style`) show the style and the three players with the closest mix of shots. The groups are
-calculated once, when the app starts. They describe the players in our data, not padel players in general.
-[`notebooks/playing_styles.ipynb`](../notebooks/playing_styles.ipynb) explains why we chose these shots and three groups,
-and how we checked them.
+Players and the coach (`player_style`) show the style and the three players with the closest mix of shots. The groups
+are calculated once, when the app starts. They describe the players in our data, not padel players in general.
+[`notebooks/playing_styles.ipynb`](../notebooks/playing_styles.ipynb) explains why we chose these shots and three
+groups, and how we checked them.
 
 ## Tracing
 
-`tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, and
-each file read makes one trace. Inside it there is a span for each model call (model, time, tokens, with those of the cache apart) and for
-each tool call. The trace of a message says what it cost and how it ended: answered, stopped early, stopped at the round limit,
-or no answer. Failures are marked `ERROR`, also when a tool returns an error such as `not_found`, and the
-traces of one conversation share a session id.
+`tracing.py` is the only module that imports Langfuse. Each message to the coach, each click on Yes or No, each file
+read, each report of a match and each summary of a long conversation makes one trace. Inside it there is a span for each
+model call (model, time, tokens, with those of the cache apart) and for each tool call. The trace of a message says what
+it cost and how it ended: answered, stopped early, stopped at the round limit, or no answer. Failures are marked
+`ERROR`, also when a tool returns an error such as `not_found`, and the traces of one conversation share a session id.
 
 Tracing is on when both Langfuse keys are set. By default the traces do not include the text of the messages, the
 answers or the tool results, and an exception leaves only its type, because its message can hold what was read from a
@@ -374,6 +378,9 @@ all of them.
 - The Coach page always says that the user is talking to an AI assistant that can make mistakes, and the Results page
   says that an AI reads the file.
 - Messages, tool results and uploaded files are sent to the Anthropic API to be answered or read.
+- The Privacy page promises that the accounts and everything that people wrote are deleted when the project ends, on 31
+  July 2030 at the latest. The date is `UNTIL` in `config.py`. No code does this: one of us deletes them by hand, as the
+  [Technical Guide](TECHNICAL_GUIDE.pdf) explains.
 - The uploaded file is not saved. Only the results the user confirms are, with the names of the people who played.
 - The keys and the database address are never in the repository: they are in `.env` on our computers and in the
   Secrets of Streamlit Community Cloud. Nothing in `data/` is in Git either.
@@ -385,9 +392,9 @@ all of them.
 - **Goals are private.** The page gives the tools `OwnGoals`, which only finds the goals of the player who is signed in.
   Without an account it gives `VisitGoals`, which is only in memory, so a visitor can try the goals and they go when
   the visit ends. The terminal has no accounts, and there the goals are all together.
-- **Game plans and conversations are private.** They need an account, and `store.py` asks for the player in every read and
-  every delete. The player comes from the account, never from the model or from the browser. We, who run the database,
-  could read them there, as with everything the app saves.
+- **Game plans and conversations are private.** They need an account, and `store.py` asks for the player in every read
+  and every delete. The player comes from the account, never from the model or from the browser. We, who run the
+  database, could read them there, as with everything the app saves.
 
 ## Why we chose this
 
@@ -396,7 +403,7 @@ all of them.
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
 | K-means with three groups | The groups are easy to explain, and the hierarchical clustering gives the same ones | Two or four groups have a similar score, so three was our choice |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 65 of our 67 questions right, and a message costs about a tenth of a cent | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 65 of 67 questions right in the last full evaluation, and a message costs about a tenth of a cent | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
