@@ -62,6 +62,8 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
    uv sync
    ```
 
+   If Windows shows `os error 396`, which can happen with OneDrive, use `uv sync --link-mode=copy`.
+
 2. Copy `.env.example` to a new file called `.env`, and paste your key after `ANTHROPIC_API_KEY=`.
 
 3. Add the games. They are in our MongoDB database and not in this repository, so paste the address of the database
