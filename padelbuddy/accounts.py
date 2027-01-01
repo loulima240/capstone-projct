@@ -14,7 +14,7 @@ from pydantic import BaseModel, StringConstraints, ValidationError
 from padelbuddy import names, store
 
 # The version of the terms in web/terms.js. When it changes, everybody who has an account is asked again.
-TERMS = "30 December 2026"
+TERMS = "1 January 2027"
 STAYS = datetime.timedelta(days=30)
 WRONG = 5  # wrong passwords in a row before the account has to wait
 WAIT = datetime.timedelta(minutes=5)
@@ -186,11 +186,14 @@ def sign_out(token):
 
 def delete(account):
     """Deletes the account and everything written with it, which includes the sessions, the Club, the
-    friends, and the goals of a player who only exists here. The goals and results of a recorded player
-    are about the games data, so they stay."""
+    friends, the points, the game plans, the conversations with the coach, and the goals of a player who
+    only exists here. The goals and results of a recorded player are about the games data, so they stay."""
     store.make_accounts().delete(account["email"])
     store.make_club().remove(account["player"])
     store.make_friends().remove(account["player"])
+    store.make_points().remove(account["player"])
+    store.make_plans().remove(account["player"])
+    store.make_chats().remove(account["player"])
     if account["player"] not in names.NAMES:
         goals = store.make_goals()
         for goal in goals.all_goals():
@@ -239,6 +242,7 @@ def play_as(account, player):
         raise Problem("Choose a player from the list.")
     if not accounts.change(account["email"], {"player": player, "asked": True}):
         raise Problem(f"Another account is already {names.name(player)}.")
-    for records in (store.make_club(), store.make_friends(), store.make_goals(), store.make_results()):
+    for records in (store.make_club(), store.make_friends(), store.make_goals(), store.make_results(),
+                    store.make_points(), store.make_plans(), store.make_chats()):
         records.rename(old, player)  # what they saved in their own name goes with them
     return {**account, "player": player, "asked": True}

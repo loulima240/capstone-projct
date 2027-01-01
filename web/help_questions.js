@@ -28,9 +28,9 @@ const HELP = {
   ],
   "Matches": [
     { "ask": "How do I find a match?", "at": ".finds",
-      "answer": "Choose a player to see only their matches, then go to a newer or an older one. The whole list is at the end of the page." },
+      "answer": "Choose a player to see only their matches, or use Choose a match to find one by name or month." },
     { "ask": "What is moving on the court?", "at": ".view",
-      "answer": "Rallies plays the longest rallies again. Errors and Winners show where each one was hit, yellow for the near team and white for the far one." },
+      "answer": "Rallies plays the match again, point by point, with the score and who serves. The list changes game. Errors and Winners show where each one was hit, yellow for the team that won." },
     { "ask": "What separated the two teams?", "at": ".apart .chips, .apart h2",
       "answer": "Compare the errors, the winners or all the shots. The longer bar is the team that hit more of that shot." },
     { "ask": "How did each player do?", "at": ".four button",
@@ -52,9 +52,11 @@ const HELP = {
     { "ask": "What can I ask the coach?", "at": ".starts, .write form",
       "answer": "What to practise, who to play with, or how to beat an opponent. A new conversation starts with some questions to choose from." },
     { "ask": "How do I ask my own question?", "at": ".write form",
-      "answer": "Write it here in your own words, with the name of the player, and choose Send. The answer takes a few seconds." },
+      "answer": "Write it here in your own words, with the name of the player, and choose the arrow to send it. The answer takes a few seconds." },
     { "ask": "How do training goals work?", "at": ".goals",
-      "answer": "Ask the coach to save a goal, and it stays here. To delete one, choose Delete and then confirm." },
+      "answer": "Ask the coach to save a goal, and it is here, only for you. With an account, it stays for the next time. To delete one, choose Delete and then confirm." },
+    { "ask": "What stays here for the next time?", "at": "[data-part], .goals, .keep",
+      "answer": "With an account, your conversations, your goals and the game plans you ask the coach to save. Only you see them. Open a conversation to continue it." },
     { "ask": "Can I trust the answers?", "at": ".write small",
       "answer": "The numbers come from the recorded matches, but the coach is an AI and can make mistakes. Under each answer you can open what it looked at." }
   ],
@@ -77,6 +79,16 @@ const HELP = {
       "answer": "Under the card, after you choose your player. From there you open the coach, your saved results and your page." },
     { "ask": "Can I delete my account?", "at": ".signed, #pb-me",
       "answer": "Yes. With an account, Delete my account is next to Sign out, and the page asks before it deletes. Your email and what you wrote in the Club go with it." }
+  ],
+  "Points": [
+    { "ask": "How do I win points?", "at": ".ways",
+      "answer": "See the tour of a page to the end, open a game or take a seat in Club, or write the result of a game. With an account, the points come by themselves." },
+    { "ask": "Who can see my points?", "at": ".purse",
+      "answer": "Only you. There is no ranking, and the other players never see your points or your prizes." },
+    { "ask": "What are the prizes?", "at": ".offers",
+      "answer": "The offers of clubs and shops are only examples for now, and cannot be used. The new looks for your card in Profile are real, and yours for good." },
+    { "ask": "Why did some points go away?", "at": ".did, .purse",
+      "answer": "A prize uses points. If you cancel a game or leave your seat, the points of that game go back too." }
   ],
   "Welcome": [
     { "ask": "What do I get with an account?", "at": ".firsts",

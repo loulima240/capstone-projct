@@ -43,27 +43,65 @@ def dots(game):
             for name, column in {"errors": "erro", "winners": "winner"}.items()}
 
 
-def rallies(game, count=8):
-    """Returns the longest rallies that ended in a winner or an error, in the order they were played, so
-    that the page can replay them. Each shot is [seat, type, x, y]. Seats 0 and 1 are team 1, and x and y
-    are the same as in dots()."""
+def score_before(winners):
+    """Returns the score at the start of each point, from the team (1 or 2) that won each one, in order.
+    Team 1 comes first. If a winner is None we lose the count, and the score is None from there on."""
+    scores, set_number, games, points = [], 1, [0, 0], [0, 0]
+    for winner in winners:
+        tie_break = games == [6, 6]
+        if tie_break:
+            shown = f"{points[0]}-{points[1]}"
+        elif min(points) >= 3 and points[0] != points[1]:
+            shown = "Ad-40" if points[0] > points[1] else "40-Ad"
+        else:
+            shown = "-".join(["0", "15", "30", "40"][min(won, 3)] for won in points)
+        scores.append({"set": set_number, "games": f"{games[0]}-{games[1]}", "points": shown,
+                       "side": "right" if sum(points) % 2 == 0 else "left"})  # it changes every point
+        if winner is None:
+            return scores + [None] * (len(winners) - len(scores))
+        points[winner - 1] += 1
+        if max(points) >= (7 if tie_break else 4) and abs(points[0] - points[1]) >= 2:
+            games[winner - 1] += 1
+            points = [0, 0]
+            if tie_break or (max(games) >= 6 and abs(games[0] - games[1]) >= 2):
+                set_number, games = set_number + 1, [0, 0]
+    return scores
+
+
+def point_winner(shots, order):
+    """Returns the team that won the point, 1 or 2, or None if the last shot doesn't say it."""
+    last = shots[-1]
+    if last["jogador"] not in order or not (last["winner"] or last["erro"]):
+        return None
+    team = 1 if order.index(last["jogador"]) < 2 else 2
+    return team if last["winner"] else 3 - team
+
+
+def rallies(game):
+    """Returns the rallies that ended in a winner or an error, in the order they were played, so that the
+    page can replay them. Each one has its number in the match and the score when it started. Each shot is
+    [seat, type, x, y]. Seats 0 and 1 are team 1, and x and y are the same as in dots()."""
     order = features.table("jogadores").query("relatorio == @game").sort_values("lugar")["jogador"].tolist()
+    table = data.game_positions(game).dropna(subset="rally")
+    # A few shots have a zone but not the exact place, so we use the middle of the shots in that zone.
+    table = table.fillna(table.groupby("zona")[["x", "y"]].transform("mean"))
     played = {}  # rally -> its shots
-    for shot in data.game_positions(game).dropna(subset="rally").to_dict("records"):
+    for shot in table.to_dict("records"):
         played.setdefault(shot["rally"], []).append(shot)
+    in_order = sorted(played, key=lambda name: int(name.removeprefix("rally")))  # rally2 comes before rally10
+    points = [sorted(played[name], key=lambda shot: shot["ordem"]) for name in in_order]
+    scores = score_before([point_winner(shots, order) for shots in points])
     chosen = []
-    for shots in played.values():
-        shots.sort(key=lambda shot: shot["ordem"])
+    for number, (shots, before) in enumerate(zip(points, scores, strict=True), start=1):
         last = shots[-1]
         complete = all(shot["jogador"] in order and shot["x"] == shot["x"] and shot["y"] == shot["y"]
                        for shot in shots)  # a missing position is NaN, and NaN is not equal to itself
         serve_first = not any(shot["pancada"] == "serve" for shot in shots[1:])
-        if len(shots) >= 3 and complete and serve_first and (last["winner"] or last["erro"]):
-            chosen.append({"winner": bool(last["winner"]), "shots": [
+        if complete and serve_first and (last["winner"] or last["erro"]):
+            chosen.append({"number": number, "winner": bool(last["winner"]), "score": before, "shots": [
                 [order.index(shot["jogador"]), shot["pancada"], round(shot["x"], 2), round(shot["y"], 2)]
                 for shot in shots]})
-    longest = sorted(chosen, key=lambda rally: len(rally["shots"]), reverse=True)[:count]
-    return [rally for rally in chosen if rally in longest][:count]
+    return chosen
 
 
 @cache  # only calculated once per match

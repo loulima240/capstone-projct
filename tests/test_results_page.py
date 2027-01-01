@@ -253,3 +253,15 @@ def test_only_a_photo_without_results_shows_the_cartoon(monkeypatch):
         app.run()
         assert not app.exception
         assert bool(sent[-1]["cartoon"]) == (photo.kind == "not results")
+
+@pytest.mark.parametrize("kind, round_name", [("match", ""), ("tournament", "semi-final")])
+def test_a_normal_match_is_saved_without_its_round(monkeypatch, kind, round_name):
+    clicks = [{"do": "save", "type": kind, "event": "Club", "date": DAY,
+               "rows": results_page.all_matches(PHOTO)[:1]}]
+    app = AppTest.from_file(PAGE, default_timeout=30).run()
+    app.session_state["results"].update(photo=PHOTO, name=results_page.EVERYONE)
+    monkeypatch.setattr(draw, "draw",
+                        lambda *args, **kwargs: SimpleNamespace(act=clicks.pop() if clicks else None))
+    app.run()
+    assert not app.exception
+    assert [(row["type"], row["round"]) for row in saved()] == [(kind, round_name)] * 4

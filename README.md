@@ -20,11 +20,12 @@ In the menu, Players and Matches are under **Stats**, and Club and Results are u
 | Start | Three short steps after creating an account: the side of the court, the usual times and what to open first. They can be skipped, and what was already chosen in Club comes filled in |
 | Home | The season in numbers and the leading players. With an account, also what there is to do: the next game, what to practise and the last match |
 | Players | One player: where they hit the ball, strong and weak shots, playing style, season, partners, and a report in PDF to download |
-| Matches | One match: the score set by set, what separated the two teams, each player's numbers |
+| Matches | One match: the score set by set, what separated the two teams, each player's numbers, and a short report written by the AI |
 | Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
-| Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals |
+| Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals. With an account, it also keeps your game plans and your conversations |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player. Tournaments show their groups and draw, and leagues their table |
 | Profile | Choose which player you are, and the other pages open on that player. With an account, you choose only once, and that player is only yours |
+| Points | The points won with the tours, the games in Club and the results, and the prizes to choose with them. Needs an account, and only that person sees them |
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
 | About | What the app is for, how to start, and who made it |
 | Privacy | What the app keeps about a person, who else handles it, and how to have it deleted. Linked at the end of most pages |
@@ -39,6 +40,7 @@ Questions to try in Coach:
 - Who can he play with on Thursday evening?
 - Save a goal for him: fewer errors on the backhand volley.
 - Delete that goal. (The app asks you to confirm.)
+- How can I beat Rui Prata? Then: save that plan for Saturday. (Saving a plan needs an account.)
 
 The **?** at the top of the main pages answers questions about that page. Players, Matches, Club, Coach and Results also
 have a short tour. **Report a problem**, at the end of most pages, sends the team a problem or an idea.
@@ -92,16 +94,18 @@ You need [uv](https://docs.astral.sh/uv/), which also installs Python 3.12, and 
 ### Settings
 
 They go in `.env`. The app needs `ANTHROPIC_API_KEY` and `MONGODB_URI`. The others are optional.
-`padelbuddy/config.py` explains each one.
+`padelbuddy/config.py` explains each one, except the last,
+which only the tests read.
 
 | Variable | What it does |
 |---|---|
 | `ANTHROPIC_API_KEY` | The key for the model |
 | `MODEL` | Another Claude model. Empty means `claude-haiku-5-5` |
-| `MONGODB_URI` | Games, goals, results, accounts and the Club page in MongoDB. Empty: there are no games, and the rest is kept in files in `data/` |
+| `MONGODB_URI` | The games, and everything that people save, in MongoDB. Empty: there are no games, and the rest is kept in files in `data/` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Both together turn tracing on |
 | `LANGFUSE_BASE_URL`, `LANGFUSE_TRACING_ENABLED`, `LANGFUSE_TRACING_ENVIRONMENT` | Where traces go, a switch to turn them off, and a label for them |
-| `TRACE_CONTENT` | `true` also records the text of messages and answers. Off by default |
+| `TRACE_CONTENT` | `true` also records the text of the messages and the answers, and what the tools returned. Off by default |
+| `MONGODB_TEST_URI` | The address of a MongoDB for one of the tests. Empty: that test is skipped |
 
 Never commit `.env`. Git already ignores it.
 
@@ -129,11 +133,12 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 ```bash
 uv run ruff check .                     # code style
 uv run pytest                           # tests, with no key and no network
-uv run python -m padelbuddy.evaluate    # 65 questions to the real coach; needs the key and the games
+uv run python -m padelbuddy.evaluate    # 70 questions to the real coach; needs the key and the games
 uv run python -m padelbuddy.evaluate_photos    # reads 19 files; needs the key
 ```
 
-The tests never touch the real database, even when `.env` has its address.
+The tests never touch the real database, even when `.env` has its address. One test needs a MongoDB, and it only runs
+with an address in `MONGODB_TEST_URI`, where it uses a database of its own, `padelbuddy_test`.
 
 In [`evals/RESULTS.md`](evals/RESULTS.md) we wrote what we measured. It also tells the story of one mistake of the
 coach: how we found it, what its trace showed and what we changed.
@@ -159,14 +164,16 @@ What happens when somebody writes to the coach:
 
 | Path | What it holds |
 |---|---|
-| `app.py`, `pages/`, `web/` | The interface: the menu, the fourteen pages, and the HTML, CSS and JavaScript that draw them |
+| `app.py`, `pages/`, `web/` | The interface: the menu, the fifteen pages, and the HTML, CSS and JavaScript that draw them |
 | `padelbuddy/*_page.py`, `*_summary.py`, `leaders.py`, `features.py` | The numbers and rules behind the pages, such as who may cancel a game in Club |
+| `padelbuddy/match_report.py` | The report of a match in Matches: the AI writes it, and the code checks its numbers |
 | `padelbuddy/agent.py`, `tools.py` | The coach: its loop and its tools |
-| `padelbuddy/prompts.py` | The instructions the model reads, for the coach and for photos |
+| `padelbuddy/prompts.py` | The instructions the model reads, for the coach, the summary of a long conversation, photos and the report of a match |
 | `padelbuddy/llm.py`, `documents.py`, `schemas.py` | The calls to the model, the reading of photos, and the checks on what was read |
 | `padelbuddy/events.py` | The tournaments and leagues in Results: groups, tables and knockout draws, counted from the scores |
 | `padelbuddy/accounts.py`, `friends.py`, `web/visitor.py` | Signing up and in, friends in Club, and who is visiting |
 | `padelbuddy/data.py`, `store.py`, `names.py` | The games, what the users save (goals, results, accounts, Club), and the players' names |
+| `padelbuddy/points.py` | The points each person wins, and the prizes they choose with them |
 | `padelbuddy/feedback.py`, `web/feedback.py` | The window to report a problem, on every page; `uv run python -m padelbuddy.feedback` shows what people sent |
 | `padelbuddy/report.py` | The player's report in PDF, with the numbers of the Players page |
 | `padelbuddy/warm_up.py` | Reads the games when the app starts, so that the first page opens faster |
@@ -178,7 +185,10 @@ What happens when somebody writes to the coach:
 More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
-- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's fifteen tools does, and three real conversations.
+- [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's eighteen tools does, and three real conversations.
+- [`docs/USER_GUIDE.pdf`](docs/USER_GUIDE.pdf): how to use the app, page by page and task by task.
+- [`docs/TECHNICAL_GUIDE.pdf`](docs/TECHNICAL_GUIDE.pdf): how to keep the app running, change it and hand it over. Both
+  guides are also in Word, to edit.
 
 ## How it is deployed
 
@@ -209,13 +219,19 @@ If a page shows an error right after an update, reboot the app from its menu in 
 
 - The coach is an AI and can make mistakes. The app says so on the page.
 - You can look around without an account, but you need one to write in Club.
-- Everyone who opens the app sees the same goals and saved results, so don't save or write anything private. Anyone can
-  delete a goal. Only the player of a saved result, signed in, can correct or delete it, or the person who saved it, in
-  the same visit.
+- Everyone who opens the app sees the same saved results, so don't save or write anything private. Only the player of a
+  saved result, signed in, can correct or delete it, or the person who saved it, in the same visit.
+- Goals, game plans and conversations with the coach are private. We save them only for people with an account, and in
+  the app each person only sees their own. Without an account, a goal stays until the page is closed.
 - The app sends no emails, so an address is not confirmed and a forgotten password cannot be recovered.
 - We keep traces of the conversations to find out what went wrong when something fails, and to show them at the defence
   if needed. They don't have the text of the users, unless `TRACE_CONTENT` is `true`. On our Langfuse plan we can see
-  them for 30 days. After that Langfuse hides them, but does not delete them.
+  them for 30 days. After that Langfuse hides them, but does not delete them. On 31 July 2027, after the project ends,
+  we delete all of them.
+- We pay for each message to the coach, about 0.1 US cents on average. One conversation of eight messages cost 1 cent
+  ([`evals/RESULTS.md`](evals/RESULTS.md)). The prices, and the date when we read them, are in `padelbuddy/config.py`.
+  In the terminal, `uv run python -m padelbuddy.agent` shows what the conversation cost so far, and the evaluation shows
+  the average cost of a question. In Langfuse, the trace of each message has its cost.
 - The classes use Google Gemini. This project uses the Anthropic API, agreed with the instructor.
 - The project started from the course template and follows the examples from the classes. Part of the structure comes
   from the professor's [expense-agent](https://github.com/mb-cardoso/expense-agent), mainly in `agent.py`, `llm.py`,

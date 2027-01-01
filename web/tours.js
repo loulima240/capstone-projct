@@ -65,13 +65,13 @@ const TOURS = {
     "button": "Choose a player", "press": "#pb-of",
     "steps": [
       { "ask": "See it on the court", "at": ".view",
-        "answer": "Rallies plays the longest ones again. Errors and Winners show where each one was hit. You can drag the court to turn it." },
+        "answer": "Rallies plays the match again, point by point. Errors and Winners show where each one was hit. You can drag the court to turn it." },
       { "ask": "Find what made the difference", "at": ".apart .chips, .apart h2",
         "answer": "Compare the errors, the winners or all the shots of the two teams. The longer bar is the team that hit more of that shot." },
       { "ask": "Meet the four players", "at": ".four button",
         "answer": "Here is how each one played, with their winners, errors and the distance they ran. Choose one to open their page." },
       { "ask": "Your turn: find a match", "at": ".finds",
-        "answer": "Choose a player to see only their matches, or go to an older one. Your own matches join these when they are recorded." }
+        "answer": "Choose a player to see only their matches, or find one by name or month. Your own matches join these when they are recorded." }
     ]
   }
 };

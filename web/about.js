@@ -22,7 +22,7 @@ const KNOW = [
 const HOW = [
   ["Our code<br>counts.", "It goes through every recorded shot, and works out what you do well and where there are more points to win."],
   ["The coach<br>explains.", "It looks up the numbers it needs, and tells you in plain words what they mean for your game."],
-  ["You see it<br>on a court.", "Your shots appear in the place where you hit them, and you can watch the longest rallies of a match again."],
+  ["You see it<br>on a court.", "Your shots appear in the place where you hit them, and you can watch a match again, point by point."],
 ];
 const US = [
   ["The same degree", "We are both finishing the Bachelor's Degree in Data Science at NOVA IMS, in Lisbon."],

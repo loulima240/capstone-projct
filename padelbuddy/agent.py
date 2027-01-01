@@ -31,11 +31,13 @@ def ask(model, message, previous_id, confirm=confirm, log=print, run_tool=None, 
     reply and the answer, or None if there was no answer. The web page passes its own run_tool, to keep
     the questions for the Yes/No buttons, and a conversation_id that groups its messages in Langfuse."""
     turn = {"outcome": None, "rounds": 0, "reply": None}
+    before = model.spent  # a message with tools is several requests, and its cost is the sum of them
     with tracing.agent_turn(message, conversation_id) as span:
         try:
             return _loop(model, message, previous_id, confirm, log, run_tool or tools.run_tool, turn)
         finally:
-            tracing.end_turn(span, turn["outcome"], turn["rounds"], turn["reply"])
+            tracing.end_turn(span, turn["outcome"], turn["rounds"], turn["reply"],
+                             model.spent - before)
 
 
 def _loop(model, message, previous_id, confirm, log, run_tool, turn):
@@ -94,6 +96,7 @@ def chat():
             continue
         if answer:
             print("ai  >", answer)
+        print(f"  [cost so far: ${model.spent:.4f}]")
 
 
 if __name__ == "__main__":

@@ -136,10 +136,10 @@ function buildCourt(T) {
   scene.add(dots);
   let spots = [], spotsAt = 0;
 
-  // the players, a simple figure with a racket, in the colour of the team
+  // the players, a simple figure with a racket, that play() gives the colour of the team
   const skin = new T.MeshStandardMaterial({ color: "#e9b795", roughness: .8 }), dark = new T.MeshStandardMaterial({ color: "#07142e", roughness: .8 });
   const figures = [0, 1, 2, 3].map((i) => {
-    const shirt = new T.MeshStandardMaterial({ color: i < 2 ? "#dcff3c" : "#ffffff", roughness: .75 }), body = new T.Group(), turned = new T.Group();
+    const shirt = new T.MeshStandardMaterial({ color: "#ffffff", roughness: .75 }), body = new T.Group(), turned = new T.Group();
     const limb = (r, long, material, x, y, parent) => { const g = new T.Group(); g.position.set(x, y, 0); add(new T.CapsuleGeometry(r, long, 4, 12), material, 0, -long / 2, 0, g); parent.add(g); return g; };
     const legs = [limb(.09, .62, skin, -.12, .8, turned), limb(.09, .62, skin, .12, .8, turned)];
     add(new T.CylinderGeometry(.22, .27, .34, 18), dark, 0, .82, 0, turned);
@@ -149,7 +149,7 @@ function buildCourt(T) {
     limb(.06, .5, skin, -.31, 1.4, turned).rotation.x = -.5;
     const arm = limb(.06, .5, skin, .31, 1.4, turned);
     add(new T.CylinderGeometry(.025, .025, .2, 8), dark, 0, -.68, 0, arm);
-    const face = add(new T.CylinderGeometry(.15, .15, .04, 24), new T.MeshStandardMaterial({ color: i < 2 ? "#07142e" : "#dcff3c", roughness: .5 }), 0, -.88, 0, arm);
+    const face = add(new T.CylinderGeometry(.15, .15, .04, 24), new T.MeshStandardMaterial({ color: "#dcff3c", roughness: .5 }), 0, -.88, 0, arm);
     face.rotation.x = Math.PI / 2;
     face.scale.z = 1.2;
     body.add(turned);
@@ -157,7 +157,7 @@ function buildCourt(T) {
     turned.rotation.y = i < 2 ? 0 : Math.PI;  // each team looks at the net
     body.traverse((m) => { m.castShadow = true; });
     scene.add(body);
-    return { body, turned, legs, arm };
+    return { body, turned, legs, arm, shirt, face };
   });
 
   // the ball and the light it leaves behind
@@ -275,7 +275,9 @@ function buildCourt(T) {
       tags.map((tag, i) => {
         spot.copy(figures[i].body.position).setY(2.25).project(camera);
         return { tag, x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight };
-      }).sort((a, b) => b.y - a.y).forEach((t) => {  // a name goes up when it would cover another one
+      }).sort((a, b) => b.y - a.y).forEach((t) => {
+        const half = t.tag.offsetWidth / 2 + 4;
+        t.x = Math.max(half, Math.min(canvas.clientWidth - half, t.x));  // a whole name, also at the side of a phone  // a name goes up when it would cover another one
         for (const other of put) if (Math.abs(t.x - other.x) < (t.tag.offsetWidth + other.tag.offsetWidth) / 2 && other.y - t.y < t.tag.offsetHeight) t.y = other.y - t.tag.offsetHeight - 2;
         put.push(t);
         t.tag.style.transform = `translate(-50%,-100%) translate(${t.x}px,${t.y}px)`;
@@ -336,14 +338,19 @@ function buildCourt(T) {
       if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
     },
     // Plays the rallies one after the other. `names` are shown above the players, and `tell` is called
-    // when each rally starts and ends.
-    play(rallies, { names = [], tell = () => {}, pace = 1 } = {}) {
+    // when each rally starts and ends. `yellow` is the team in yellow, 0 is the near one.
+    play(rallies, { names = [], tell = () => {}, pace = 1, yellow = 0 } = {}) {
       quiet();
       this.dots([]);
       this.heat(null);
       list = rallies; told = tell; speed = pace;
       ball.visible = tail.visible = true;
-      figures.forEach((f) => { f.body.visible = true; });
+      figures.forEach((f, i) => {
+        const mine = (i < 2 ? 0 : 1) === yellow;
+        f.body.visible = true;
+        f.shirt.color.set(mine ? "#dcff3c" : "#ffffff");
+        f.face.material.color.set(mine ? "#07142e" : "#dcff3c");
+      });
       tags = names.map((name) => Object.assign(document.createElement("span"), { className: "tag", textContent: name }));
       box.append(...tags);
       start(0);

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import pytest
+import streamlit as st
 from pymongo.errors import ServerSelectionTimeoutError
 from streamlit import get_option
 from streamlit.testing.v1 import AppTest
@@ -42,6 +43,17 @@ def test_then_the_app_opens_on_home():
     app.run()
     assert not app.exception
     assert "could not be read" in app.error[0].value  # there are no games here, but the page still opens
+
+def test_the_address_home_exists_besides_the_main_one(monkeypatch):
+    addresses, navigation = [], st.navigation
+
+    def keep(pages):
+        addresses.extend(page.url_path for page in pages)
+        return navigation(pages)
+
+    monkeypatch.setattr(st, "navigation", keep)
+    assert not AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run().exception
+    assert "" in addresses and "home" in addresses  # without "home", Streamlit says "Page not found"
 
 @pytest.mark.parametrize("page, title", PAGES.items())
 def test_page_renders(page, title):

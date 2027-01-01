@@ -6,7 +6,7 @@ seconds (the trigger `news`), and each time this file runs again from the start,
 """
 import streamlit as st
 
-from padelbuddy import club_page
+from padelbuddy import club_page, points
 from web import draw, visitor
 
 account = visitor.account()
@@ -25,5 +25,7 @@ result = draw.draw("club", {**club_page.page_data(me), "problem": st.session_sta
                    key="club")
 
 if (action := result.act) and me:
+    before = points.rows(me)
     st.session_state.club_problem = club_page.act(me, action)
+    visitor.won(me, before)
     st.rerun()

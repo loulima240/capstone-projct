@@ -28,14 +28,14 @@ def saved_data(offline, monkeypatch):
     store.make_results().add_result({"player": "Ana", "won": True})
 
 def test_a_player_with_games_has_the_card_and_only_their_goals():
-    page = profile_page.page_data("P07")
+    page = profile_page.page_data("P07", store.make_goals())
     assert [goal["goal"] for goal in page["goals"]] == ["Lob deeper"]
     assert (page["stats"]["strong"], page["stats"]["weak"]) == ("smash", "backhand")
     assert page["stats"]["rank"] == {"place": 2, "of": 8}
     assert [row["partner"] for row in page["stats"]["partners"]] == ["P0", "P1", "P2"]
 
 def test_a_new_player_has_only_their_results():
-    assert profile_page.page_data("Ana", recorded=False) == {
+    assert profile_page.page_data("Ana", store.make_goals(), recorded=False) == {
         "name": "Ana", "goals": [], "won": 1, "lost": 0, "stats": None}
 
 @pytest.mark.parametrize("name, wants", [

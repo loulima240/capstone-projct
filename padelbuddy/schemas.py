@@ -1,5 +1,6 @@
 """
-What the model reads from a photo of padel results, and check(). It follows Weeks 3 and 4:
+The shape of what the model gives back: the results in a photo, with check(), and the report of a match,
+which match_report.py checks. It follows Weeks 3 and 4:
 - the schema has the same things as the document, which are an event, a date and the matches;
 - what may not be printed is optional (None), and the Literals have an extra value ("not shown");
 - the rules are checked in code and not in the schema, because a valid answer can still be wrong.
@@ -90,3 +91,19 @@ def check_photo(photo, today):
     if photo.kind != "not results" and not photo.matches:
         problems.append("no match could be read")
     return problems
+
+
+class Number(BaseModel):
+    name: str = Field(description="The name of the number, copied exactly from the list")
+    value: str = Field(description="Its value, copied exactly from the list")
+
+
+class Finding(BaseModel):
+    text: str = Field(description="One or two short sentences, with the full names of the players")
+    numbers: list[Number] = Field(description="Every number of the list that the text uses or rests on")
+
+
+class MatchReport(BaseModel):
+    strengths: list[Finding] = Field(description="What worked in this match, two or three findings")
+    errors: list[Finding] = Field(description="Where the most points were lost, two or three findings")
+    practise: list[Finding] = Field(description="What to practise next, one or two pieces of advice")

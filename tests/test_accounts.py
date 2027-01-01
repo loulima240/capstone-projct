@@ -186,6 +186,17 @@ def test_deleting_an_account_leaves_nothing_of_that_person_and_keeps_the_others(
     assert len(goals) == 1 and sign_in(RUI)
     assert accounts.sign_up(ANA)  # the email and the name are free again
 
+def test_the_plans_and_the_conversations_follow_the_player_and_go_with_the_account():
+    ana = accounts.sign_up(ANA)
+    for player in ("Ana Silva", "Rui Sousa"):
+        store.make_plans().add({"player": player, "plan": "Lob"})
+        store.make_chats().save({"id": player, "player": player, "title": "Hello", "messages": []})
+    ana = accounts.play_as(ana, "P07")
+    assert len(store.make_plans().all("P07")) == len(store.make_chats().titles("P07")) == 1
+    accounts.delete(ana)  # also for a recorded player, because nobody else can see them
+    assert store.make_plans().all("P07") == store.make_chats().titles("P07") == []
+    assert len(store.make_plans().all("Rui Sousa")) == len(store.make_chats().titles("Rui Sousa")) == 1
+
 def test_the_goals_of_a_recorded_player_stay():
     ana = accounts.sign_up({**ANA, "name": "Marco Pires"})
     store.make_goals().add_goal({"player": "P07", "goal": "Lobs", "date": "2026-12-01"})

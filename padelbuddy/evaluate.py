@@ -14,7 +14,8 @@ If a case has "before", that question (or list of questions) is asked first in t
 only the last answer counts.
 
 Each case is a new conversation. In Langfuse its session is eval-<id>, so we can open the ones that
-failed. Nothing is saved or deleted, because we answer No to every delete and don't run add_goal.
+failed. Nothing is saved or deleted, because we answer No to every delete and don't run add_goal or
+save_game_plan.
 
 Run:  uv run python -m padelbuddy.evaluate        (needs ANTHROPIC_API_KEY and the games data)
 """
@@ -52,7 +53,7 @@ def run_case(model, case):
 
     def run_tool(name, arguments, confirm):
         called.append(name)
-        if name == "add_goal":  # the evaluation can't change the user's goals
+        if name in ("add_goal", "save_game_plan"):  # the evaluation can't change what the users saved
             return {"error": "Not saved: this is an evaluation run."}
         return tools.run_tool(name, arguments, confirm)
 
@@ -79,6 +80,7 @@ def main():
         if problems:
             print(f"      {'; '.join(problems)}\n      answer: {(answer or '')[:200]}")
     print(f"\n{passed} of {len(cases)} cases passed ({passed / len(cases):.0%}).")
+    print(f"Cost: ${model.spent:.4f}, or ${model.spent / len(cases):.5f} for each case.")
 
 
 if __name__ == "__main__":

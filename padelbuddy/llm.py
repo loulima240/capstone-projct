@@ -7,8 +7,8 @@ class per provider. We only use Claude, so we didn't need GeminiModel or make_mo
 Like the robust version in that section, the reply also has the tool calls and a status,
 and we can send either a text or the results of the tools.
 
-read_file() is for a photo or a PDF. The answer follows a Pydantic schema, with messages.parse from
-section 5 of the same notebook.
+read_file() is for a photo or a PDF, and write() is for the report of a match. Their answers follow a
+Pydantic schema, with messages.parse from section 5 of the same notebook.
 """
 import base64
 import json
@@ -75,6 +75,18 @@ def text_of(reply):  # the Messages API has no output_text, so we join the text 
     return "".join(block.text for block in reply.content if block.type == "text")
 
 
+def tokens_of(usage):
+    """Returns the tokens that a request used. Claude counts the input in three parts, because each
+    one has its own price: the new part, the part it saved in the cache and the part it read from there."""
+    return {"input": usage.input_tokens, "cache_write": usage.cache_creation_input_tokens or 0,
+            "cache_read": usage.cache_read_input_tokens or 0, "output": usage.output_tokens}
+
+
+def cost(tokens):
+    """Returns the price of a request in US dollars."""
+    return sum(count * config.PRICE[part] for part, count in tokens.items()) / 1_000_000
+
+
 def make_client():
     # tracing.py already records each request, like in class. Without open_telemetry=False the SDK
     # would record it too, and Langfuse would count it twice.
@@ -88,6 +100,8 @@ class ClaudeModel:
         self.tools = [{"name": d["name"], "description": d["description"], "input_schema": d["parameters"]}
                       for d in declarations]
         self.saved = {}  # reply id -> (the instruction, the conversation up to that reply)
+        self.sizes = {}  # reply id -> the tokens of the conversation up to that reply
+        self.spent = 0  # what all the requests cost, in US dollars
 
     def send_text(self, text, previous_id, system):
         # If the id doesn't exist this gives an error, so we never start a new conversation by mistake.
@@ -99,6 +113,13 @@ class ClaudeModel:
             content = [{"type": "tool_result", "tool_use_id": block.id, "content": NOT_RUN}
                        for block in earlier[-1]["content"] if block.type == "tool_use"] + content
         return self._send(system, [*earlier, {"role": "user", "content": content}])
+
+    def continue_from(self, chat_id, messages):
+        """Puts back a saved conversation, so that the next message can continue it. messages is a list of
+        (role, text). It has no tool results, because the coach calls the tools again for each answer."""
+        self.saved[chat_id] = (None, [
+            {"role": role, "content": [anthropic.types.TextBlock(type="text", text=text)]}
+            for role, text in messages])
 
     def send_results(self, results, previous_id):
         """results is a list of (call id, dict returned by run_tool), in the same order as the calls."""
@@ -112,27 +133,45 @@ class ClaudeModel:
                        output_config={"effort": config.EFFORT})
         if self.tools:
             request["tools"] = self.tools
+            # The next request starts with all that this one has. The cache makes that part ten times cheaper.
+            # Without tools there is only one request, so there is nothing to read again.
+            request["cache_control"] = {"type": "ephemeral"}
         with tracing.model_call(config.MODEL, messages[-1]["content"]) as generation:
             reply = self.client.messages.create(**request)
             calls = [Call(block.id, block.name, block.input)
                      for block in reply.content if block.type == "tool_use"]
             tracing.model_result(generation, reply.model, text_of(reply), [c.__dict__ for c in calls],
-                                 reply.usage.input_tokens, reply.usage.output_tokens)
-        self.saved[reply.id] = (system, [*messages, {"role": "assistant", "content": reply.content}])
+                                 tokens_of(reply.usage))
+        self.sizes[reply.id] = sum(tokens_of(reply.usage).values())
+        self.spent += cost(tokens_of(reply.usage))
+        if reply.stop_reason != "refusal":  # a refused reply does not stay in the conversation
+            messages = [*messages, {"role": "assistant", "content": reply.content}]
+        self.saved[reply.id] = (system, messages)
         return Reply(reply.id, text_of(reply), calls, STATUS.get(reply.stop_reason, "incomplete"))
 
 
 def read_file(data, media_type, question, system, schema, client=None):
     """Sends one photo or PDF with a question and returns the answer as an object of the schema. Raises an
     error if the API fails, and CutOff if the answer doesn't fit in FILE_MAX_TOKENS."""
-    client = client or make_client()
     kind = "document" if media_type == "application/pdf" else "image"
     content = [
         {"type": kind, "source": {"type": "base64", "media_type": media_type,
                                   "data": base64.standard_b64encode(data).decode()}},
         {"type": "text", "text": question},
     ]
-    with tracing.model_call(config.MODEL, f"[{kind}, {len(data)} bytes]") as generation:
+    return _parse(content, f"[{kind}, {len(data)} bytes]", system, schema, client)
+
+
+def write(text, system, schema, client=None):
+    """Sends a text and returns the answer as an object of the schema. It raises the same errors as
+    read_file()."""
+    return _parse(text, text, system, schema, client)
+
+
+def _parse(content, sent, system, schema, client):
+    """One request with an answer that follows a schema. `sent` is what the trace records of it."""
+    client = client or make_client()
+    with tracing.model_call(config.MODEL, sent) as generation:
         try:
             reply = client.messages.parse(model=config.MODEL, max_tokens=config.FILE_MAX_TOKENS,
                                           system=system, output_format=schema,
@@ -142,12 +181,11 @@ def read_file(data, media_type, question, system, schema, client=None):
             if error.errors()[0]["type"] != "json_invalid":
                 raise
             raise CutOff("The JSON stops before its end.") from None  # cut off in the answer
-        tracing.model_result(generation, reply.model, "", [], reply.usage.input_tokens,
-                             reply.usage.output_tokens)
+        tracing.model_result(generation, reply.model, "", [], tokens_of(reply.usage))
     if reply.parsed_output is None and reply.stop_reason == "max_tokens":  # stopped while still thinking
         raise CutOff("The limit was reached before the answer.")
     if reply.parsed_output is None:
-        raise ValueError(f"No results came back (stop reason: {reply.stop_reason}).")
+        raise ValueError(f"No answer came back (stop reason: {reply.stop_reason}).")
     return reply.parsed_output
 
 

@@ -10,7 +10,8 @@ It has the same structure as the tools.py from Week 5:
 - a tool that deletes data asks the user first, in code.
 
 The games are read with data.py and never changed. The training goals and the results read from
-photos are saved by store.py, in MongoDB or in the files data/goals.json and data/results.json.
+photos are saved by store.py, in MongoDB or in the files data/goals.json and data/results.json. The game
+plans are saved there too, but each person only sees their own.
 """
 import datetime
 import json
@@ -70,7 +71,7 @@ class PairResults(BaseModel):
 class AddGoal(BaseModel):
     player: Player = Field(description="The player's code, such as P07, or full name")
     goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
-        description="What to practise, in one short sentence")
+        description="What to practise, in one short sentence, in the language the user wrote in")
 
 
 class ListGoals(BaseModel):
@@ -85,6 +86,18 @@ class WhoCanPlay(BaseModel):
     player: Player = Field(description="The code or full name of the player who looks for a game")
     day: Literal[club_page.DAYS] | None = Field(default=None, description="Only this day of the week")
     part: Literal[club_page.PARTS] | None = Field(default=None, description="Only this part of the day")
+
+
+class SaveGamePlan(BaseModel):
+    opponents: list[Player] = Field(min_length=1, max_length=2, description=(
+        "The one or two players on the other team, by code, such as P12, or full name"))
+    day: datetime.date = Field(description="The day of the match. Work out 'Saturday' from today's date")
+    plan: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] = Field(
+        description="The plan, in two to five short sentences, with the numbers it rests on")
+
+
+class DeleteGamePlan(BaseModel):
+    id: int = Field(description="The id of the game plan, as returned by list_game_plans")
 
 
 class DeleteGoal(BaseModel):
@@ -335,7 +348,11 @@ def pair_results(args):
     }
 
 
-def add_goal(args):
+def add_goal(args, owner, goals):
+    if owner and args.player != owner:
+        tracing.tool_failed("not_allowed")
+        return {"error": f"Nothing was saved: each person only has their own goals, and the user is "
+                         f"{names.name(owner)}."}
     new = args.player in club_page.members()  # has an account, but no recorded games yet
     if not new and (error := unknown_player(args.player)):
         if args.player in {row["player"] for row in store.make_results().all_results()}:  # only from photos
@@ -348,15 +365,61 @@ def add_goal(args):
                          "Write it in one short sentence."}
     # The ids come from a counter and are never used twice, so repeating a delete can't remove a newer
     # goal.
-    row = store.make_goals().add_goal({"player": args.player, "goal": args.goal,
-                                       "date": str(datetime.date.today())})
+    row = goals.add_goal({"player": args.player, "goal": args.goal, "date": str(datetime.date.today())})
     return {"saved": named([row])[0]}
 
 
-def list_goals(args):
-    rows = [g for g in store.make_goals().all_goals() if args.player is None or g["player"] == args.player]
+def list_goals(args, owner, goals):
+    rows = [g for g in goals.all_goals() if args.player is None or g["player"] == args.player]
     # The name is also here because the list can be empty, and the coach uses it in the answer.
-    return {"player": names.name(args.player) if args.player else None, "goals": named(rows)}
+    result = {"player": names.name(args.player) if args.player else None, "goals": named(rows)}
+    if owner and args.player not in (None, owner):  # or the coach would say that this player has no goals
+        result["note"] = "The goals of other players are private. Only the user's own can be read."
+    elif isinstance(goals, store.VisitGoals):
+        result["note"] = ("The user is not signed in, so these are only the goals saved in this visit. They "
+                          "go when it ends. With an account they stay. The goals of others are private.")
+    return result
+
+
+def signed_out():
+    """The error when somebody without an account asks for the game plans."""
+    tracing.tool_failed("not_allowed")
+    return {"error": "Nothing was saved, read or deleted: game plans need an account, because only the "
+                     "person who saves a plan can see it. The user is not signed in. They can sign in, or "
+                     "create an account, in Profile."}
+
+
+def plan_row(row):
+    """Returns a plan with the names of the opponents, for the coach and for the page."""
+    return {"id": row["id"], "day": row["day"], "opponents": [names.name(p) for p in row["opponents"]],
+            "plan": row["plan"]}
+
+
+def save_game_plan(args, owner):
+    if owner is None:
+        return signed_out()
+    for player in args.opponents:  # people with an account and no recorded games also count
+        if player not in club_page.members() and (error := unknown_player(player)):
+            return error
+    if owner in args.opponents or len(set(args.opponents)) < len(args.opponents):
+        tracing.tool_failed("invalid_arguments")
+        return {"error": "The opponents have to be different people, and not the user. Nothing was saved."}
+    if args.day < datetime.date.today():
+        tracing.tool_failed("invalid_arguments")
+        return {"error": f"{args.day} has already passed. Nothing was saved. Check the day of the match."}
+    if len(args.plan) > config.MAX_TEXT:
+        tracing.tool_failed("invalid_arguments")
+        return {"error": f"The plan is too long: at most {config.MAX_TEXT} letters. Nothing was saved."}
+    row = store.make_plans().add({"player": owner, "opponents": args.opponents, "day": str(args.day),
+                                  "plan": args.plan})
+    return {"saved": plan_row(row)}
+
+
+def list_game_plans(args, owner):
+    if owner is None:
+        return signed_out()
+    rows = sorted(store.make_plans().all(owner), key=lambda row: row["day"])
+    return {"player": names.name(owner), "plans": [plan_row(row) for row in rows]}
 
 
 def no_results(player, saved):
@@ -423,8 +486,7 @@ def not_approved(question, confirm, kept):
     return None
 
 
-def delete_goal(args, confirm):
-    goals = store.make_goals()
+def delete_goal(args, confirm, goals):
     row = goals.get_goal(args.id)
     if row is None:
         tracing.tool_failed("not_found")
@@ -435,6 +497,23 @@ def delete_goal(args, confirm):
         return answer
     goals.delete_goal(args.id)
     return {"deleted": row}
+
+
+def delete_game_plan(args, confirm, owner):
+    if owner is None:
+        return signed_out()
+    plans = store.make_plans()
+    row = plans.get(args.id, owner)  # the plan of another person is not found
+    if row is None:
+        tracing.tool_failed("not_found")
+        return {"error": f"The user has no game plan with id {args.id}. Nothing was deleted. "
+                         "Call list_game_plans to find the right id."}
+    plan = plan_row(row)
+    question = f"Delete the plan for {plan['day']}, against {' and '.join(plan['opponents'])}?"
+    if answer := not_approved(question, confirm, "plan"):
+        return answer
+    plans.delete(args.id, owner)
+    return {"deleted": plan}
 
 
 def delete_results(args, confirm, owner):
@@ -505,11 +584,20 @@ TOOLS = {
                      "Who is free to play with a player, and the open games with a free seat, from the Club "
                      "page. Use it to find a partner or a game on a day. With no day, it uses the times the "
                      "player chose there."),
-    "add_goal": (AddGoal, add_goal, "Save one training goal for a player."),
+    "add_goal": (AddGoal, add_goal,
+                 "Save one training goal for a player. Call list_goals first, to see if one is like it."),
     "list_goals": (ListGoals, list_goals, "List the saved training goals with their ids."),
     "delete_goal": (DeleteGoal, delete_goal,
                     "Ask the user to delete one saved training goal, by its id. The user answers outside "
                     "this conversation; the result says whether it was deleted."),
+    "save_game_plan": (SaveGamePlan, save_game_plan,
+                       "Save the user's plan for a match, with the day and the opponents. Call it when the "
+                       "user asks to save the plan you gave. Only for users who are signed in."),
+    "list_game_plans": (NoArguments, list_game_plans,
+                        "List the user's own saved game plans with their ids, the next match first."),
+    "delete_game_plan": (DeleteGamePlan, delete_game_plan,
+                         "Ask the user to delete one of their saved game plans, by its id. The user answers "
+                         "outside this conversation; the result says whether it was deleted."),
     "delete_results": (DeleteResults, delete_results,
                        "Ask the user to delete their own results saved from photos: all of them, or only "
                        "some by id. The user answers outside this conversation; the result says whether they "
@@ -523,9 +611,13 @@ TOOLS = {
 }
 
 # Tools that delete something the user has. They receive confirm() and only continue with a yes.
-ASK_FIRST = {"delete_goal", "delete_results"}
-# These can only change what belongs to the player who is signed in, so they also receive the owner.
-OWN_ONLY = {"delete_results"}
+ASK_FIRST = {"delete_goal", "delete_game_plan", "delete_results"}
+# These only read or change what belongs to the player who is signed in, so they also receive the owner.
+OWN_ONLY = {"add_goal", "list_goals", "save_game_plan", "list_game_plans", "delete_game_plan",
+            "delete_results"}
+
+# These also receive the goals that this person can read and change.
+GOALS = {"add_goal", "list_goals", "delete_goal"}
 
 DECLARATIONS = [
     {"type": "function", "name": name, "description": description, "parameters": model.model_json_schema()}
@@ -533,10 +625,11 @@ DECLARATIONS = [
 ]
 
 
-def run_tool(name, arguments, confirm, owner=None):
+def run_tool(name, arguments, confirm, owner=None, goals=None):
     """Runs one call that the model asked for. If something fails, the error is returned as a result and
-    nothing is raised. owner is the player of the account that is signed in, given by the page, or
-    None."""
+    nothing is raised. owner is the player of the account that is signed in, given by the page, or None.
+    goals is where the goals of this person are, also given by the page. The terminal has no accounts, so it
+    uses all the goals."""
     if name not in TOOLS:
         tracing.tool_failed("unknown_tool")
         return {"error": f"There is no tool called {name}. The tools are: {', '.join(TOOLS)}."}
@@ -549,10 +642,12 @@ def run_tool(name, arguments, confirm, owner=None):
         field = ".".join(str(part) for part in problem["loc"]) or "arguments"
         return {"error": f"Invalid {field}: {problem['msg']}. Fix it and call again."}
     try:
+        extra = [confirm] if name in ASK_FIRST else []
         if name in OWN_ONLY:
-            result = function(args, confirm, owner)
-        else:
-            result = function(args, confirm) if name in ASK_FIRST else function(args)
+            extra.append(owner)
+        if name in GOALS:
+            extra.append(goals or store.make_goals())
+        result = function(args, *extra)
     except Exception as error:
         tracing.tool_failed(type(error).__name__)
         # If a write fails in the middle, we don't know if the data changed. We tell the agent, or it

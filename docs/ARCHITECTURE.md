@@ -15,14 +15,14 @@ flowchart TB
         pages["app.py, pages/, web/"]
     end
     subgraph logic [Application logic]
-        page["*_page.py, events.py, report.py, accounts.py<br/>what each page shows or does"]
+        page["*_page.py, events.py, match_report.py, report.py,<br/>accounts.py, friends.py, points.py, feedback.py<br/>what each page shows or does"]
         agent["agent.py<br/>tool loop"]
         prompts["prompts.py<br/>instructions for the model"]
         stats["features.py, *_summary.py, leaders.py, styles.py<br/>statistics"]
         schemas["schemas.py<br/>what a photo holds, and its checks"]
     end
     subgraph tools [Tools]
-        run["tools.py<br/>run_tool() and the fifteen tools"]
+        run["tools.py<br/>run_tool() and the eighteen tools"]
     end
     subgraph ai [AI access]
         llm["llm.py<br/>every request to the model"]
@@ -30,7 +30,7 @@ flowchart TB
     end
     subgraph records [Data]
         data["data.py<br/>games, only read"]
-        store["store.py<br/>goals, saved results, accounts, Club"]
+        store["store.py<br/>goals, plans, conversations,<br/>saved results, accounts, Club,<br/>points, reports"]
     end
     pages --> page
     pages --> run
@@ -41,6 +41,8 @@ flowchart TB
     page --> stats
     page --> schemas
     page --> store
+    page --> llm
+    page --> prompts
     agent --> prompts
     agent --> llm
     agent --> run
@@ -64,7 +66,7 @@ starts, and some pages also read small lists. The arrow from the tools to `*_pag
 | Layer | Modules | Its one job |
 |---|---|---|
 | Interface | `app.py`, `pages/`, `web/` | Show, and collect what the user chooses |
-| Application logic | `padelbuddy/*_page.py`, `events.py`, `report.py`, `accounts.py`, `friends.py`, `feedback.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
+| Application logic | `padelbuddy/*_page.py`, `events.py`, `match_report.py`, `report.py`, `accounts.py`, `friends.py`, `points.py`, `feedback.py`, `agent.py`, `prompts.py`, `features.py`, `*_summary.py`, `leaders.py`, `styles.py`, `names.py`, `schemas.py` | Work out the numbers, decide, check |
 | Tools | `tools.py` | What the model may call, and the only place it runs |
 | AI access | `llm.py`, `documents.py` | Talk to the model. Only `llm.py` imports the Anthropic SDK |
 | Data | `data.py`, `store.py` | The only modules that read or write the records |
@@ -135,32 +137,55 @@ The coach can also prepare a plan against an opponent. `head_to_head` returns th
 best and worst shots of each one. The coach writes the plan from those numbers, and has to say that it is advice and not
 something the games proved.
 
-The Anthropic API doesn't remember conversations, so `llm.py` keeps each one and sends it again with every request. The
-conversation is lost when the browser session ends or when the user clicks New conversation, but the saved goals stay.
+### Memory, long conversations and cost
 
-Every request uses the effort in `config.py` (`EFFORT`), which is medium. We tried low, and it wasn't cheaper.
+The Anthropic API doesn't remember conversations, so `llm.py` keeps each one and sends it again with every request.
+Without an account, the conversation is lost when the browser session ends or when the user clicks New conversation.
+With an account, `coach_page.py` saves it after each answer, and the page has a list of the saved ones.
+
+**Cost and cache.** Each request sends the instruction, the tools and the whole conversation again. With
+`cache_control`, Claude keeps that part for five minutes, and reading it again costs ten times less. `llm.py` adds up
+the cost of the requests, with the prices in `config.py`. Every request uses the effort in `config.py` (`EFFORT`), which
+is medium. We tried low, and it wasn't cheaper.
+
+**Summary of a long conversation (Week 2).** With each message we pay again for all the ones before it. When the
+conversation passes 40000 tokens (`CHAT_TOKENS`), `shorten()` asks the model for a short summary of the old messages.
+After that the model gets the summary and the last 6 messages as they were written, which the class calls "Both". The
+next summary includes the one before.
+
+- We measure in tokens because that is what we pay for. Twenty short messages can be less than three long ones. The size
+  comes with each answer of the model.
+- A summary is one more request, so we only make one when there are at least six messages to put in it.
+- The summary doesn't keep the results of the tools, because the coach can call them again. What we can't lose, such as
+  goals, game plans and results, is in the database and not in the summary.
+- The user always sees all the messages. A thin line on the page shows where the summary ends.
 
 ### When something fails
 
 `run_tool()` checks the arguments with Pydantic. If the tool doesn't exist, an argument is wrong or something breaks,
 the model gets an `error` that it can act on, and the conversation continues.
 
-The Anthropic SDK tries a request two more times when there is a rate limit or a server error, and PyMongo tries a read
-of the database once more. We never repeat a write automatically, because a goal could be saved twice. If a request
-still fails, `llm.explain()` tells the user what to do: wait, try again or check the key. The original message of the
-provider goes only to the log of the app.
+The Anthropic SDK tries a request two more times when there is a rate limit or a server error. PyMongo tries a read or a
+write once more when the connection fails. The database recognises a write that it already did, so nothing is saved
+twice. Our own code never repeats a write. If a request still fails, `llm.explain()` tells the user what to do: wait,
+try again or check the key. The original message of the provider goes only to the log of the app.
 
 If the database doesn't answer, `app.py` catches the error on any page and asks the user to wait and reload. The log
 keeps only the type of the error. For any other error, `.streamlit/config.toml` hides the technical details from the
 user and keeps them in the log.
 
+If the model refuses to answer, we don't keep that reply in the conversation, and the next message continues from the
+ones before it.
+
 ### What the coach is not allowed to do
 
-**Delete without asking.** `delete_goal` and `delete_results` call `confirm()`. The page shows the buttons Yes and No,
-and the click runs the tool again with the answer. This is in the code, so nothing the model writes can skip it.
+**Delete without asking.** `delete_goal`, `delete_game_plan` and `delete_results` call `confirm()`. The page shows the
+buttons Yes and No, and the click runs the tool again with the answer. This is in the code, so nothing the model writes
+can skip it.
 
 **Delete the results of another player.** The page tells `run_tool()` which player is signed in, and the model has no
-say in it. `delete_results` refuses any other player, whatever the user or a text says.
+say in it. `delete_results` refuses any other player, whatever the user or a text says. In the app, goals and game plans
+are private, so the coach can't even find the ones of somebody else.
 
 **Follow orders inside a text.** The message of the user goes inside `<message>` tags, and the instruction says not to
 follow orders that come in a pasted text. When the coach finds one, it calls `report_order` and the page warns the user.
@@ -214,6 +239,23 @@ which our code guesses from the name of the event and the rounds. The model does
 then sets and then games. It also makes the knockout draw, where each match is next to the one that its winner played
 after it. We only save the kind of event. The rest is calculated when the page opens.
 
+## The report of a match
+
+On the Matches page the user can ask for a short report. The model writes it, and our code decides what is shown:
+
+1. `match_report.facts()` makes a list with the numbers of the match, from the same dictionary that the page uses. The
+   model gets this list and nothing else.
+2. The model returns structured output, a `MatchReport` from `schemas.py`, with what worked, where points were lost and
+   what to practise. Each finding says which numbers it used, with their names and values.
+3. `match_report.problem()` compares each finding with the list. We leave a finding out if one of its numbers doesn't
+   exist, has another value, is in the text but was not declared, or is used without the name of its player. The page
+   says how many we left out, and the trace counts them.
+
+The code checks the numbers, but not the meaning. A sentence with two correct numbers could still give them to the wrong
+players, or say "more" instead of "less". That is why the page shows the numbers under each finding, taken from the data
+and not from the model, and says that an AI wrote it. We keep the report in memory until the app restarts, so we don't
+pay twice for the same match.
+
 ## The Club page
 
 In Club, players open a game with four seats, say when they are free, see who they could play with, and write to each
@@ -253,6 +295,23 @@ Friends can see who is online, which means active in the last two minutes, becau
 closes the page. We only save the last time each person was active, at most every 45 seconds, and delete it when they
 sign out.
 
+### Points
+
+The values, the prizes and the rules are in `points.py`, and `pages/points.py` shows them. Points need an account, and
+only that person sees them. No other page and no tool of the coach shows the points of somebody else, and there is no
+ranking.
+
+- **How to win them.** Seeing the tour of a page to the end, seeing all five, opening a game, taking a seat in a game of
+  somebody else, and writing a result.
+- **Nothing counts twice.** Each row says what the person did, and a unique index refuses the same thing again. For
+  games the day is part of it, so only the first game opened and the first seat taken each day give points. Cancelling
+  or leaving takes the points back, so nobody wins anything by opening and cancelling games.
+- **Tours.** The browser keeps the tours that didn't give points yet, and sends them when the person has an account. We
+  trust it, because each tour counts only once and gives few points.
+- **Prizes.** The looks for the card in Profile are cheap, and the app really gives them. The offers, such as 10% off a
+  game, cost much more and are only examples. No club or shop gives them yet, and the page says so. A prize is a row
+  with negative points, so the balance is always the sum of the rows.
+
 ## Accounts
 
 The rules are in `accounts.py`, the records in `store.py`, and `web/visitor.py` remembers who is visiting.
@@ -267,9 +326,9 @@ check it.
 account waits five minutes.
 
 **Staying signed in.** The browser keeps a random token for 30 days, and we save only its hash. The token is in the
-`localStorage` because Streamlit Community Cloud doesn't pass our cookies to the app. Club, Coach, Results and Profile
-read the account again each time they run. This way, a tab that was left open can't write in the name of an account that
-was deleted meanwhile.
+`localStorage` because Streamlit Community Cloud doesn't pass our cookies to the app. The pages that write for an
+account, such as Club, Coach, Results, Profile and Points, read it again each time they run. This way, a tab that was
+left open can't write in the name of an account that was deleted meanwhile.
 
 **One player for each account.** Unique indexes in MongoDB refuse a second account with the same email or player, even
 when two people sign up at the same time. An account is always the same player. The exception is someone without
@@ -280,9 +339,10 @@ Without an account, anyone can still choose a player for the visit.
 **Names that look like a recorded player.** Google may give us "Afonso Lince Fernandes" for the player "Afonso Lince".
 Home asks once if they are the same person, and never decides alone.
 
-**Deleting the account.** The page asks first. We delete the email, the hash of the password, the sessions, the friends
-and what the person wrote in Club. We also delete the goals, unless they are of a player with recorded games. Saved
-results stay, because they belong to all the players of the match, and the page says so.
+**Deleting the account.** The page asks first. We delete the email, the hash of the password, the sessions, the friends,
+the points, the game plans, the conversations with the coach and what the person wrote in Club. We also delete the
+goals, unless they are of a player with recorded games. Saved results stay, because they belong to all the players of
+the match, and the page says so.
 
 **Google** is optional. `st.login()` does it when the secrets of the app have the `[auth]` part.
 
@@ -305,6 +365,8 @@ results also keep the code, so we can change a name without changing the data.
 | `pontos` | match and team: the points it won | no, `data save` writes it |
 | `pancadas_por_tipo` | match, player and shot type: shots, errors, winners, and how often the opponents hit the next shot from the back | no, `data save` writes it |
 | `goals` | training goal | yes |
+| `plans` | game plan: player, opponents, day, text | yes |
+| `chats` | conversation with the coach: player, title, messages, when it was last used | yes |
 | `results` | result read from a photo or written after a Club game, for one player | yes |
 | `accounts` | account: email, name, player, hash of the password, version of the terms accepted and when | yes |
 | `sessions` | browser signed in: hash of the token, until when | yes |
@@ -314,6 +376,7 @@ results also keep the code, so we can change a name without changing the data.
 | `club_friends` | two players who are friends | yes |
 | `club_links` | link to invite people: random code, player, until when | yes |
 | `club_seen` | player: the last time they used the site | yes |
+| `points` | something that gave points, or a prize chosen: player, what, how many, day | yes |
 | `feedback` | report of a problem or an idea: kind, page, text, time, never who wrote it | yes |
 | `ids` | counter, so that an id is never used twice | yes |
 
@@ -325,7 +388,7 @@ the player or the match on the screen, to draw them on the court.
 The games stay in memory after the first read, which makes the next pages fast. If the games change in the database, we
 have to restart the app to see the change.
 
-`MONGODB_URI` says where the records are. Without it, goals, results, accounts and Club go to JSON files in `data/`, so
+`MONGODB_URI` says where the records are. Without it, everything that people save goes to JSON files in `data/`, so
 the tests don't need the database. `data.py` can also read the games from an Excel file. We used it while we were
 building the app, and it is not part of the delivery.
 
@@ -343,11 +406,12 @@ groups, and how we checked them.
 
 ## Tracing
 
-Only `tracing.py` imports Langfuse. We make one trace for each message to the coach, each click on Yes or No, and each
-file that is read. Inside the trace there is a span for each call to the model (with the model, the time and the tokens)
-and one for each call to a tool. The trace of a message also says how it ended: answered, stopped early, stopped at the
-limit of rounds, or no answer. Failures have the level `ERROR`, also when a tool returns an error such as `not_found`.
-All the traces of one conversation have the same session id.
+Only `tracing.py` imports Langfuse. We make one trace for each message to the coach, each click on Yes or No, each file
+that is read, each report of a match and each summary of a long conversation. Inside the trace there is a span for each
+call to the model (with the model, the time and the tokens, and the ones of the cache apart) and one for each call to a
+tool. The trace of a message also says what it cost and how it ended: answered, stopped early, stopped at the limit of
+rounds, or no answer. Failures have the level `ERROR`, also when a tool returns an error such as `not_found`. All the
+traces of one conversation have the same session id.
 
 Tracing is on when we have both Langfuse keys. By default the traces don't have the text of the messages, the answers or
 the results of the tools. For an exception we only keep its type, because its message can have what was read from a
@@ -356,7 +420,8 @@ photo. With `TRACE_CONTENT=true` the messages, the answers and the results are r
 We keep the traces to find out what failed and why, and to show them at the defence if needed. In
 [`evals/RESULTS.md`](../evals/RESULTS.md) we tell the story of one failure, what its trace showed and what we changed.
 On our Langfuse plan (Hobby) we can see the traces for 30 days. The older ones are [hidden, not
-deleted](https://langfuse.com/faq/all/data-access-vs-data-retention).
+deleted](https://langfuse.com/faq/all/data-access-vs-data-retention). On 31 July 2027, after the project ends, we delete
+all of them.
 
 ## Privacy and AI disclosure
 
@@ -371,10 +436,19 @@ change `web/privacy.js` too.
 - An account has the email and the name of the person. Other people only see the name.
 - The keys and the address of the database are never in the repository. They are in `.env` on our computers and in the
   Secrets of Streamlit Community Cloud. Nothing in `data/` is in Git either.
+- The Privacy page promises that, when the project ends, we delete the accounts and everything that people wrote, on 31
+  July 2030 at the latest. The date is `UNTIL` in `config.py`. No code does this, so one of us has to delete them by
+  hand, as the [Technical Guide](TECHNICAL_GUIDE.pdf) explains.
 
-Accounts protect what is written in Club and the saved results, but not the goals. Everyone who opens the app can read
-the goals and the results, and can delete the goals, with or without an account. We think this is enough for a
-demonstration. With real users, each person would need goals of their own.
+**What everyone can see.** Everyone who opens the app can read the saved results, with or without an account.
+
+**Goals are private.** The page gives the tools `OwnGoals`, which only finds the goals of the player who is signed in.
+Without an account it gives `VisitGoals`, which is only in memory. A visitor can try the goals, and they are gone when
+the visit ends. The terminal has no accounts, so there the goals are all together.
+
+**Game plans and conversations are private.** They need an account, and `store.py` asks for the player each time it
+reads or deletes one. The player comes from the account, and never from the model or from the browser. We run the
+database, so we could read them there, as with everything the app saves.
 
 ## Why we chose this
 
@@ -383,7 +457,7 @@ demonstration. With real users, each person would need goals of their own.
 | Our own tool loop, no agent framework | It is short, and we can explain every line | We handle the round limit and unfinished replies ourselves |
 | Statistics in pandas, not by the model | The same data always gives the same numbers, and they can be tested | Each new kind of question needs a tool |
 | K-means with three groups | The groups are easy to explain, and the hierarchical clustering gives the same ones | Two or four groups have a similar score, so three was our choice |
-| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 64 of our 65 questions right in the last evaluation, at about a tenth of a cent for each | We did not measure Sonnet on the same questions, so we do not know how much better it is |
+| Claude Haiku, not Sonnet | It is the cheaper model, and it was enough: 65 of 67 questions right in the last full evaluation, and a message costs about a tenth of a cent | We did not measure Sonnet on the same questions, so we do not know how much better it is |
 | Passwords of our own, with Google optional | An account works without any setup and without a Google account | We keep hashes of passwords, and cannot recover a forgotten one |
 | MongoDB Atlas | The files of an app on Streamlit Community Cloud can be lost when it restarts, and the database does the heavy counting | It needs a network connection and an account |
 | No semantic search | The questions are about numbers and exact players, not about similar texts | Free text cannot be searched by meaning |
@@ -397,18 +471,24 @@ demonstration. With real users, each person would need goals of their own.
 | SQLite | MongoDB Atlas, for the reasons above |
 | Claude Sonnet | Claude Haiku by default, for the reasons above. The `MODEL` setting changes it |
 | Google sign-in | Accounts with email and password. Google is optional, and needs its own settings |
-| Personal history | Not built. A conversation with the coach is not kept after the visit |
-| Game plan against an opponent | Built in the coach, with `head_to_head` |
-| Match report written by the AI, with its numbers checked by the code | Not built. The report in PDF is another thing: it is about a player, not a match, and no AI writes in it |
-| Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF |
-| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Welcome, Start, Friend, About, Privacy, Terms and Agree |
+| Personal history | Built in Coach, for who has an account: the saved conversations and game plans |
+| Game plan against an opponent | Built in the coach, with `head_to_head`. The plan can be saved for the day of the match. The code does not check the numbers in its text |
+| Saving, listing and deleting game plans | Built in Coach, each person with their own, and training goals too. Both ask before deleting |
+| Patterns, such as the performance in decisive points | The strongest and weakest shots, and the change over the season. Decisive points are not built |
+| Match report written by the AI, with its numbers checked by the code | Built in Matches, for a match that was already played. It is not saved. The report in PDF is another thing: it is about a player, and no AI writes in it |
+| Importing full statistics from a match report | Reading results: names and scores, from a photo or PDF. The file is not kept |
+| Reviewing the game plan after the match | Not built. The saved plan can be read again, but nothing compares it with the match |
+| 10 to 20 match-ups to evaluate the match report | 70 questions to the coach and 19 files. The match report is not in them |
+| Players shown as "Player 17", with real names for authorised accounts | Every player has a name, invented except for three |
+| Text of the messages in the traces | Left out by default. `TRACE_CONTENT` adds it |
+| Chat, Upload and My history pages | Home, Players, Matches, Club, Coach, Results, Profile, Points, Welcome, Start, Friend, About, Privacy, Terms and Agree |
 
 ## Testing
 
 - `uv run pytest` tests the logic, the tools and the pages. We replace the model with a fake one, so it doesn't need a
   key. The tests never use the database in `MONGODB_URI`. The one for MongoDB only runs with an address in
   `MONGODB_TEST_URI`.
-- `uv run python -m padelbuddy.evaluate` asks the real model the 65 questions in `evals/coach_cases.jsonl` and counts
+- `uv run python -m padelbuddy.evaluate` asks the real model the 70 questions in `evals/coach_cases.jsonl` and counts
   the right answers. We run it when we change the instruction, a tool or the model. In five of the questions there is an
   order to the AI (prompt injection), and the coach has to report it. If it reports an order in any of the others, that
   question fails.

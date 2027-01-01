@@ -53,11 +53,17 @@ def agent_turn(message, conversation_id=None, name="padelbuddy_coach"):
         yield turn
 
 
-def end_turn(turn, outcome, rounds, reply):
-    """Records how the turn ended. Anything that is not an answer is ERROR, so we can filter by level."""
+def end_turn(turn, outcome, rounds, reply, cost=None):
+    """Records how the turn ended and what its requests cost, in US dollars. Anything
+    that is not an answer is ERROR, so we can filter by level."""
     failed = outcome not in (None, "answer")  # None is an exception, already recorded
-    turn.update(output=_content(reply or ""), metadata={"outcome": outcome, "rounds": rounds},
+    turn.update(output=_content(reply or ""), metadata={"outcome": outcome, "rounds": rounds, "cost": cost},
                 level="ERROR" if failed else None, status_message=outcome if failed else None)
+
+
+def removed(turn, count):
+    """Records how many findings of a match report failed the check."""
+    turn.update(metadata={"removed": count})
 
 
 def model_call(model, sent):
@@ -65,12 +71,14 @@ def model_call(model, sent):
     return _observe(as_type="generation", name="messages.create", model=model, input=_content(sent))
 
 
-def model_result(generation, model, text, calls, tokens_in, tokens_out):
+def model_result(generation, model, text, calls, tokens):
     """Records the model that answered and the tokens we pay for. Langfuse uses them to calculate the
-    cost."""
+    cost, and knows the two parts of the cache by the names that Claude gives them."""
     output = {"text": text, "calls": calls} if calls else text
     generation.update(model=model, output=_content(output),
-                      usage_details={"input": tokens_in, "output": tokens_out})
+                      usage_details={"input": tokens["input"], "output": tokens["output"],
+                                     "cache_creation_input_tokens": tokens["cache_write"],
+                                     "cache_read_input_tokens": tokens["cache_read"]})
 
 
 def tool_call(name, call_id, arguments):

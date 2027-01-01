@@ -41,6 +41,7 @@ class ScriptedModel:
 
     def __init__(self, *replies):
         self.replies, self.sent = list(replies), []
+        self.sizes, self.spent = {}, 0
 
     def send_text(self, text, previous_id, system):
         self.sent.append(("text", text))
@@ -49,6 +50,9 @@ class ScriptedModel:
     def send_results(self, results, previous_id):
         self.sent.append(("results", results))
         return self.next_reply()
+
+    def continue_from(self, chat_id, messages):
+        self.sent.append(("saved", messages))
 
     def next_reply(self):
         reply = self.replies.pop(0)
