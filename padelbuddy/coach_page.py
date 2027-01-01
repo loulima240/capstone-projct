@@ -242,5 +242,6 @@ def answer(chat, question, yes):
     deleted, kept = AFTER[name]
     text = deleted if result.get("deleted") else result.get("error") or kept
     chat["messages"].append({"role": "assistant", "content": text, "tools": []})
-    chat["answers"].append(f"Answered {said} to: {question} Result: {json.dumps(result)}")  # for the model
+    result_text = json.dumps(result, ensure_ascii=False)  # with the accents, for the model
+    chat["answers"].append(f"Answered {said} to: {question} Result: {result_text}")
     save(chat)

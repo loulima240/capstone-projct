@@ -124,7 +124,8 @@ class ClaudeModel:
     def send_results(self, results, previous_id):
         """results is a list of (call id, dict returned by run_tool), in the same order as the calls."""
         system, earlier = self.saved[previous_id]
-        content = [{"type": "tool_result", "tool_use_id": call_id, "content": json.dumps(result)}
+        content = [{"type": "tool_result", "tool_use_id": call_id,
+                    "content": json.dumps(result, ensure_ascii=False)}  # the names keep their accents
                    for call_id, result in results]
         return self._send(system, [*earlier, {"role": "user", "content": content}])
 
