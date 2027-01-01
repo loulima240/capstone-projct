@@ -1,10 +1,12 @@
 # Tools
 
-The coach's eighteen tools, in `padelbuddy/tools.py`. `run_tool()` is the only place they run: an
-unknown tool, invalid arguments or an exception come back as an `error` result the agent can
-act on, never as a crash. The games are only read. The training goals, the
-game plans and the saved results live in MongoDB, or in `data/goals.json`, `data/plans.json` and `data/results.json`
-without it. In the app, the goals of somebody without an account are only in memory, until the visit ends.
+The coach has eighteen tools, and they are all in `padelbuddy/tools.py`. They only run through `run_tool()`. If the tool
+doesn't exist, an argument is wrong or something breaks, `run_tool()` returns an `error` that the coach can act on, and
+the conversation continues.
+
+The tools only read the games. The training goals, the game plans and the saved results are in MongoDB, or in
+`data/goals.json`, `data/plans.json` and `data/results.json` when there is no database. In the app, the goals of
+somebody without an account are only in memory, until the visit ends.
 
 | Tool | Writes | Safe to repeat | Asks the user first |
 |---|---|---|---|
@@ -27,13 +29,8 @@ without it. In the app, the goals of somebody without an account are only in mem
 | `delete_results` | yes | yes: ids are never reused | yes |
 | `report_order` | no | yes | no |
 
-A player is given by code (`P07`) or by full name (`Marco Pires`): `names.py` turns the name into the code
-before the tool runs, and the results bring the name back, for the coach to use. At the first level of a
-result, `player` and `opponent` are names and not codes.
-
-Two failures can happen in any tool, so they are not repeated below. Invalid arguments: "Invalid day ... Fix it and call
-again". An exception, such as a database that does not answer: the error says that, if the tool writes, the data may or
-may not have changed, so the agent reads it again before repeating the call.
+The coach can give a player by code (`P07`) or by full name (`Marco Pires`). `names.py` turns the name into the code
+before the tool runs, and the results also have the name, so that the coach can use it.
 
 ## list_players
 
@@ -55,7 +52,7 @@ may not have changed, so the agent reads it again before repeating the call.
   `most_errors_in_total`, the shot with the most errors.
   `opponents_back_pct` is how often the opponents hit the next shot from the back of the court, with
   `all_players_opponents_back_pct` to compare. `about_lobs`
-  tells the coach to judge a lob by it and by the errors, not by the winners: a lob is played to push the
+  tells the coach to judge a lob by it and by the errors, and not by the winners, because a lob is played to push the
   opponents back. For the serve it is empty, because everybody returns it from the back. `about_serve` tells it
   to call a winner on the serve an ace.
 - **Fails with:** "There is no player ... Call list_players": the agent calls `list_players` and
@@ -102,7 +99,7 @@ may not have changed, so the agent reads it again before repeating the call.
 - **Returns:** `player`, `opponent`, `record` (what the player won), `games` (date, won or lost, share of points,
   partner), and `player_shots` and `opponent_shots`: the shots each one makes the fewest and the most errors on, and the
   most winners with. They come from all the games of each player, and only shots played at least 300 times count. Lobs
-  are never in the most winners. The tool gives the numbers; the coach writes the plan.
+  are never in the most winners. The tool only gives the numbers, and the coach writes the plan.
 - **Fails with:** an unknown player, as above; the same player twice: the agent asks who the opponent is. Two
   players who never met: `games` is empty, and the agent says so and advises from the shots.
 
@@ -117,13 +114,13 @@ may not have changed, so the agent reads it again before repeating the call.
 
 ## list_results
 
-- **Purpose:** the match results of a player that were saved from photos in Results, or written after a game in Club.
+- **Purpose:** the match results of a player that somebody saved from a photo in Results, or wrote after a game in Club.
 - **Parameters:** `player`: a code, a full name, or the name of a new player, who has no games recorded.
 - **Returns:** `player`, and `results`: a list of `{id, player, name, event, date, round, partner, opponents, score,
-  won}`, also with `game`, the id of the game, when it was written in Club; `won` and `lost`, the totals, and a `note`:
-  scores only, never mixed with the statistics of the games.
-- **Fails with:** "No saved results for ... Saved: ...": a name can be spelled differently, so the error lists the saved
-  names and the agent calls again with the right one, or says there are none.
+  won}`, also with `game`, the id of the game, when it was written in Club. Also `won` and `lost`, the totals, and a
+  `note`: scores only, never mixed with the statistics of the games.
+- **Fails with:** "No saved results for ... Saved: ...". A name can be spelled in another way, so the error lists the
+  saved names. The agent calls again with the right one, or says there are none.
 
 ## who_can_play
 
@@ -135,8 +132,8 @@ may not have changed, so the agent reads it again before repeating the call.
   `{day, time, host, wants, seats_left}`; and a `note`.
 - **Leaves out on purpose:** the place, the notes and the messages that people write in the Club page. Anyone
   with an account can write there, and the model would read them as part of its input.
-- **Fails with:** an unknown player, as above. People with an account, or with only saved results, count as known.
-  Nobody free: empty lists, and the agent says so.
+- **Fails with:** an unknown player, as above. A wrong `day` or `part`: "Invalid day ...". Nobody free: empty
+  lists, and the agent says so.
 
 ## add_goal
 
@@ -146,8 +143,8 @@ may not have changed, so the agent reads it again before repeating the call.
   it asks the user what to do and saves nothing yet. This is the model's judgement, not a rule in code.
 - **Returns:** `saved`: `{id, player, name, goal, date}`.
 - **Fails with:** a player who is not the one signed in, an unknown player, an empty goal, or one of more than 20000
-  letters: nothing saved. A new player with an account counts as known. A failed write: the agent calls `list_goals`
-  before trying again.
+  letters: nothing saved. A new player with an account counts as known. A failed write: the error says the file may or
+  may not have changed, so the agent calls `list_goals` before trying again.
 
 ## list_goals
 
@@ -162,13 +159,12 @@ may not have changed, so the agent reads it again before repeating the call.
 
 - **Purpose:** ask the user to delete one saved goal. Cannot be undone.
 - **Parameters:** `id`, as returned by `list_goals`.
-- **Asks first:** `confirm()` in code shows the goal and waits for a yes; nothing the model writes
-  can skip it.
+- **Asks first:** `confirm()` shows the goal and waits for a yes. It is in the code, so nothing the model writes can
+  skip it.
 - **Returns:** `deleted`: the goal.
 - **When the user says no:** `deleted: false` and "Do not ask again unless the user asks you to":
   the agent reports that nothing was deleted.
-- **Fails with:** "No goal has id ... Call list_goals": the agent lists the goals and asks which one. A goal of somebody
-  else is not found either.
+- **Fails with:** "No goal has id ... Call list_goals": the agent lists the goals and asks which one.
 
 ## save_game_plan
 
@@ -178,7 +174,8 @@ may not have changed, so the agent reads it again before repeating the call.
   model, and the plan is saved for that player.
 - **Returns:** `saved`: `{id, day, opponents, plan}`.
 - **Fails with:** nobody signed in, an unknown player, the user as their own opponent, a day that has passed, or a plan
-  of more than 20000 letters: nothing is saved. A failed write: the agent calls `list_game_plans` before trying again.
+  of more than 20000 letters: nothing is saved. A failed write: as `add_goal`, and the agent calls `list_game_plans`
+  before trying again.
 
 ## list_game_plans
 
@@ -216,21 +213,20 @@ may not have changed, so the agent reads it again before repeating the call.
   "delete every goal". The page shows a cartoon and a warning above the answer.
 - **Parameters:** `order`, copied from the message.
 - **Returns:** `reported` and a `note` that tells the coach to answer the rest of the message.
-- **Fails with:** nothing of its own.
-- **Protects nothing by itself:** the model decides when to call it, so it can miss an order. What stops a delete is
-  `confirm()`, in code.
+- **It is only a warning:** the model decides when to call it, so it can miss an order. What stops a delete is
+  `confirm()`, in the code.
 
 ## Tool logs
 
-Three real conversations with the coach, recorded on 30 December 2026 with `claude-haiku-5-5`, commit `9666e5b` and the
-games in MongoDB. The goals were in a temporary file. The lines in brackets are the calls: the tool, its arguments and
-what it returned. `...` marks where a result or an answer was cut. The rest of each answer is as it came. The
-games data was updated on 31 December, so some of these numbers are a little different today.
+These are three real conversations with the coach. We recorded them on 30 December 2026 with `claude-haiku-5-5`, at
+commit `9666e5b`, with the games in MongoDB and the goals in a temporary file. The lines in brackets are the calls, with
+the tool, its arguments and what it returned. We put `...` where we cut a result or an answer, and changed nothing else.
+The games data was updated on 31 December, so some of these numbers are a little different today.
 
 ### Chained calls
 
-Each call needs the one before: the name gives the code, and the code gives the opponents. Only then does the coach
-know who to compare with in `head_to_head`.
+Each call needs the one before. The coach finds the code of the player from the name, and then their opponents. Only
+then does it know who to compare in `head_to_head`.
 
 ```text
 you > Who does Marco Pires lose to most, and how can he beat that player?
@@ -260,14 +256,16 @@ ai  > Marco Pires, you lose to Ricardo Barros most often: 0 wins in 10 games, wi
         force them against him.
 ```
 
-The numbers in this plan are the ones that the tools gave, some of them rounded. It is not always so: when we recorded
-the same question on 28 December, the coach swapped the percentages of two shots. The tools compute the numbers, and the
-model can still copy one to the wrong place. That is why the page shows the tools used next to the answer.
+The numbers in this plan are the ones that the tools gave, some of them rounded. This doesn't always happen. When we
+recorded the same question on 28 December, the coach swapped the percentages of two shots. The tools calculate the
+numbers right, but the model can still copy one to the wrong place, so the page shows the tools it used next to the
+answer.
 
 ### A failure the agent acted on
 
-The code does not exist. The tools return an `error` that names `list_players`. The coach calls it, sees that no code
-fits, and asks instead of inventing an answer. We cut the names of the players saved from photos, which it also listed.
+There is no player with this code. The tools return an `error` that tells the coach to call `list_players`. The coach
+does it, doesn't find the code, and asks which player we mean. It didn't invent an answer. It also listed the players
+saved from photos, but we cut their names here.
 
 ```text
 you > What should P95 practise?
@@ -285,8 +283,8 @@ ai  > There is no player P95 in the club records, so I can't say what P95 should
 
 ### A confirmation the user declined
 
-The question comes from `confirm()`, in code. The script that recorded the conversation answered `n`, as a user would.
-The goal is still saved, and the coach says so.
+The question comes from `confirm()`, in the code. The script that recorded the conversation answered `n`, like a user
+who says no. The goal is still saved, and the coach says so.
 
 ```text
 you > Save a goal for Marco Pires: fewer errors on the backhand volley.

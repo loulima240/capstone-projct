@@ -1,8 +1,11 @@
 # Files to try in the Results page
 
-Upload one, check what was read, and save it only if you want: nothing is saved before you click Save.
-We made all of them with invented scores, except `monkey.jpg`, a well-known test picture from the npm package
-`baboon-image` (MIT licence). The exact names and scores expected are in `evals/photo_cases.jsonl`.
+Upload one of these files in Results and check what the app read. Nothing is saved until you click Save, so you can try
+them all.
+
+We made the files ourselves, with invented scores. The exception is `monkey.jpg`, a well-known test picture from the npm
+package `baboon-image` (MIT licence). The names and scores that we expect from each file are in
+`evals/photo_cases.jsonl`.
 
 | File | What it is | What should happen |
 |---|---|---|
