@@ -81,6 +81,13 @@ def test_a_tool_call_and_its_result():
     assert model.client.messages.sent[1]["system"] == "Be brief."  # the instruction is sent again
     assert final.status == "completed"
 
+def test_the_model_reads_the_names_with_accents():
+    model = fake_model([("tool_use", [tool_use("toolu_1", "list_players", {})])], DECLARATIONS)
+    reply = model.send_text("Who plays?", None, "Be brief.")
+    model.send_results([("toolu_1", {"name": "Lourenço Lima"})], reply.id)
+    result = model.client.messages.sent[1]["messages"][-1]["content"][0]
+    assert result["content"] == '{"name": "Lourenço Lima"}'
+
 def test_an_open_call_is_answered_before_a_new_message():
     model = fake_model([("tool_use", [tool_use("toolu_1", "list_players", {})])], DECLARATIONS)
     reply = model.send_text("Who plays?", None, "Be brief.")
