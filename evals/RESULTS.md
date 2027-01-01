@@ -85,7 +85,9 @@ alphabet. They look the same on the screen, and the script saw a different name.
 `02c57d2` it failed again, because the "ç" of the name came out as a broken character. With `e75acfb` the coach wrote
 "Louren\u00e7o Lima". This is how our code sends the name to the model: `json.dumps` in `llm.py` writes "ç" as
 `\u00e7`, and the model has to turn it back into the letter. Most times it does. This may also explain the other two
-failures.
+failures. We changed the code after this evaluation (`2df28bd`), so the model now reads the names with their accents.
+Then we asked this question ten more times, and the name was right in all ten. We also asked ten of the other questions,
+most of them with names, and no name came out wrong. We have not repeated the whole list since then.
 
 ### A long conversation
 
