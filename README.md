@@ -174,6 +174,8 @@ More detail:
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the parts work together, and why we chose them.
 - [`docs/TOOLS.md`](docs/TOOLS.md): what each of the coach's eighteen tools does, and three real conversations.
+- [`docs/USER_GUIDE.pdf`](docs/USER_GUIDE.pdf): how to use the app, page by page and task by task.
+- [`docs/TECHNICAL_GUIDE.pdf`](docs/TECHNICAL_GUIDE.pdf): how to keep the app running, change it and hand it over. Both guides are also in Word, to edit.
 
 ## How it is deployed
 
