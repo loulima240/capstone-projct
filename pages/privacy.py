@@ -7,4 +7,5 @@ from padelbuddy import config
 from web import draw
 
 draw.full_window()
-draw.draw("privacy", {"contact": config.CONTACT, "until": config.UNTIL}, key="privacy")
+draw.draw("privacy", {"contact": config.CONTACT, "until": config.UNTIL,
+                      "traces_until": config.TRACES_UNTIL}, key="privacy")
