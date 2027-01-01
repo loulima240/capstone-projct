@@ -74,7 +74,7 @@ function render(root, data, on) {
   root.innerHTML = `<div class="pb">
   <section class="hero player">
     ${menu("Players")}
-    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}. Yours comes to life with your first recorded match.`) : `<p class="about">${intro}</p>`}<h1>${name.replace(" ", " <br>")}</h1>
+    <div class="front">${data.newcomer ? newcomer(`This is the page of ${name}. Yours comes to life with your first recorded match.`) : ""}<p class="about" ${data.newcomer ? "hidden" : ""}>${intro}</p><h1>${name.replace(" ", " <br>")}</h1>
       <div class="go">${picker("pb-player", "Another player")}<a class="next" download="PadelBuddy ${name}.pdf" href="data:application/pdf;base64,${data.report}">Download report</a></div></div>
     ${court3d('<div class="half"><canvas></canvas><div class="dots"></div></div>')}
     <div class="bands"></div>
@@ -130,6 +130,10 @@ function render(root, data, on) {
     press("[data-heat]", all("[data-heat]").find((b) => b.dataset.heat === key));
     $(".half canvas").style.opacity = key === "all" ? 1 : 0;
     $(".dots").innerHTML = (d.dots[key] || []).map(([x, y]) => `<i style="left:${Math.min(98, Math.max(2, x * 10 + 50))}%;top:${Math.min(98, Math.max(2, y * 10))}%"></i>`).join("");
+    if (data.newcomer) {  // the text about the dots takes the place of the notice, which comes back with All shots
+      $(".newcomer").hidden = key !== "all";
+      $(".about").hidden = key === "all";
+    }
     $(".about").textContent = key === "all" ? intro
       : `Each dot is where the player stood to hit one of the ${d.dots[key].length} ${key} of the last ${d.last_games.length} matches. The percentages say how many shots from each area were ${key}, over the season.`;
     open = key;
