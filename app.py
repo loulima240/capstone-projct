@@ -17,8 +17,17 @@ st.set_page_config(page_title=config.APP_NAME, page_icon=config.ROOT / "web" / "
 draw.full_window()
 warm_up.start()
 
+
+def home():
+    """Home's address is the main one of the site. This page sends there whoever opens /home, because
+    Streamlit would say that the page was not found."""
+    st.switch_page("pages/home.py")
+
+
 PAGES = [
-    st.Page("pages/home.py", title="Home", icon=":material/home:", default=True),
+    # Two pages can't have the same address, so Home gives its own ("home") to the function above.
+    st.Page("pages/home.py", title="Home", icon=":material/home:", default=True, url_path="main"),
+    st.Page(home, title="Home", url_path="home"),
     st.Page("pages/players.py", title="Players", icon=":material/groups:"),
     st.Page("pages/matches.py", title="Matches", icon=":material/sports_tennis:"),
     st.Page("pages/club.py", title="Club", icon=":material/diversity_3:"),
