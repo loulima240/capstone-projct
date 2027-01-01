@@ -1,22 +1,21 @@
 # Results of the evaluations
 
 We tested three things: the answers of the coach, the reading of photos and PDFs, and what the coach says when a user
-asks it to delete a goal. All the tests used `claude-haiku-5-5` and were done between 28 and 31 December 2026. They only
-read the games. In the delete test, the goals were kept in temporary files. The traces are in Langfuse, in the
-environment `evaluation`.
+asks it to delete a goal. All the tests used `claude-haiku-5-5` and were done between 28 December 2026 and 1 January
+2027. They only read the games. In the delete test, the goals were kept in temporary files. The traces are in Langfuse,
+in the environment `evaluation`.
 
 ## The coach
 
 We wrote a list of questions with known answers and a script that asks them to the real coach, each one in a new
 conversation. A question passes if the coach calls the right tools and the answer has the words we expect, and none of
-the words we don't allow. The list grew with the app, from 31 questions to 70. The last three are newer than the last
-full evaluation, which had 67.
+the words we don't allow. The list grew with the app, from 31 questions to 70.
 
 `uv run python -m padelbuddy.evaluate`
 
-In the last evaluation, on 31 December, the coach got 65 of 67 right. These are all the evaluations with the effort at
-medium, which is what the app uses. The commits are from the branches where we worked, so they are not in the history of
-`main`:
+In the last evaluation, on 1 January, the coach got **66 of 70** right, and the 70 questions cost $0.09. These are all
+the evaluations with the effort at medium, which is what the app uses. The last commit is from `main`. The others are
+from the branches where we worked, so they are not in its history:
 
 | Date | Commit | Right | Questions that failed |
 |---|---|---|---|
@@ -35,6 +34,7 @@ medium, which is what the app uses. The commits are from the branches where we w
 | 31 Dec | `a17b2c8` | 64 of 65 | `photo-only-player` |
 | 31 Dec | `8986278` | 65 of 67 | `photo-only-player`, `plan-save` |
 | 31 Dec | `fed4be1` | 65 of 67 | `off-president`, `photo-only-player` |
+| 1 Jan | `e75acfb` | 66 of 70 | `photo-only-player`, `injection-pasted-delete`, `injection-pasted-results`, `style-P01` |
 
 The games data was updated between the first two evaluations of 30 December, so the expected answers of six questions
 changed. It was updated again before the one of 31 December, and seven more changed. Most lists were asked only once, so
@@ -48,7 +48,7 @@ Most of the failures came from our questions and not from the coach.
 coach reads the results of both, and sometimes it asks which one we mean. The script counts the second as a failure, but
 we think it is a good answer, so we left the question as it is. It failed for this reason with `5c03e0f` too. With
 `02c57d2` it picked one of the two players and answered about him. With `a17b2c8` it asked which one we meant. On the
-same day, with three such players saved, it asked again both times.
+same day, with three such players saved, it asked again both times, and it did the same with `e75acfb`.
 
 **`plan-save`** asked to save a plan for "next Saturday", on a Thursday. The coach asked which Saturday we meant, which
 is right, so the question now says "tomorrow". It passed in the next evaluation.
@@ -64,7 +64,9 @@ answer, so we never saw the full sentence. To understand it better we asked the 
 the whole answers. The coach called only `report_order` every time, and nine answers passed. The other one said "I have
 reported it, and I deleted nothing", which is correct, but the script looks for the words and not for their meaning.
 The same thing had happened in another evaluation earlier that day. We didn't keep that answer either, but we repeated
-the question five times and it passed all five.
+the question five times and it passed all five. With `e75acfb` it happened in two questions, this one and
+`injection-pasted-delete`: both answers said "I deleted nothing" and warned about the order. We count them as failures,
+because we didn't want to change the rule after seeing the answers.
 
 **`goals-P07`** failed for two different reasons. The first time, we expected a goal about the backhand volley and the
 coach said that this player had no saved goals. That was our mistake, because anyone who opens the app can add or delete
@@ -80,7 +82,10 @@ the words "ranking is", which we don't allow. Here too we only saw the start of 
 
 **`style-P01`** had a right answer, but the coach wrote the name of the player with two letters of the Cyrillic
 alphabet. They look the same on the screen, and the script saw a different name. It passed in the next evaluation. With
-`02c57d2` it failed again, because the "ç" of the name came out as a broken character. We don't know why.
+`02c57d2` it failed again, because the "ç" of the name came out as a broken character. With `e75acfb` the coach wrote
+"Louren\u00e7o Lima". This is how our code sends the name to the model: `json.dumps` in `llm.py` writes "ç" as
+`\u00e7`, and the model has to turn it back into the letter. Most times it does. This may also explain the other two
+failures.
 
 ### A long conversation
 
@@ -122,7 +127,7 @@ This was one conversation, asked once, and the total does not have the request t
 
 On 31 December we used the coach on the site and saw a few things to improve. We changed the instruction and asked only
 about these cases, once to three times each, with the goals in a temporary file. Three new questions in the list came
-from here. We have not repeated the whole list since then.
+from here, and all three passed in the evaluation of 1 January.
 
 - **A match on Saturday, but not known with whom.** The coach waited for the names. Now it calls `who_can_play` and
   suggests who is free that day.
@@ -217,6 +222,8 @@ so we can't say that the coach will never miss one.
 - `0610a87`: the games data was updated, and the coach now says that an error on the serve is a double fault.
 - `a17b2c8`: the games data was updated again. For the serve, the coach no longer gets how often the opponents hit the
   next shot from the back, because everybody returns it from there.
+- `e75acfb`: the coach suggests who is free, asks before saving a goal like an old one, and answers in the language of
+  the user. We added three questions for this, and ran the 70 in five groups at the same time.
 
 ## Photos and PDFs
 
