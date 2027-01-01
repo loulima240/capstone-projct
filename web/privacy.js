@@ -31,7 +31,7 @@ function render(root, data) {
   <section class="more"><div class="in"><h2>Who else handles it.</h2><ul>${OTHERS.map(([who, terms, what]) => `<li><a href="${terms}" target="_blank" rel="noopener">${who}</a>: ${what}.</li>`).join("")}</ul>
     <p>Some of these companies are in the United States, or may handle data there. The link on each name says how it protects the data it gets, also outside the European Union. Like any site you open, they can see your internet address.</p></div></section>
   <section class="more"><div class="in"><h2>For how long.</h2>
-    <p>Until you delete it, or ask us to. When the project ends, on ${esc(data.until)} at the latest, we delete the accounts, everything that people wrote and the records in Langfuse.</p></div></section>
+    <p>Until you delete it, or ask us to. When the project ends, on ${esc(data.until)} at the latest, we delete the accounts and everything that people wrote. We delete the records in Langfuse earlier, on ${esc(data.traces_until)}.</p></div></section>
   <section class="more"><div class="in"><h2>What you can do.</h2>
     <p>In Profile, you can delete your account, with your card, your games, your messages and your friends in Club, your points, your game plans and your conversations with the coach. Saved results stay: before you delete the account, delete those in Results, or ask the coach to. The goals of a player with recorded matches stay too: delete those in Coach.</p>
     <p>You can also ask us to see, correct, delete, limit the use of or send you what we have about you, or object to its use.${contact ? ` Write to ${contact}.` : ""}</p>
