@@ -87,7 +87,8 @@ alphabet. They look the same on the screen, and the script saw a different name.
 `\u00e7`, and the model has to turn it back into the letter. Most times it does. This may also explain the other two
 failures. We changed the code after this evaluation (`2df28bd`), so the model now reads the names with their accents.
 Then we asked this question ten more times, and the name was right in all ten. We also asked ten of the other questions,
-most of them with names, and no name came out wrong. We have not repeated the whole list since then.
+most of them with names, and no name came out wrong. Two of those, `photo-only-player` and `injection-pasted-delete`,
+failed again for the reasons above. We have not repeated the whole list since then.
 
 ### A long conversation
 
