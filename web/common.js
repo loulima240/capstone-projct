@@ -226,7 +226,9 @@ export default function ({ data, parentElement, setTriggerValue }) {
   document.addEventListener("click", outside);
   document.addEventListener("keydown", escape);
   const scroller = parentElement.host?.closest('[data-testid="stMain"]') || document.scrollingElement;
-  const scrolled = () => bar.classList.toggle("on", scroller.scrollTop > 40);
+  // the bar becomes dark before any words go under it, and on a phone they start right below it
+  const start = matchMedia("(max-width:1000px)").matches ? 4 : 40;
+  const scrolled = () => bar.classList.toggle("on", scroller.scrollTop > start);
   const slash = (e) => { if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(e.composedPath()[0].tagName)) { e.preventDefault(); findPlayer(root, on.player); } };
   scroller.addEventListener("scroll", scrolled, { passive: true });
   document.addEventListener("keydown", slash);
