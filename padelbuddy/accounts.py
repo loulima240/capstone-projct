@@ -14,7 +14,7 @@ from pydantic import BaseModel, StringConstraints, ValidationError
 from padelbuddy import names, store
 
 # The version of the terms in web/terms.js. When it changes, everybody who has an account is asked again.
-TERMS = "30 December 2026"
+TERMS = "1 January 2027"
 STAYS = datetime.timedelta(days=30)
 WRONG = 5  # wrong passwords in a row before the account has to wait
 WAIT = datetime.timedelta(minutes=5)

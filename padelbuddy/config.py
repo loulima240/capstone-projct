@@ -68,7 +68,7 @@ MAX_RETRIES = 2  # the SDK already retries 429 and 5xx errors
 
 APP_NAME = "PadelBuddy"
 CONTACT = "20241710@novaims.unl.pt"  # for questions about personal data, in Privacy and Terms
-UNTIL = "31 July 2027"  # when everything that people wrote is deleted, at the latest
+UNTIL = "31 July 2030"  # when everything that people wrote is deleted, at the latest
 DATA_DIR = ROOT / "data"  # the folder with the files, used when MONGODB_URI is not set
 GAMES_FILE = DATA_DIR / "padel_games.xlsx"  # the games data
 MONGODB_URI = os.getenv("MONGODB_URI", "")
