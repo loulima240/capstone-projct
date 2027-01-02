@@ -6,18 +6,20 @@
 // opens by itself the first time that the person sees its page, and after that only if they choose it, in Home or
 // in the ?.
 
-const FIRST = "Home", SEEN = "pb-help-seen";  // it opens by itself on this page, only once in each browser
+const FIRST = "Home", SEEN = "pb-help-seen";  // it opens by itself on this page, only once for each account or browser
 const CROSS = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg>';
 const helpButton = (here) => HELP[here] ? `<button class="helpb" data-help="${here}" aria-label="Help with this page" aria-haspopup="dialog">?</button>` : "";
 
 // The browser remembers the tours that opened, the ones that were seen to the end, and if the person closed the
-// list in Home. The tour that was chosen waits in sessionStorage while its page opens. Without storage there are no tours.
+// list in Home. Each account has its own memory, because two people can use the same computer, and the tours that an
+// account saw to the end also come from Python. The tour that was chosen waits in sessionStorage while its page opens. Without storage there are no tours.
 const TOURED = "pb-tours-seen", OPENED = "pb-tours-opened", HIDDEN = "pb-tours-hidden", UNPAID = "pb-tours-points", CHOSEN = "pb-tour";
-const toured = (list = TOURED) => { try { return (localStorage.getItem(list) || "").split(" ").filter((page) => TOURS[page]); } catch { return Object.keys(TOURS); } };
-const keepTour = (page, list = TOURED) => { try { localStorage.setItem(list, [...new Set([...toured(list), page])].join(" ")); } catch { /* no storage */ } };
-// The tours that still have to give points. They wait here until the person has an account. A browser from before the
-// points has no such list, and then all the tours it has seen count.
-const unpaid = () => toured(localStorage.getItem(UNPAID) === null ? TOURED : UNPAID);
+const mine = (key) => who ? `${key}-${who}` : key;  // where the browser keeps it for this account
+const pagesIn = (key) => (localStorage.getItem(key) || "").split(" ").filter((page) => TOURS[page]);
+const toured = (list = TOURED) => { try { return [...new Set([...pagesIn(mine(list)), ...toursDone])]; } catch { return Object.keys(TOURS); } };
+const keepTour = (page, list = TOURED) => { try { localStorage.setItem(mine(list), [...new Set([...pagesIn(mine(list)), page])].join(" ")); } catch { /* no storage */ } };
+// The tours that still have to give points. They wait here until the person has an account.
+const unpaid = () => pagesIn(UNPAID);
 function countTours(on) {
   if (!tourPoints) return;
   try {
@@ -29,7 +31,7 @@ function countTours(on) {
 function chooseTour(page) {
   try {
     sessionStorage.setItem(CHOSEN, page);
-    localStorage.setItem(SEEN, "yes");  // they know what to do now, so the help doesn't open by itself in Home
+    localStorage.setItem(mine(SEEN), "yes");  // they know what to do now, so the help doesn't open by itself in Home
   } catch { /* the page opens without the tour */ }
 }
 // The tours as a list of buttons, for the help and for Home. The ones already seen have a tick.
@@ -175,8 +177,8 @@ function help(root, parent, scroller, on) {
   if (TOURS[here]) return waitForTour(root, parent, here, scroller, on);
   const timer = here === FIRST && setTimeout(() => {
     try {
-      if (localStorage.getItem(SEEN) || parent.querySelector("dialog[open], .going, .sheet:not([hidden]), .sub:not([hidden])")) return;
-      localStorage.setItem(SEEN, "yes");
+      if (localStorage.getItem(mine(SEEN)) || parent.querySelector("dialog[open], .going, .sheet:not([hidden]), .sub:not([hidden])")) return;
+      localStorage.setItem(mine(SEEN), "yes");
     } catch { return; }  // without storage it would open every time
     openHelp(parent, here, scroller, on, "welcome");
   }, 1200);

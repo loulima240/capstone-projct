@@ -37,9 +37,13 @@ def arrive():
 def for_the_page():
     # someone in `waiting` counts as an account here, so that the browser doesn't send its token again
     known = st.session_state.get("account") or st.session_state.get("waiting")
-    # `tour` is what a tour gives, and it is None for who can't have points
+    account = st.session_state.get("account")
+    # `tour` is what a tour gives, and it is None for who can't have points. The browser uses `who` to keep
+    # what each account has seen apart. It is a code, so that the email doesn't stay there after signing out.
     return {"account": bool(known), "token": st.session_state.get("token"),
-            "tour": points.TOUR if st.session_state.get("account") else None,
+            "tour": points.TOUR if account else None,
+            "who": accounts.token_hash(account["email"])[:12] if account else None,
+            "toured": st.session_state.get("toured", []) if account else [],
             "won": st.session_state.pop("won", None)}
 
 
@@ -67,6 +71,7 @@ def toured(key):
         if known := account():
             before = points.rows(known["player"])
             points.saw_tours(known["player"], str(result.toured).split())
+            st.session_state.toured = points.tours_seen(known["player"])
             won(known["player"], before)
     except PyMongoError:  # seeing the tour again gives the points
         return
@@ -85,6 +90,7 @@ def enter(account, token=None):
     if not accounts.has_agreed(account):
         st.session_state.waiting = account
         return
+    st.session_state.toured = points.tours_seen(account["player"])  # so that the pages don't read it again
     st.session_state.account, st.session_state.waiting = account, None
     become(account["player"], recorded=account["player"] in names.NAMES)
 

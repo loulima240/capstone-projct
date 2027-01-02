@@ -77,6 +77,8 @@ const HELP = {
       "answer": "Your place among the players, your side of the court, the points and matches you won, how much you run and your time at the net." },
     { "ask": "Where are my goals and my results?", "at": ".mine, .card",
       "answer": "Under the card, after you choose your player. From there you open the coach, your saved results and your page." },
+    { "ask": "Can I change my name?", "at": "#pb-rename, .signed, .card",
+      "answer": "Yes, until your account is a recorded player. Change my name is next to Sign out, and your card, games and friends stay with you." },
     { "ask": "Can I delete my account?", "at": ".signed, #pb-me",
       "answer": "Yes. With an account, Delete my account is next to Sign out, and the page asks before it deletes. Your email and what you wrote in the Club go with it." }
   ],

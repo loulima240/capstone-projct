@@ -31,8 +31,11 @@ class SignIn(BaseModel):
     password: Annotated[str, StringConstraints(min_length=8, max_length=100)]
 
 
-class SignUp(SignIn):
+class NewName(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=40)]
+
+
+class SignUp(SignIn, NewName):
     agree: Literal["yes"]  # the box in the form
 
 
@@ -242,7 +245,37 @@ def play_as(account, player):
         raise Problem("Choose a player from the list.")
     if not accounts.change(account["email"], {"player": player, "asked": True}):
         raise Problem(f"Another account is already {names.name(player)}.")
+    take_along(old, player)
+    return {**account, "player": player, "asked": True}
+
+
+def take_along(old, new):
+    """What the person saved as the player `old` goes with them to `new`."""
     for records in (store.make_club(), store.make_friends(), store.make_goals(), store.make_results(),
                     store.make_points(), store.make_plans(), store.make_chats()):
-        records.rename(old, player)  # what they saved in their own name goes with them
-    return {**account, "player": player, "asked": True}
+        records.rename(old, new)
+
+
+def change_name(account, name):
+    """Changes the name of someone without recorded matches. They are saved by name, so everything they
+    have here goes to the new one. The names written in the saved results don't change, because they are what
+    the sheet said. A recorded player always has the name of names.py."""
+    accounts, name = store.make_accounts(), check(NewName, {"name": name}).name
+    now = accounts.by_email(account["email"])
+    if now is None:
+        raise Problem("This account was deleted.")
+    old = now["player"]
+    if old in names.NAMES:
+        raise Problem("The name of a recorded player cannot change.")
+    if names.code(name) in names.NAMES:
+        raise Problem(f"{names.name(names.code(name))} is a recorded player. "
+                      "If it is you, choose Find me in the matches.")
+    if name == old:
+        return now
+    # the person can also correct only the accents or the capital letters of their own name
+    if names.simple(name) != names.simple(old) and name_taken(name):
+        raise Problem(f"There is already a player called {name}. Add a surname.")
+    if not accounts.change(account["email"], {"player": name, "name": name}):
+        raise Problem(f"There is already a player called {name}. Add a surname.")
+    take_along(old, name)
+    return {**account, "player": name, "name": name}

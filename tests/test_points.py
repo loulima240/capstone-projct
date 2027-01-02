@@ -145,3 +145,15 @@ def test_the_tours_that_the_browser_sends_count_only_with_an_account(ana, monkey
     tab.won = tab.account = None
     visitor.toured("club")
     assert tab.won is None
+
+def test_each_account_has_its_own_tours_in_the_same_browser(ana, monkeypatch):
+    tab = open_tab(ana, monkeypatch)
+    tab["club"] = Sent(toured="Club Coach")
+    visitor.toured("club")
+    first = visitor.for_the_page()
+    visitor.enter(accounts.sign_up(RUI))
+    second = visitor.for_the_page()
+    assert (first["toured"], second["toured"]) == (["Club", "Coach"], [])
+    assert first["who"] != second["who"] and "ana" not in first["who"]
+    tab.account = None
+    assert (visitor.for_the_page()["who"], visitor.for_the_page()["toured"]) == (None, [])

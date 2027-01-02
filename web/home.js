@@ -9,7 +9,7 @@ const SHOW = [
 ];
 
 // The tours are under the top of the page. If the person hides them, this button at the top shows them again.
-const toursHidden = () => { try { return !!localStorage.getItem(HIDDEN); } catch { return false; } };
+const toursHidden = () => { try { return !!localStorage.getItem(mine(HIDDEN)); } catch { return false; } };
 const showTours = () => `<button class="next" data-show ${toursHidden() ? "" : "hidden"}>Show the tours</button>`;
 
 const topPart = (me, maybe) => me ? `<section class="hero home mine1 ${maybe ? "asking" : ""}">${menu("Home")}
@@ -93,7 +93,7 @@ function render(root, data, on) {
     const hide = (hidden) => {
       tours.hidden = hidden;
       if (show) show.hidden = !hidden;
-      try { if (hidden) localStorage.setItem(HIDDEN, "yes"); else localStorage.removeItem(HIDDEN); } catch { /* no storage */ }
+      try { if (hidden) localStorage.setItem(mine(HIDDEN), "yes"); else localStorage.removeItem(mine(HIDDEN)); } catch { /* no storage */ }
     };
     root.querySelector("[data-hide]").onclick = () => { hide(true); show?.focus(); };
     if (show) show.onclick = () => { hide(false); tours.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" }); tours.querySelector("button[data-tour]").focus({ preventScroll: true }); };

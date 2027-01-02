@@ -6,6 +6,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 let people = {};  // code -> name, from names.py
 let signedIn = false;  // whether the visitor has an account open
 let tourPoints = null;  // what a tour gives, or null for a visitor without an account
+let who = null, toursDone = [];  // a code for the account, and the tours it saw to the end. help.js uses both
 const called = (player) => esc(people[player] || player);  // a new player is saved by name, not by code
 // The options of a list of players, from A to Z. It shows the names and returns the codes.
 const options = (players, chosen) => players.map((p) => [called(p), p]).sort((a, b) => a[0].localeCompare(b[0]))
@@ -202,6 +203,10 @@ export default function ({ data, parentElement, setTriggerValue }) {
   people = data.people;
   signedIn = data.account;
   tourPoints = data.tour;
+  [who, toursDone] = [data.who, data.toured || []];
+  // Streamlit only calls what we return when the page closes, and not when it draws the page again. So we stop here
+  // what the last drawing left running, or it could stop the 3D court of this one.
+  root.stop?.();
   const stop = render(root, data, on), rest = reveal(root);
   if (remember(data, (token) => setTriggerValue("back", token))) root.querySelector(".pb").classList.add("leaving");
   const invited = data.account && localStorage.getItem("padelbuddy-friend");
@@ -216,7 +221,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   });
   root.querySelectorAll("[data-find]").forEach((b) => b.onclick = () => findPlayer(root, on.player));
   const bar = root.querySelector(".bar"), burger = root.querySelector(".burger"), sheet = root.querySelector(".sheet");
-  if (!bar) return () => { stop?.(); rest(); };
+  if (!bar) return root.stop = () => { stop?.(); rest(); };
   burger.onclick = () => { sheet.hidden = !sheet.hidden; burger.textContent = sheet.hidden ? "Menu" : "Close"; burger.setAttribute("aria-expanded", !sheet.hidden); bar.classList.toggle("open", !sheet.hidden); };
   const groups = [...root.querySelectorAll("[data-group]")];
   const unfold = (chosen) => groups.forEach((b) => { const open = b === chosen && b.nextElementSibling.hidden; b.nextElementSibling.hidden = !open; b.setAttribute("aria-expanded", open); });
@@ -234,7 +239,7 @@ export default function ({ data, parentElement, setTriggerValue }) {
   document.addEventListener("keydown", slash);
   scrolled();
   const quit = help(root, parentElement, scroller, on);
-  return () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); document.removeEventListener("click", outside); document.removeEventListener("keydown", escape); };
+  return root.stop = () => { stop?.(); rest(); quit(); scroller.removeEventListener("scroll", scrolled); document.removeEventListener("keydown", slash); document.removeEventListener("click", outside); document.removeEventListener("keydown", escape); };
 }
 
 // The rules of schemas.py, only to show a problem while the user types a score, in Results and Club. Python checks
