@@ -100,6 +100,34 @@ def test_an_account_is_always_the_same_player():
     with pytest.raises(accounts.Problem, match="deleted"):
         accounts.play_as(ana, "P08")
 
+def test_a_new_name_takes_everything_with_it():
+    ana = accounts.sign_up(ANA)
+    accounts.sign_up(RUI)
+    store.make_goals().add_goal({"player": "Ana Silva", "goal": "Lobs"})
+    store.make_friends().add("Ana Silva", "Rui Sousa")
+    ana = accounts.change_name(ana, " Ana Costa ")
+    for account in (ana, sign_in(ANA)):
+        assert (account["player"], account["name"]) == ("Ana Costa", "Ana Costa")
+    assert [goal["player"] for goal in store.make_goals().all_goals()] == ["Ana Costa"]
+    assert store.make_friends().friends("Rui Sousa") == ["Ana Costa"]
+    assert sorted(person["player"] for person in store.make_club().people()) == ["Ana Costa", "Rui Sousa"]
+    assert accounts.change_name(ana, "Ána Costa")["player"] == "Ána Costa"  # only the accent
+    accounts.sign_up({**ANA, "email": "other@mail.pt"})  # the first name is free again
+
+@pytest.mark.parametrize("name, words", [
+    ("An", "3 to 40"), ("rui sousa", "already a player"), ("Marco Pires", "recorded player")])
+def test_a_new_name_that_cannot_be_used(name, words):
+    ana = accounts.sign_up(ANA)
+    accounts.sign_up(RUI)
+    with pytest.raises(accounts.Problem, match=words):
+        accounts.change_name(ana, name)
+    assert sign_in(ANA)["player"] == "Ana Silva"
+
+def test_a_recorded_player_keeps_the_name():
+    ana = accounts.play_as(accounts.sign_up(ANA), "P07")
+    with pytest.raises(accounts.Problem, match="cannot change"):
+        accounts.change_name(ana, "Ana Costa")
+
 def test_google_makes_the_account_once():
     accounts.sign_up(ANA)
     assert accounts.with_google("Eva@mail.pt", "Ana Silva")["name"] == "Ana Silva 2"

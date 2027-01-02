@@ -321,6 +321,8 @@
  .four{grid-template-columns:repeat(2,minmax(0,1fr))}.four strong{font-size:min(7.2vw,52px)}
  .list button{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.list strong{font-size:19px;grid-column:1;text-align:left!important}.list em{grid-area:2/2/4/3;align-self:center;font-size:18px}.list span{grid-column:1/-1;font-size:15px}}
 /* the top of Matches on a phone, one thing below the other, with a free space in the middle for the court */
+/* The notice for someone without matches needs its own space above the words of the point. */
+@media(min-width:1001px){.match.hero:has(.newcomer){height:max(890px,min(100vh,980px))}}
 @media(max-width:1000px){.match.hero{height:920px;display:flex;flex-direction:column;align-items:flex-start;padding:76px 16px 0}.match.hero:has(.newcomer){height:1040px}
  .match>:is(.board,.told,.key,.view,.stats){position:relative;inset:auto;z-index:4}.match .board{width:100%}.match .board>p{font-size:14px;margin-bottom:8px}
  .match .team{padding:8px 0;gap:10px}.match .team b{font-size:clamp(18px,5.2vw,36px);overflow:hidden;text-overflow:ellipsis}.match .team i{font-size:clamp(24px,7vw,48px)}
@@ -585,7 +587,7 @@
 @media(max-width:700px){.logos{height:400px}.helpers a{padding:240px 20px 30px}.helpers a:first-child{padding:70px 20px 210px;clip-path:polygon(0 0,100% 0,100% calc(var(--cut) + 1%),0 calc(var(--cut) + 13%))}.helpers img{max-width:290px}}
 /* accounts, with the welcome page and its window */
 .drop .bar:not(.on,.open) .join,.you .bar:not(.on,.open) .join{background:var(--navy);color:#fff!important}
-.pb .join{margin-left:10px;padding:11px 20px}.pb .signed{margin-top:22px;font-size:17px}.you .go .next:hover{background:var(--navy);color:#fff!important;border-color:var(--navy)}
+.pb .join{margin-left:10px;padding:11px 20px}.pb .signed{margin-top:22px;font-size:17px}#pb-naming{margin-top:20px;max-width:480px}#pb-naming label{font-weight:700}#pb-naming div{display:flex;gap:16px;align-items:end}#pb-naming input{flex:1;min-width:0;font:inherit;font-size:22px;font-weight:700;color:inherit;background:none;border:0;border-bottom:2px solid;padding:8px 0}#pb-naming .dark{margin:0;padding:12px 26px}#pb-naming small{display:block;margin-top:12px;font-size:15px}.you .go .next:hover{background:var(--navy);color:#fff!important;border-color:var(--navy)}
 .look{margin-top:16px;color:#fff!important}.welcome :focus-visible{outline-color:var(--ball)}.begin :focus-visible,.later :focus-visible{outline-color:var(--court)}
 .begin{padding-block:clamp(56px,7vw,110px)}.begin h2,.later h2{max-width:17em}
 .firsts{display:grid;grid-template-columns:1.25fr 1fr 1fr;margin-top:clamp(32px,4vw,56px)}
@@ -680,7 +682,8 @@
 @media(max-width:700px){.invited .seat .who{width:46px;height:46px;font-size:16px}.invited .seat{font-size:15px}}
 
 /* the first steps of a new account */
-.start{min-height:100dvh;background:#07142e;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);grid-template-rows:auto 1fr auto;gap:0 clamp(24px,5vw,90px);padding:22px max(5vw,16px) 28px}
+/* On a wide screen the steps and the card stay together in the middle. */
+.start{min-height:100dvh;background:#07142e;color:#fff;display:grid;grid-template-columns:minmax(0,700px) minmax(0,440px);justify-content:center;grid-template-rows:auto 1fr auto;gap:0 clamp(24px,3vw,40px);padding:22px max(5vw,16px) 28px}
 .start>header{grid-column:1/-1;display:flex;align-items:center;gap:18px}.start>header .plainb{margin-left:auto;color:#fff;font-size:17px;min-height:44px}
 .dots3{display:flex;gap:8px}.dots3 i{width:44px;height:6px;border-radius:9px;background:#ffffff40}.dots3 i.on{background:var(--ball)}
 .start main{align-self:center;padding-block:20px}.start h1{font-size:clamp(38px,5vw,72px);font-weight:900;letter-spacing:-.06em;line-height:.95}

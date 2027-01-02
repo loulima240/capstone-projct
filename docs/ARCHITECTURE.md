@@ -94,7 +94,8 @@ always say the same. No AI writes in it.
 
 The help and the tours run only in the browser. `web/help.js` draws the box, `web/help_questions.js` has the questions,
 and `web/tours.js` has the tours of Players, Matches, Club, Coach and Results. A tour opens by itself the first time a
-person sees its page, and after that only if they choose it.
+person sees its page, and after that only if they choose it. Two people can use the same computer, so the browser keeps
+what each account has seen apart. The tours that an account saw to the end come from its points.
 
 We calculate the statistics in Python. The JavaScript only arranges them, and adds up a few totals to show, such as the
 errors of each team in Matches.
@@ -335,6 +336,10 @@ when two people sign up at the same time. An account is always the same player. 
 recorded matches, who can say once which recorded player they are. Their card, games, seats, messages and friends in
 Club go to that player, with the goals and results saved in their own name. After that `play_as()` refuses any change.
 Without an account, anyone can still choose a player for the visit.
+
+**Changing the name.** Someone without recorded matches is saved by name, and can change it in Profile. `change_name()`
+moves everything they have here to the new name. The names written in the saved results stay, because they are what the
+sheet said. A recorded player always has the name of `names.py`.
 
 **Names that look like a recorded player.** Google may give us "Afonso Lince Fernandes" for the player "Afonso Lince".
 Home asks once if they are the same person, and never decides alone.

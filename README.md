@@ -24,7 +24,7 @@ In the menu, Players and Matches are under **Stats**, and Club and Results are u
 | Club | Open games to join, the result after a game, when each player is free, who to play with, a chat, and friends invited by link. Writing needs an account |
 | Coach | A conversation with an AI coach that looks up the statistics, prepares a plan against an opponent and saves training goals. With an account, it also keeps your game plans and your conversations |
 | Results | Reads a photo or PDF of match results, checks the score, and saves it after you confirm, for everyone on it or for one player. Tournaments show their groups and draw, and leagues their table |
-| Profile | Choose which player you are, and the other pages open on that player. With an account, you choose only once, and that player is only yours |
+| Profile | Choose which player you are, and the other pages open on that player. With an account, you choose only once, and that player is only yours. Until then, you can change your name |
 | Points | The points won with the tours, the games in Club and the results, and the prizes to choose with them. Needs an account, and only that person sees them |
 | Friend | Opens with a friend's link: say yes, and the two are friends in Club |
 | About | What the app is for, how to start, and who made it |

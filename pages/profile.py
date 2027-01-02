@@ -1,7 +1,8 @@
 """
 Profile page, where the user says which player they are, and the other pages open on that player. Without an
 account it is just a choice for this visit. An account is always the same player, so only someone whose
-account has no recorded matches can choose, and only once (play_as in accounts.py).
+account has no recorded matches can choose, and only once (play_as in accounts.py). Until then, they can also
+change their name.
 profile_page.py calculates the numbers and web/profile.js draws them.
 """
 import streamlit as st
@@ -39,9 +40,10 @@ if action := result.act:
     elif action.get("really") and account:
         accounts.delete(account)
         visitor.leave()
-    elif "me" in action and account:
+    elif ("me" in action or "name" in action) and account:
         try:
-            visitor.enter(accounts.play_as(account, action["me"]))
+            visitor.enter(accounts.play_as(account, action["me"]) if "me" in action
+                          else accounts.change_name(account, action["name"]))
         except accounts.Problem as problem:
             st.session_state.profile_problem = str(problem)
     elif "me" in action:
